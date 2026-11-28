@@ -26,6 +26,7 @@ export interface Style {
     borderRightColor?: string;
     borderBottomColor?: string;
     borderLeftColor?: string;
+    backgroundColor?: string;
 }
 type ComputedStyle = Style & {
     readonly fontSize: number;
@@ -38,6 +39,7 @@ interface Rect {
 }
 type Sides<T> = readonly [top: T, right: T, bottom: T, left: T];
 interface Frame {
+    readonly background: string | undefined;
     readonly widths: Sides<number>;
     readonly colors: Sides<string>;
 }
