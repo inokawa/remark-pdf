@@ -14,9 +14,12 @@ import math from "remark-math";
 import { saveAs } from "file-saver";
 import pdf from "../src";
 import { latexPlugin } from "../src/plugins/latex";
+import { shikiPlugin } from "../src/plugins/shiki";
 import MarkdownEditor from "./components/editor";
 // @ts-expect-error no type definition
 import readmeMd from "../README.md?raw";
+// @ts-expect-error no type definition
+import codeTs from "../src/mdast-util-to-pdf.ts?raw";
 // @ts-expect-error no type definition
 import latexMd from "../fixtures/latex.md?raw";
 import { Preview } from "./components/preview";
@@ -58,7 +61,7 @@ const toPdfProcessor = unified()
   .use(math)
   .use(pdf, {
     image: true,
-    plugins: [latexPlugin()],
+    plugins: [latexPlugin(), shikiPlugin({ theme: "everforest-dark" })],
     spacing: 4,
     styles: {
       head1: {
@@ -121,6 +124,10 @@ const Component = ({ text }: { text: string }) => {
 
 export const Readme: StoryObj = {
   render: () => <Component text={readmeMd} />,
+};
+
+export const Code: StoryObj = {
+  render: () => <Component text={"```ts\n" + codeTs + "\n```"} />,
 };
 
 export const Latex: StoryObj = {

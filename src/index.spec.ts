@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import * as fs from "fs/promises";
 import path from "path";
 import { unified } from "unified";
@@ -8,6 +8,7 @@ import frontmatter from "remark-frontmatter";
 import math from "remark-math";
 import pdf, { type PdfOptions } from "./plugin";
 import { latexPlugin } from "./plugins/latex";
+import { shikiPlugin } from "./plugins/shiki";
 import { pdf as pdfToImage } from "pdf-to-img";
 import {
   toMatchImageSnapshot,
@@ -1092,5 +1093,40 @@ describe("e2e", () => {
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
     expect(await getPdfLinks(generated)).toMatchSnapshot();
+  });
+
+  it("code with shiki", async () => {
+    // the theme's background on every page a block spans, and a language
+    // shiki doesn't know as plain code
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const md = await fs.readFile(path.join(fixturesDir, "code.md"));
+    const doc = await processor({
+      plugins: [shikiPlugin({ theme: "dark-plus" })],
+    }).process(md);
+    expect(warn.mock.calls.map(([m]) => m)).toEqual([
+      expect.stringContaining("`unknown`"),
+    ]);
+    warn.mockRestore();
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+  });
+
+  it("code with shiki of styles", async () => {
+    // monokai has italic underlined tokens, vitesse-light colors with alpha,
+    // and textStyle applies to tokens
+    for (const theme of ["monokai", "vitesse-light"] as const) {
+      const doc = await processor({
+        plugins: [shikiPlugin({ theme })],
+        textStyle: [[/Child/, { color: "#ff0000" }]],
+      }).process("```ts\nclass Child extends Parent {\n  `a${b}`;\n}\n```");
+      for await (const page of await pdfToImage(
+        Buffer.from(doc.value as Uint8Array),
+      )) {
+        expect(page).toMatchImageSnapshot();
+      }
+    }
   });
 });

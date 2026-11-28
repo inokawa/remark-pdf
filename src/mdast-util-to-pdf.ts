@@ -1199,9 +1199,17 @@ const paintPages = (
       for (const { x, y: top, width, height, frame } of frames) {
         const y = top - offsetY;
         const {
+          background,
           widths: [t, r, b, l],
           colors: [ct, cr, cb, cl],
         } = frame;
+        // under the borders
+        if (background) {
+          doc
+            .fillColor(...toPdfColor(background))
+            .rect(x, y, width, height)
+            .fill();
+        }
         strokeSide(t, ct, x, y + t / 2, x + width, y + t / 2);
         strokeSide(r, cr, x + width - r / 2, y, x + width - r / 2, y + height);
         strokeSide(b, cb, x, y + height - b / 2, x + width, y + height - b / 2);

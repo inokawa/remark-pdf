@@ -227,6 +227,23 @@ const processor = unified()
   .use(pdf, { plugins: [latexPlugin()] });
 ```
 
+### Code
+
+#### Syntax highlight
+
+Syntax highlighting with [shiki](https://github.com/shikijs/shiki).
+
+```javascript
+import { unified } from "unified";
+import markdown from "remark-parse";
+import pdf from "remark-pdf";
+import { shikiPlugin } from "remark-pdf/plugins/shiki";
+
+const processor = unified()
+  .use(markdown)
+  .use(pdf, { plugins: [shikiPlugin({ theme: "dark-plus" })] });
+```
+
 ## Documentation
 
 - [API reference](./docs/API.md)
