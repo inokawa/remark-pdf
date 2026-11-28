@@ -68,11 +68,12 @@ interface TextBox extends Pick<Rect, "x" | "y"> {
     readonly type: "text";
     readonly text: string;
     readonly format: TextFormat;
-    readonly added?: boolean;
+    readonly node?: TNode;
 }
 interface ImageBox extends Rect {
     readonly type: "image";
     readonly src: string;
+    readonly node: TNode;
 }
 interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
     readonly type: "anchor";
@@ -84,7 +85,7 @@ interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
 }
 interface LinkBox extends Rect {
     readonly type: "link";
-    readonly link: string;
+    readonly link: TNode;
 }
 type LineChild = TextBox | ImageBox | AnchorBox | LinkBox;
 interface LineBox extends Pick<Rect, "y" | "height"> {
@@ -97,6 +98,7 @@ type FlowBox = BlockBox | LineBox | AnchorBox | ({
 export type Box = FlowBox | LineChild;
 type Anchor = Pick<AnchorBox, "outline" | "id">;
 interface Marker {
+    readonly item: TNode;
     readonly text: string;
     readonly format: TextFormat;
     readonly x: number;
