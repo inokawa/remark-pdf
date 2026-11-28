@@ -116,7 +116,12 @@ export const latexPlugin = (): RemarkPdfPlugin => {
     const toImage = (node: MathNode): hast.Element | undefined => {
       const src = keyOf(node);
       return images.get(src)
-        ? { type: "element", tagName: "img", properties: { src }, children: [] }
+        ? {
+            type: "element",
+            tagName: "img",
+            properties: { src, alt: node.value },
+            children: [],
+          }
         : undefined;
     };
 

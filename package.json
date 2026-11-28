@@ -26,6 +26,7 @@
     "build": "vite build",
     "test": "vitest run --project unit",
     "test:cli": "vitest run --project cli",
+    "test:verapdf": "vitest run --project verapdf",
     "tsc": "tsc -p . --noEmit",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",

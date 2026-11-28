@@ -33,6 +33,7 @@ import {
   Text,
   TRenderEngine,
   type StylesConfig,
+  type TNode,
 } from "@native-html/transient-render-engine";
 import { imageSize } from "image-size";
 import { definitions } from "mdast-util-definitions";
@@ -532,6 +533,7 @@ export async function mdastToPdf(
     info: title != null ? { Title: title } : undefined,
     displayTitle: title != null,
     compress: true,
+    objectStreams: true,
     // https://github.com/foliojs/pdfkit/issues/369#issuecomment-2545904551
     tagged: true,
     pdfVersion: "1.7",
@@ -786,6 +788,35 @@ export async function mdastToPdf(
   doc.end();
   return bytes;
 }
+
+const STRUCT_TYPES: Readonly<Record<string, string>> = {
+  p: "P",
+  pre: "P",
+  div: "P",
+  h1: "H1",
+  h2: "H2",
+  h3: "H3",
+  h4: "H4",
+  h5: "H5",
+  h6: "H6",
+  blockquote: "BlockQuote",
+  ul: "L",
+  ol: "L",
+  li: "LI",
+  table: "Table",
+  tr: "TR",
+  th: "TH",
+  td: "TD",
+  a: "Link",
+  img: "Figure",
+};
+
+const textOf = (node: TNode): string =>
+  node.type === "text"
+    ? node.tagName === "img"
+      ? (node.attributes["alt"] ?? "")
+      : node.data
+    : node.children.map(textOf).join("");
 
 const titleOf = (node: mdast.Heading): string => {
   const text = (n: mdast.Nodes): string =>
@@ -1082,15 +1113,91 @@ const paintPages = (
     readonly item: PDFKit.PDFOutline;
   }[] = [];
 
+  // The logical structure, of TRE's tree: an element is made when its first
+  // content is painted, which is in reading order.
+  const elements = new Map<TNode, PDFKit.PDFStructureElement>();
+  const getElement = (node: TNode): PDFKit.PDFStructureElement => {
+    const made = elements.get(node);
+    if (made) {
+      return made;
+    }
+    const { parent } = node;
+    const container =
+      parent &&
+      (parent.tagName === "li"
+        ? getItemPart(parent, "LBody")
+        : getElement(parent));
+    // a table has made its rows and cells with it
+    return elements.get(node) ?? addElement(node, container);
+  };
+  const addElement = (
+    node: TNode,
+    container: PDFKit.PDFStructureElement | null,
+  ): PDFKit.PDFStructureElement => {
+    const { tagName } = node;
+    const type = STRUCT_TYPES[tagName ?? ""];
+    let element: PDFKit.PDFStructureElement;
+    if (!container) {
+      element = doc.struct("Document");
+      doc.addStructure(element);
+    } else if (type) {
+      element = doc.struct(type, {
+        alt: node.attributes["alt"],
+        // the header cells of a GFM table are the first row
+        scope: tagName === "th" ? "Column" : undefined,
+      });
+      // Tagged PDF has no quote right in a quote, nor a link right in a
+      // link: a quote in a quote is in a section of it, and the link of a
+      // footnote reference, which may be in a link, in a reference.
+      const wrapper =
+        type === "BlockQuote" && node.parent?.tagName === "blockquote"
+          ? "Sect"
+          : node.attributes["dataFootnoteRef"] != null
+            ? "Reference"
+            : undefined;
+      if (wrapper) {
+        const group = doc.struct(wrapper);
+        container.add(group);
+        group.add(element);
+      } else {
+        container.add(element);
+      }
+    } else {
+      element = container;
+    }
+    elements.set(node, element);
+    // the rows and cells without content too, which a table has to have
+    if (tagName === "table") {
+      for (const section of node.children) {
+        for (const row of section.children) {
+          row.children.forEach(getElement);
+        }
+      }
+    }
+    return element;
+  };
+  const itemParts = {
+    Lbl: new Map<TNode, PDFKit.PDFStructureElement>(),
+    LBody: new Map<TNode, PDFKit.PDFStructureElement>(),
+  };
+  const getItemPart = (
+    item: TNode,
+    type: keyof typeof itemParts,
+  ): PDFKit.PDFStructureElement => {
+    let part = itemParts[type].get(item);
+    if (!part) {
+      part = doc.struct(type);
+      getElement(item).add(part);
+      itemParts[type].set(item, part);
+    }
+    return part;
+  };
+
   const paintBox = (box: Box, offsetY: number): void => {
     const y = box.y - offsetY;
     switch (box.type) {
       case "text": {
         const { font, fontSize, color, decorations } = box.format;
-        // not text of the document, so that copying joins a hyphenated word
-        if (box.added) {
-          doc.markContent("Artifact");
-        }
         setFill(color);
         if (font.bold) {
           // synthesized bold, stroking glyph outlines
@@ -1110,9 +1217,6 @@ const paintPages = (
         });
         if (font.bold) {
           doc.restore();
-        }
-        if (box.added) {
-          doc.endMarkedContent();
         }
         break;
       }
@@ -1174,17 +1278,42 @@ const paintPages = (
       }
       case "link": {
         const rect = [box.x, y, box.width, box.height] as const;
-        if (box.link.startsWith("#")) {
-          doc.goTo(...rect, box.link.slice(1));
+        const href = box.link.attributes["href"]!;
+        const options = {
+          structParent: getElement(box.link),
+          // pdfkit writes a String object as text
+          Contents: new String(textOf(box.link) || href) as string,
+        };
+        if (href.startsWith("#")) {
+          doc.goTo(...rect, href.slice(1), options);
         } else {
-          doc.link(...rect, box.link);
+          doc.link(...rect, href, options);
         }
         break;
       }
       case "block":
       case "line":
         for (const child of box.children) {
-          paintBox(child, offsetY);
+          if (child.type !== "text" && child.type !== "image") {
+            paintBox(child, offsetY);
+            continue;
+          }
+          const { node } = child;
+          if (node && (child.type === "text" || node.attributes["alt"])) {
+            // pdfkit marks what a function added to an element paints as
+            // its content
+            (node.type === "text"
+              ? getElement(node)
+              : getItemPart(node, "Lbl")
+            ).add(() => paintBox(child, offsetY));
+          } else {
+            // not content of the document: a hyphen the layout adds, so that
+            // copying joins the word, and an image without a description,
+            // which is decoration as in HTML
+            doc.markContent("Artifact");
+            paintBox(child, offsetY);
+            doc.endMarkedContent();
+          }
         }
         break;
     }
@@ -1219,6 +1348,7 @@ const paintPages = (
       fill = undefined;
     }
     if (frames.length) {
+      doc.markContent("Artifact");
       doc.save();
       doc.rect(0, doc.page.margins.top, doc.page.width, frameHeight).clip();
       for (const { x, y: top, width, height, frame } of frames) {
@@ -1241,6 +1371,7 @@ const paintPages = (
         strokeSide(l, cl, x + l / 2, y, x + l / 2, y + height);
       }
       doc.restore();
+      doc.endMarkedContent();
     }
     for (const box of boxes) {
       paintBox(box, offsetY);

@@ -123,13 +123,15 @@ interface TextBox extends Pick<Rect, "x" | "y"> {
   readonly type: "text";
   readonly text: string;
   readonly format: TextFormat;
-  // text the layout adds (markers, hyphens), not of the document
-  readonly added?: boolean;
+  // the text node it prints, or the item it marks; none for a hyphen the
+  // layout adds
+  readonly node?: TNode;
 }
 
 interface ImageBox extends Rect {
   readonly type: "image";
   readonly src: string;
+  readonly node: TNode;
 }
 
 interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
@@ -141,7 +143,7 @@ interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
 // a run of a link in a line
 interface LinkBox extends Rect {
   readonly type: "link";
-  readonly link: string;
+  readonly link: TNode;
 }
 
 type LineChild = TextBox | ImageBox | AnchorBox | LinkBox;
@@ -163,6 +165,7 @@ export type Box = FlowBox | LineChild;
 type Anchor = Pick<AnchorBox, "outline" | "id">;
 
 interface Marker {
+  readonly item: TNode;
   readonly text: string;
   readonly format: TextFormat;
   readonly x: number;
@@ -193,13 +196,13 @@ const takeLead = (
   bottom: number,
 ): LineChild[] => {
   const boxes: LineChild[] = lead.markers.map(
-    ({ text, format, x, height }) => ({
+    ({ item, text, format, x, height }) => ({
       type: "text",
       x,
       y: bottom - height,
       text,
       format,
-      added: true,
+      node: item,
     }),
   );
   for (const anchor of lead.anchors) {
@@ -293,6 +296,7 @@ export const layoutBlock = (
       const lineHeight = opts.lineHeight(font, fontSize);
       for (const { item, text } of marked) {
         markers.set(item, {
+          item,
           text,
           format,
           x: x + left - opts.textWidth(text, font, fontSize),
@@ -651,8 +655,8 @@ const layoutInlines = (
     }
     // the x of each part, and the runs of the parts of each link, in visual
     // order
-    const links: { readonly link: string; readonly atoms: typeof atoms }[] = [];
-    let previous: string | undefined;
+    const links: { readonly link: TNode; readonly atoms: typeof atoms }[] = [];
+    let previous: TNode | undefined;
     for (const atom of atoms.toSorted((a, b) => a.place - b.place)) {
       atom.x = pen;
       pen += atom.part.width;
@@ -681,6 +685,7 @@ const layoutInlines = (
           ? {
               type: "image",
               src: piece.src,
+              node: piece.node,
               x,
               y: bottom - piece.height,
               width: part.width,
@@ -692,7 +697,7 @@ const layoutInlines = (
               y: bottom - piece.height,
               text: part.text,
               format: piece,
-              added: part.added,
+              node: part.added ? undefined : piece.node,
             },
       );
     }
@@ -808,7 +813,8 @@ type Piece = {
   // of the text, or the image; lineHeight adds a font's line gap
   readonly height: number;
   readonly lineHeight: number;
-  readonly link: string | undefined;
+  readonly node: TNode;
+  readonly link: TNode | undefined;
 } & (
   | ({ readonly type: "text" } & TextFormat)
   | {
@@ -842,11 +848,10 @@ const toPieces = (
     return out;
   };
   // `outer`: the link the node is in
-  const visit = (node: TNode, outer: string | undefined): void => {
+  const visit = (node: TNode, outer: TNode | undefined): void => {
     const start = paragraph.length;
     // TRE merges a text-only anchor into its text node
-    const href = node.attributes["href"];
-    const link = node.tagName === "a" && href ? href : outer;
+    const link = node.tagName === "a" && node.attributes["href"] ? node : outer;
     switch (node.type) {
       case "phrasing":
         node.children.forEach((child) => visit(child, link));
@@ -874,6 +879,7 @@ const toPieces = (
               width: size.width * scale,
               height,
               lineHeight: height,
+              node,
               link,
             });
             paragraph += "\ufffc";
@@ -905,6 +911,7 @@ const toPieces = (
               decorations: (["underline", "line-through"] as const).filter(
                 (line) => declared.includes(line),
               ),
+              node,
               link,
             });
             paragraph += text;

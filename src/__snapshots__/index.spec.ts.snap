@@ -61,6 +61,14 @@ return (
 export $initHighlight;"
 `;
 
+exports[`e2e > article 5`] = `
+[
+  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(#) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(LBody(P(#))) LI(LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
+  "Root",
+  "Root(Document(P(#)))",
+]
+`;
+
 exports[`e2e > break 4`] = `
 "a
 hard
@@ -957,6 +965,14 @@ o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 exports[`e2e > math with latexPlugin 2`] = `
 "Lift( ) can be determined by Lift Coefficient ( ) like the following equation.
 \\f\\relax{x} = \\int_{-\\infty}^\\infty\\f\\hat\\xi\\,e^{2 \\pi i \\xi x}\\,d\\xi"
+`;
+
+exports[`e2e > math with latexPlugin 3`] = `
+[
+  "Root(Document(P(# Figure[L](#) # Figure[C_L](#) #) P(Figure[L = \\frac{1}{2} \\rho v^2 S C_L](#)) P(Figure[i hbar \\frac{partial psi}{partial t} = H psi(x,t)](#)) P(#) P(Figure[\\frac{a+b}{c+d}](#)) P(Figure[\\sqrt[30]{a+\\sqrt{b+c}}](#)) P(Figure[\\sum_{k=1}^{n} k=\\frac{n(n+1)}{2}](#)) P(Figure[ \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
+\\varepsilon\\vartheta\\varrho\\varsigma\\varphi
+\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega](#))))",
+]
 `;
 
 exports[`e2e > mermaid 4`] = `

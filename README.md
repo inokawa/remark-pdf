@@ -6,7 +6,7 @@
 
 - Uses [pdfkit](https://github.com/foliojs/pdfkit) for compilation, to avoid issues with puppeteer or headless chromium.
 - Works in any environment (e.g. browser, Node.js, CLI).
-- Generates [PDF/A-3A](https://en.wikipedia.org/wiki/PDF/A) compliant document for accessibility.
+- Generates accessible PDF ([Tagged PDF](https://en.wikipedia.org/wiki/PDF#Logical_structure_and_accessibility) for screen readers, bookmarks from headings).
 - Supports configuration of page layout, fonts and styles.
 
 ### Supported [mdast](https://github.com/syntax-tree/mdast) nodes
