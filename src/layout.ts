@@ -33,6 +33,7 @@ export interface Style {
   borderRightColor?: string;
   borderBottomColor?: string;
   borderLeftColor?: string;
+  backgroundColor?: string;
 }
 
 type ComputedStyle = Style & { readonly fontSize: number };
@@ -55,7 +56,8 @@ type ColorProp =
   | "borderTopColor"
   | "borderRightColor"
   | "borderBottomColor"
-  | "borderLeftColor";
+  | "borderLeftColor"
+  | "backgroundColor";
 
 const colorOf = (
   node: TNode | null,
@@ -85,6 +87,7 @@ interface Rect {
 type Sides<T> = readonly [top: T, right: T, bottom: T, left: T];
 
 interface Frame {
+  readonly background: string | undefined;
   readonly widths: Sides<number>;
   readonly colors: Sides<string>;
 }
@@ -405,8 +408,14 @@ export const layoutBlock = (
     height: nextY - y + borderBottomWidth + paddingBottom,
     children,
     frame:
-      borderTopWidth || borderRightWidth || borderBottomWidth || borderLeftWidth
+      style.backgroundColor ||
+      borderTopWidth ||
+      borderRightWidth ||
+      borderBottomWidth ||
+      borderLeftWidth
         ? {
+            background:
+              style.backgroundColor && colorOf(node, "backgroundColor", style),
             widths: [
               borderTopWidth,
               borderRightWidth,

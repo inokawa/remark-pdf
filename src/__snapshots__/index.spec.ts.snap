@@ -138,6 +138,60 @@ exports[`e2e > code styles 2`] = `
 d"
 `;
 
+exports[`e2e > code with shiki 3`] = `
+"@font-face {
+font-family: Chunkfive;
+src: url("Chunkfive.otf");
+}
+body,
+.usertext {
+color: #f0f0f0;
+background: #600;
+font-family: Chunkfive, sans;
+--heading-1: 30px/32px Helvetica, sans-serif;
+}
+@import url(print.css);
+@media print {
+a[href^="http"]::after {
+content: attr(href);
+}
+}
+function $initHighlight(block, cls) {
+try {
+if (cls.search(/\\bno\\-highlight\\b/) != -1)
+return process(block, true, 0x0F) +
+\` class="\${cls}"\`;
+} catch (e) {
+/* handle exception */
+}
+for (var i = 0 / 2; i < classes.length; i++) {
+if (checkCondition(classes[i]) === undefined)
+console.log('undefined');
+}
+return (
+<div>
+<web-component>{block}</web-component>
+</div>
+)
+}
+export $initHighlight;
+class MyClass {
+public static myValue: string;
+constructor(init: string) {
+this.myValue = init;
+}
+}
+import fs = require("fs");
+module MyModule {
+export interface MyInterface extends Other {
+myProperty: any;
+}
+}
+declare magicNumber number;
+myArray.forEach(() => { }); // fat arrow syntax
+unknown lang"
+`;
+
 exports[`e2e > colors 2`] = `
 "a b c d
 link
