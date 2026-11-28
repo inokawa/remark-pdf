@@ -244,6 +244,21 @@ const processor = unified()
   .use(pdf, { plugins: [shikiPlugin({ theme: "dark-plus" })] });
 ```
 
+#### Mermaid
+
+Render [Mermaid](https://mermaid.js.org/) in code blocks with `mermaid` language, with [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid). Flowcharts, state diagrams, sequence diagrams, class diagrams, ER diagrams and XY charts are supported.
+
+```javascript
+import { unified } from "unified";
+import markdown from "remark-parse";
+import pdf from "remark-pdf";
+import { mermaidPlugin } from "remark-pdf/plugins/mermaid";
+
+const processor = unified()
+  .use(markdown)
+  .use(pdf, { plugins: [mermaidPlugin()] });
+```
+
 ## Documentation
 
 - [API reference](./docs/API.md)

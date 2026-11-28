@@ -104,7 +104,7 @@ interface BlockBox extends Rect {
 type FramedBox = BlockBox & { readonly frame: Frame };
 
 // `bold` and `italic` are synthesized, as the face lacks them
-interface Font {
+export interface Font {
   readonly name: string;
   readonly bold: boolean;
   readonly italic: boolean;

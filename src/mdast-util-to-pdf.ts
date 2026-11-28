@@ -45,6 +45,7 @@ import {
   layoutBlock,
   paginate,
   type Box,
+  type Font,
   type Page,
   type Style,
 } from "./layout";
@@ -720,6 +721,21 @@ export async function mdastToPdf(
     ),
   );
 
+  // the closest face of a registered font, synthesizing what it lacks
+  const resolveFont = (name: string, bold: boolean, italic: boolean): Font => {
+    const family = fontMap.get(name)!;
+    const face =
+      (bold && italic && family.bolditalic) ||
+      (bold && family.bold) ||
+      (italic && family.italic) ||
+      family.normal;
+    return {
+      name: face,
+      bold: bold && face !== family.bold && face !== family.bolditalic,
+      italic: italic && face !== family.italic && face !== family.bolditalic,
+    };
+  };
+
   const { width, height, margins } = doc.page;
   const contentTop = margins.top;
   const contentHeight = height - margins.top - margins.bottom;
@@ -732,24 +748,9 @@ export async function mdastToPdf(
     {
       isPageBreak: (node) =>
         thematicBreak === "pagebreak" && node.tagName === "hr",
-      // the closest face, synthesizing what it lacks
-      font: ({ fontFamily, fontWeight, fontStyle }) => {
-        // every node inherits a registered font from the base style
-        const family = fontMap.get(fontFamily!)!;
-        const bold = fontWeight === "bold";
-        const italic = fontStyle === "italic";
-        const face =
-          (bold && italic && family.bolditalic) ||
-          (bold && family.bold) ||
-          (italic && family.italic) ||
-          family.normal;
-        return {
-          name: face,
-          bold: bold && face !== family.bold && face !== family.bolditalic,
-          italic:
-            italic && face !== family.italic && face !== family.bolditalic,
-        };
-      },
+      // every node inherits a registered font from the base style
+      font: ({ fontFamily, fontWeight, fontStyle }) =>
+        resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),
       lineHeight: (font, fontSize) =>
         doc.font(font.name).fontSize(fontSize).currentLineHeight(true),
       textHeight: (font, fontSize) =>
@@ -766,6 +767,18 @@ export async function mdastToPdf(
     paginate(layout, contentHeight, contentTop),
     linksToTop,
     images,
+    // the first font of an svg text's font-family list that is in fonts, or
+    // else the default font, which svg-to-pdfkit would replace with a
+    // standard font
+    (families, bold, italic) =>
+      resolveFont(
+        families
+          .split(",")
+          .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"))
+          .find((f) => fontMap.has(f)) ?? defaultFontName,
+        bold,
+        italic,
+      ),
   );
 
   // the bytes the document streams, which it keeps until they are read
@@ -1043,6 +1056,7 @@ const paintPages = (
   pages: readonly Page[],
   linksToTop: boolean,
   images: ReadonlyMap<string, PdfImageData | null>,
+  svgFont: (families: string, bold: boolean, italic: boolean) => Font,
 ): void => {
   let fill: string | undefined;
   const setFill = (color: string): void => {
@@ -1116,6 +1130,17 @@ const paintPages = (
               /\spreserveAspectRatio\s*=\s*["']([^"']*)["']/.exec(
                 svgTag,
               )?.[1] || "xMidYMid meet",
+            fontCallback: (
+              families: string,
+              bold: boolean,
+              italic: boolean,
+              faux: { fauxBold: boolean; fauxItalic: boolean },
+            ) => {
+              const font = svgFont(families, bold, italic);
+              faux.fauxBold = font.bold;
+              faux.fauxItalic = font.italic;
+              return font.name;
+            },
           });
         } else {
           doc.image(toDataUri(data.data), box.x, y, {

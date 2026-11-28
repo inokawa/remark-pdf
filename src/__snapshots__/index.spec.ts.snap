@@ -959,6 +959,65 @@ exports[`e2e > math with latexPlugin 2`] = `
 \\f\\relax{x} = \\int_{-\\infty}^\\infty\\f\\hat\\xi\\,e^{2 \\pi i \\xi x}\\,d\\xi"
 `;
 
+exports[`e2e > mermaid 4`] = `
+"Flowchart
+Get money
+One
+Two
+Three
+Christmas
+Go shopping
+Let me think
+Laptop iPhone Car
+Sequence
+loop [HealthCheck]
+Hello John, how are you?
+Fight against hypochondria
+Great!
+How about you?
+Jolly good!
+Rational thoughts
+prevail!
+Alice Bob John
+Class
+Animal
++ age: int
++ isMammal(): bool
+Duck
++ swim()
+State
+Still
+Moving
+Crash
+ER
+CUSTOMER
+(no attributes)
+ORDER
+(no attributes)
+LINE-ITEM
+(no attributes)
+places contains
+Chart
+jan feb mar apr may jun jul aug sep oct nov dec
+4000
+5000
+6000
+7000
+8000
+9000
+10000
+11000
+Revenue (in $)
+Sales Revenue
+Bar 1 Line 1"
+`;
+
+exports[`e2e > mermaid in a tight list 2`] = `
+"• item
+A B
+• next"
+`;
+
 exports[`e2e > outline 1`] = `
 [
   "Title -> page 1, left 40, top 802, expanded",
@@ -1297,6 +1356,12 @@ exports[`e2e > tag 2`] = `
 <!--comment-->
 mailto:foobarbaz
 aaaaaa"
+`;
+
+exports[`e2e > text of svg in fonts 2`] = `
+"日本語 default
+courier
+bold"
 `;
 
 exports[`e2e > text styles 2`] = `
