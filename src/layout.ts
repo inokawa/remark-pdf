@@ -20,7 +20,9 @@ export interface Style {
   flexGrow?: number;
   flexBasis?: number;
   marginTop?: number;
+  marginRight?: number;
   marginBottom?: number;
+  marginLeft?: number;
   paddingTop?: number;
   paddingRight?: number;
   paddingBottom?: number;
@@ -494,7 +496,7 @@ const layoutInlines = (
         parts.push({
           piece,
           text: "",
-          width: piece.width,
+          width: piece.marginLeft + piece.width + piece.marginRight,
           from: partFrom,
           to: partTo,
         });
@@ -686,9 +688,9 @@ const layoutInlines = (
               type: "image",
               src: piece.src,
               node: piece.node,
-              x,
+              x: x + piece.marginLeft,
               y: bottom - piece.height,
-              width: part.width,
+              width: piece.width,
               height: piece.height,
             }
           : {
@@ -821,6 +823,8 @@ type Piece = {
       readonly type: "image";
       readonly src: string;
       readonly width: number;
+      readonly marginLeft: number;
+      readonly marginRight: number;
     }
 );
 
@@ -871,12 +875,15 @@ const toPieces = (
               opts.maxImageHeight / size.height,
             );
             const height = size.height * scale;
+            const { marginLeft = 0, marginRight = 0 } = computedStyleOf(node);
             pieces.push({
               type: "image",
               start,
               end: start + 1,
               src,
               width: size.width * scale,
+              marginLeft,
+              marginRight,
               height,
               lineHeight: height,
               node,

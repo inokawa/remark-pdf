@@ -204,6 +204,10 @@ const MAX_CACHE_SIZE = 100;
 // the natural size of an image is in CSS px, which is 1/96 in
 const PX_TO_PT = 72 / 96;
 
+// NUL can't be in urls of Markdown, so the keys don't conflict with images in the document.
+const CHECKBOX = "\0checkbox\0";
+const CHECKED_CHECKBOX = "\0checkbox\0checked";
+
 const loadImage = async (
   url: string,
   file: VFile,
@@ -596,6 +600,18 @@ export async function mdastToPdf(
     }
   }
   const baseStyle = { fontSize: 12, color: "black", ...defaultStyle };
+  // the checkboxes of task list items, as large as the text and in its color
+  const toCheckbox = (mark: string): PdfImageData => ({
+    type: "svg",
+    width: baseStyle.fontSize,
+    height: baseStyle.fontSize,
+    data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${baseStyle.color}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${mark}</svg>`,
+  });
+  images.set(CHECKBOX, toCheckbox(""));
+  images.set(
+    CHECKED_CHECKBOX,
+    toCheckbox('<path d="M4.5 8.2 7 10.8 11.8 5.2" stroke-width="1.6"/>'),
+  );
   const toStyle = (option: Readonly<Partial<TextStyle>>): Style => {
     const css: Style = {};
     // a font not registered is inherited from the parent
@@ -686,8 +702,13 @@ export async function mdastToPdf(
         inline: toStyle({ color: "#333", ...style.inlineCode }),
         left: { textAlign: "left" },
         right: { textAlign: "right" },
-        // a task's checkbox is its marker
+        // a task's checkbox is its marker, hanging where a bullet would be,
+        // with its margin for the space after it
         "task-list-item": { listStyleType: "none" },
+        checkbox: {
+          marginLeft: -1.25 * baseStyle.fontSize,
+          marginRight: 0.25 * baseStyle.fontSize,
+        },
         // toDom's class, for what TRE's selectors can't tell apart
         "last-in-item": { marginBottom: 0 },
         ...Object.fromEntries(
@@ -978,13 +999,15 @@ const toDom = (
   parent?: hast.Element,
 ): (Element | Text)[] => {
   const results: (Element | Text)[] = [];
-  children.forEach((child) => {
+  children.forEach((child, i) => {
     if (child.type === "text") {
       // the line breaks mdast-util-to-hast puts between elements aren't text
-      // of the markdown, which textStyle applies to
+      // of the markdown, which textStyle applies to, nor is the space after a
+      // checkbox, which its margin replaces
+      const previous = children[i - 1];
       if (child.position || /\S/.test(child.value)) {
         results.push(...styleText(child.value, patterns));
-      } else {
+      } else if (previous?.type !== "element" || previous.tagName !== "input") {
         results.push(new Text(child.value));
       }
       return;
@@ -1004,11 +1027,16 @@ const toDom = (
       }
     }
     switch (tagName) {
-      // the checkbox of a task list item, which TRE has no model for, as text
+      // a task list item's checkbox, which TRE has no model for, as an image
       // https://github.com/meliorence/react-native-render-html/issues/609
       case "input":
         results.push(
-          ...styleText(properties["checked"] ? "[x]" : "[ ]", patterns),
+          new Element(
+            "img",
+            properties["checked"]
+              ? { src: CHECKED_CHECKBOX, alt: "checked", class: "checkbox" }
+              : { src: CHECKBOX, alt: "unchecked", class: "checkbox" },
+          ),
         );
         return;
       case "td":
@@ -1122,11 +1150,20 @@ const paintPages = (
       return made;
     }
     const { parent } = node;
-    const container =
-      parent &&
-      (parent.tagName === "li"
-        ? getItemPart(parent, "LBody")
-        : getElement(parent));
+    let container: PDFKit.PDFStructureElement | null = null;
+    if (node.attributes["class"] === "checkbox") {
+      // a task's checkbox is the label of its item, as a bullet is
+      let item = parent!;
+      while (item.tagName !== "li") {
+        item = item.parent!;
+      }
+      container = getItemPart(item, "Lbl");
+    } else if (parent) {
+      container =
+        parent.tagName === "li"
+          ? getItemPart(parent, "LBody")
+          : getElement(parent);
+    }
     // a table has made its rows and cells with it
     return elements.get(node) ?? addElement(node, container);
   };

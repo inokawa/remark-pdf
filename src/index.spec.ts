@@ -303,11 +303,17 @@ describe("e2e", () => {
   });
 
   it("lists with tasks", async () => {
-    // only the tasks' checkboxes are their markers
-    const doc = await processor().process("- a\n- [ ] b");
-    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
-      "Root(Document(L(LI(Lbl(#) LBody(#)) LI(LBody(#)))))",
+    // only the tasks' checkboxes are their markers, in their place
+    const generated = (await processor().process("- a\n- [ ] b\n- [x] c"))
+      .value as Uint8Array;
+    expect(await getPdfStructure(generated)).toEqual([
+      "Root(Document(L(LI(Lbl(#) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)))))",
     ]);
+    const items = await getPdfTextItems(generated);
+    const xOf = (str: string): number =>
+      items.find((i) => i.str === str)!.transform[4];
+    expect(xOf("b")).toBe(xOf("a"));
+    expect(xOf("c")).toBe(xOf("a"));
   });
 
   it("ordered task lists", async () => {

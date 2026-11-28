@@ -83,7 +83,10 @@ exports[`veraPDF > PDF/UA-1 1`] = `
     "line-layout",
     "line-mix",
     "link-heading",
+    "list-layout",
+    "list-task",
     "outline",
+    "text-emojis",
   ],
   "7.2-24 Natural language in the Contents entry for annotations shall be determined": [
     "article",
