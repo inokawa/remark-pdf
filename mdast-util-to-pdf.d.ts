@@ -1,20 +1,7 @@
 import { VFile } from 'vfile';
 import { ToPngFn } from './utils';
-import { Alignment } from './layout';
 import type * as mdast from "mdast";
-type KnownNodeType = mdast.RootContent["type"];
-type MdastNode<T extends string> = T extends KnownNodeType ? Extract<mdast.RootContent, {
-    type: T;
-}> : unknown;
-export type NodeBuilder<T extends string> = (node: MdastNode<T>, ctx: Context) => PdfLayout | PdfLayout[] | null;
-export type NodeBuilders = {
-    [K in KnownNodeType]?: NodeBuilder<K>;
-};
-export type RemarkPdfPlugin = (ctx: Readonly<{
-    root: mdast.Root;
-    images: Map<string, PdfImageData | null>;
-    readImage: (data: ArrayBuffer | Uint8Array, name: string) => Promise<PdfImageData | undefined>;
-}>) => Promise<NodeBuilders>;
+import type * as hast from "hast";
 type StandardFontType = "Courier" | "Helvetica" | "Symbol" | "Times" | "ZapfDingbats";
 type FontBuffer = ArrayBuffer | Uint8Array;
 /**
@@ -28,51 +15,6 @@ export interface CustomFont {
     bolditalic?: FontBuffer;
 }
 export type TextStyleMatcher = [pattern: RegExp, style: Partial<TextStyle>];
-interface BlockStyle {
-    indent?: number;
-    display: "block" | "table" | "table-row" | "table-cell";
-    textAlign?: Alignment;
-}
-export interface BlockNode {
-    type: "block";
-    style: BlockStyle;
-    children: PdfLayout[];
-}
-interface PageBreakNode {
-    type: "pagebreak";
-}
-export interface HorizontalRuleNode {
-    type: "hr";
-    style: {
-        color: string;
-        thickness: number;
-        margin: number;
-    };
-}
-export interface TextNode {
-    type: "text";
-    text: string;
-    style: TextStyle;
-    attrs: {
-        link?: string;
-        goTo?: string;
-        heading?: HeadingAnchor;
-    };
-}
-export interface VoidNode {
-    type: "void";
-    tag: "image";
-    attrs: {
-        src: string;
-        heading?: HeadingAnchor;
-    };
-}
-interface HeadingAnchor {
-    destination: string;
-    depth: number;
-    title: string;
-}
-export type PdfLayout = BlockNode | PageBreakNode | HorizontalRuleNode | TextNode | VoidNode;
 interface TextStyle {
     fontSize: number;
     font: string;
@@ -104,9 +46,22 @@ export type PdfImageData = Readonly<{
     type: "svg";
     data: string;
 })>;
-export type Context = Readonly<{
-    render: (node: readonly mdast.RootContent[], ctx?: Context) => PdfLayout[];
+type KnownNodeType = mdast.RootContent["type"];
+type MdastNode<T extends KnownNodeType> = Extract<mdast.RootContent, {
+    type: T;
 }>;
+export type Context = Readonly<{
+    render: (nodes: readonly mdast.RootContent[]) => hast.ElementContent[];
+}>;
+export type NodeBuilder<T extends KnownNodeType> = (node: MdastNode<T>, ctx: Context) => hast.ElementContent | hast.ElementContent[] | null;
+export type NodeBuilders = {
+    [K in KnownNodeType]?: NodeBuilder<K>;
+};
+export type RemarkPdfPlugin = (ctx: Readonly<{
+    root: mdast.Root;
+    images: Map<string, PdfImageData | null>;
+    readImage: (data: ArrayBuffer | Uint8Array, name: string) => Promise<PdfImageData | undefined>;
+}>) => Promise<NodeBuilders>;
 /**
  * How thematic break (`---`) is rendered.
  */
@@ -130,7 +85,7 @@ export interface PdfOptions {
      */
     title?: string;
     /**
-     * Standard fonts or privided custom fonts.
+     * Standard fonts or provided custom fonts.
      * @default "Helvetica"
      */
     fonts?: (StandardFontType | CustomFont)[];
@@ -187,5 +142,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(node: mdast.Root, { title, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: defaultStyle, ...style }, image, plugins, textStyle: textStyle, }: PdfOptions | undefined, imageCache: ImageCache, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: defaultStyle, ...style }, image, plugins, textStyle, }: PdfOptions | undefined, imageCache: ImageCache, file: VFile): Promise<Uint8Array>;
 export {};

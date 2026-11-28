@@ -1,50 +1,128 @@
-import { BlockNode, HorizontalRuleNode, VoidNode, TextNode } from './mdast-util-to-pdf';
-export type Alignment = "left" | "right" | "center";
-interface Box {
+import { TNode } from '@native-html/transient-render-engine';
+export interface Style {
+    fontFamily?: string;
+    fontSize?: number;
+    fontWeight?: string;
+    fontStyle?: string;
+    color?: string;
+    whiteSpace?: string;
+    textAlign?: string;
+    textDecorationLine?: string;
+    listStyleType?: string;
+    flexDirection?: string;
+    flexGrow?: number;
+    flexBasis?: number;
+    marginTop?: number;
+    marginBottom?: number;
+    paddingTop?: number;
+    paddingRight?: number;
+    paddingBottom?: number;
+    paddingLeft?: number;
+    borderTopWidth?: number;
+    borderRightWidth?: number;
+    borderBottomWidth?: number;
+    borderLeftWidth?: number;
+    borderTopColor?: string;
+    borderRightColor?: string;
+    borderBottomColor?: string;
+    borderLeftColor?: string;
+}
+type ComputedStyle = Style & {
+    readonly fontSize: number;
+};
+interface Rect {
     readonly x: number;
     readonly y: number;
     readonly width: number;
     readonly height: number;
 }
-export interface BlockBox extends Box {
+type Sides<T> = readonly [top: T, right: T, bottom: T, left: T];
+interface Frame {
+    readonly widths: Sides<number>;
+    readonly colors: Sides<string>;
+}
+interface BlockBox extends Rect {
     readonly type: "block";
-    readonly border: boolean;
-    readonly children: LayoutBox[];
-}
-export interface TextBox extends Box {
-    readonly type: "text";
-    readonly node: TextNode;
-    readonly font: string;
-    readonly text: string;
-    readonly first: boolean;
-}
-export interface ImageBox extends Box {
-    readonly type: "image";
-    readonly node: VoidNode;
-}
-export interface RuleBox extends Box {
-    readonly type: "hr";
-    readonly node: HorizontalRuleNode;
-}
-type InlineBox = TextBox | ImageBox;
-export type LayoutBox = InlineBox | BlockBox | RuleBox | {
-    type: "pagebreak";
-};
-export type TextWidth = (str: string) => number;
-export type TextHeight = (font?: string, fontSize?: number) => number;
-export type ResolveFont = (font: string, bold: boolean, italic: boolean) => string;
-export type ResolveImageSize = (src: string) => {
-    width: number;
     height: number;
-} | null;
-interface Options {
-    readonly top: number;
-    readonly width: number;
-    readonly spacing?: number;
-    readonly textWidth: TextWidth;
-    readonly textHeight: TextHeight;
-    readonly resolveFont: ResolveFont;
-    readonly resolveImageSize: ResolveImageSize;
+    readonly children: readonly FlowBox[];
+    readonly frame?: Frame;
+    readonly row: boolean;
 }
-export declare const layoutBlock: ({ children, style }: BlockNode, startX: number, startY: number, options: Options) => BlockBox;
+type FramedBox = BlockBox & {
+    readonly frame: Frame;
+};
+interface Font {
+    readonly name: string;
+    readonly bold: boolean;
+    readonly italic: boolean;
+}
+interface TextFormat {
+    readonly font: Font;
+    readonly fontSize: number;
+    readonly color: string;
+    readonly decorations: readonly ("underline" | "line-through")[];
+}
+interface TextBox extends Pick<Rect, "x" | "y"> {
+    readonly type: "text";
+    readonly text: string;
+    readonly format: TextFormat;
+    readonly added?: boolean;
+}
+interface ImageBox extends Rect {
+    readonly type: "image";
+    readonly src: string;
+}
+interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
+    readonly type: "anchor";
+    readonly outline?: {
+        readonly level: number;
+        readonly title: string;
+    };
+    readonly id?: string;
+}
+interface LinkBox extends Rect {
+    readonly type: "link";
+    readonly link: string;
+}
+type LineChild = TextBox | ImageBox | AnchorBox | LinkBox;
+interface LineBox extends Pick<Rect, "y" | "height"> {
+    readonly type: "line";
+    readonly children: readonly LineChild[];
+}
+type FlowBox = BlockBox | LineBox | AnchorBox | ({
+    readonly type: "pagebreak";
+} & Pick<Rect, "y" | "height">);
+export type Box = FlowBox | LineChild;
+type Anchor = Pick<AnchorBox, "outline" | "id">;
+interface Marker {
+    readonly text: string;
+    readonly format: TextFormat;
+    readonly x: number;
+    readonly height: number;
+    readonly lineHeight: number;
+}
+interface Lead {
+    markers: Marker[];
+    anchors: Anchor[];
+}
+interface LayoutOptions {
+    readonly isPageBreak: (node: TNode) => boolean;
+    readonly font: (style: Style) => Font;
+    readonly lineHeight: (font: Font, fontSize: number) => number;
+    readonly textHeight: (font: Font, fontSize: number) => number;
+    readonly textWidth: (text: string, font: Font, fontSize: number) => number;
+    readonly imageSize: (src: string) => {
+        readonly width: number;
+        readonly height: number;
+    };
+    readonly maxImageHeight: number;
+}
+export declare const layoutBlock: (node: TNode, x: number, y: number, width: number, opts: LayoutOptions, style?: ComputedStyle, lead?: Lead) => BlockBox;
+export interface Page {
+    readonly boxes: readonly FlowBox[];
+    readonly offsetY: number;
+    readonly frames: readonly FramedBox[];
+    readonly frameHeight: number;
+}
+export declare const paginate: (root: BlockBox, contentHeight: number, contentTop: number) => readonly Page[];
 export {};
