@@ -13,7 +13,9 @@ export interface Style {
     flexGrow?: number;
     flexBasis?: number;
     marginTop?: number;
+    marginRight?: number;
     marginBottom?: number;
+    marginLeft?: number;
     paddingTop?: number;
     paddingRight?: number;
     paddingBottom?: number;
