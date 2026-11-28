@@ -15,6 +15,7 @@ import { saveAs } from "file-saver";
 import pdf from "../src";
 import { latexPlugin } from "../src/plugins/latex";
 import { shikiPlugin } from "../src/plugins/shiki";
+import { mermaidPlugin } from "../src/plugins/mermaid";
 import MarkdownEditor from "./components/editor";
 // @ts-expect-error no type definition
 import readmeMd from "../README.md?raw";
@@ -22,6 +23,8 @@ import readmeMd from "../README.md?raw";
 import codeTs from "../src/mdast-util-to-pdf.ts?raw";
 // @ts-expect-error no type definition
 import latexMd from "../fixtures/latex.md?raw";
+// @ts-expect-error no type definition
+import mermaidMd from "../fixtures/mermaid.md?raw";
 import { Preview } from "./components/preview";
 
 export default {
@@ -61,7 +64,11 @@ const toPdfProcessor = unified()
   .use(math)
   .use(pdf, {
     image: true,
-    plugins: [latexPlugin(), shikiPlugin({ theme: "everforest-dark" })],
+    plugins: [
+      latexPlugin(),
+      mermaidPlugin(),
+      shikiPlugin({ theme: "everforest-dark" }),
+    ],
     spacing: 4,
     styles: {
       head1: {
@@ -132,4 +139,8 @@ export const Code: StoryObj = {
 
 export const Latex: StoryObj = {
   render: () => <Component text={latexMd} />,
+};
+
+export const Mermaid: StoryObj = {
+  render: () => <Component text={mermaidMd} />,
 };

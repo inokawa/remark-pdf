@@ -9,6 +9,7 @@ import math from "remark-math";
 import pdf, { type PdfOptions } from "./plugin";
 import { latexPlugin } from "./plugins/latex";
 import { shikiPlugin } from "./plugins/shiki";
+import { mermaidPlugin } from "./plugins/mermaid";
 import { pdf as pdfToImage } from "pdf-to-img";
 import {
   toMatchImageSnapshot,
@@ -1128,5 +1129,53 @@ describe("e2e", () => {
         expect(page).toMatchImageSnapshot();
       }
     }
+  });
+
+  it("text of svg in fonts", async () => {
+    // in the first font of its list that is in fonts, or else in the default
+    // font, with the faces of that font
+    const font = await fs.readFile(
+      path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+    );
+    const doc = await processor({
+      fonts: [{ name: "ipa", normal: font }, "Courier"],
+      image: {
+        load: async () =>
+          new TextEncoder().encode(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100">' +
+              '<text x="0" y="20" font-family="Inter, sans-serif">日本語 default</text>' +
+              '<text x="0" y="50" font-family="\'No Such\', Courier, monospace">courier</text>' +
+              '<text x="0" y="80" font-family="Courier" font-weight="bold">bold</text>' +
+              "</svg>",
+          ),
+      },
+    }).process("![a](a.svg)");
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+  });
+
+  it("mermaid", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "mermaid.md"));
+    const doc = await processor({ plugins: [mermaidPlugin()] }).process(md);
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+  });
+
+  it("mermaid in a tight list", async () => {
+    // a block, which a tight list item doesn't unwrap as a p
+    const doc = await processor({ plugins: [mermaidPlugin()] }).process(
+      "- item\n  ```mermaid\n  graph LR\n    A --> B\n  ```\n- next",
+    );
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
   });
 });
