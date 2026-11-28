@@ -53,7 +53,7 @@ interface BlockBox extends Rect {
 type FramedBox = BlockBox & {
     readonly frame: Frame;
 };
-interface Font {
+export interface Font {
     readonly name: string;
     readonly bold: boolean;
     readonly italic: boolean;
