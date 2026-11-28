@@ -11,6 +11,9 @@ declare module "pdfkit/output" {
 }
 
 declare namespace PDFKit {
+  interface PDFDocumentOptions {
+    objectStreams?: boolean;
+  }
   interface PDFOutline {
     addItem(
       title: string,
@@ -21,5 +24,14 @@ declare namespace PDFKit {
         left?: number;
       },
     ): PDFOutline;
+  }
+}
+
+declare namespace PDFKit.Mixins {
+  interface AnnotationOption {
+    structParent?: PDFKit.PDFStructureElement;
+  }
+  interface StructureElementOptions {
+    scope?: "Row" | "Column" | "Both";
   }
 }

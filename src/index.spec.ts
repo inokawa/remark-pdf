@@ -18,8 +18,7 @@ import {
 import * as pdfjsLib from "pdfjs-dist";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
 
-const FIXTURE_PATH = "../fixtures";
-const fixturesDir = path.join(__dirname, FIXTURE_PATH);
+const fixturesDir = path.join(__dirname, "../fixtures");
 
 declare module "vitest" {
   interface Matchers<R, T> {
@@ -31,16 +30,11 @@ expect.extend({ toMatchImageSnapshot });
 
 const getPdfText = async (buffer: Uint8Array): Promise<string> => {
   // pdfjs may detach the given buffer, so pass a copy
-  const pdfData = buffer.slice();
-
-  const loadingTask = pdfjsLib.getDocument({ data: pdfData });
-  const pdf = await loadingTask.promise;
-
+  const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
   return (
     await Promise.all(
       Array.from({ length: pdf.numPages }).map(async (_, i) => {
-        const pageNumber = i + 1;
-        const page = await pdf.getPage(pageNumber);
+        const page = await pdf.getPage(i + 1);
         const content = await page.getTextContent();
         return content.items
           .filter((i) => "str" in i)
@@ -84,6 +78,32 @@ const getPdfLinks = async (buffer: Uint8Array): Promise<string[][]> => {
             return `#${a.dest} -> page ${pageIndex + 1}, top ${Math.round(dest[3])}`;
           }),
       );
+    }),
+  );
+};
+
+// The structure tree of each page: `#` is content, however many pieces of it
+const getPdfStructure = async (buffer: Uint8Array): Promise<string[]> => {
+  const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
+  type Node = { role?: string; alt?: string; type?: string; children?: Node[] };
+  const toString = (node: Node): string =>
+    (node.role
+      ? node.role + (node.alt ? `[${node.alt}]` : "")
+      : node.type === "content"
+        ? "#"
+        : node.type) +
+    (node.children?.length
+      ? "(" +
+        node.children
+          .map(toString)
+          .filter((child, i, all) => child !== "#" || all[i - 1] !== "#")
+          .join(" ") +
+        ")"
+      : "");
+  return Promise.all(
+    Array.from({ length: pdf.numPages }).map(async (_, i) => {
+      const page = await pdf.getPage(i + 1);
+      return toString((await page.getStructTree()) as Node);
     }),
   );
 };
@@ -186,6 +206,7 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
   it("lorem", async () => {
@@ -284,11 +305,9 @@ describe("e2e", () => {
   it("lists with tasks", async () => {
     // only the tasks' checkboxes are their markers
     const doc = await processor().process("- a\n- [ ] b");
-    expect(
-      (await getPdfMarkedContents(doc.value as Uint8Array)).filter(
-        (tag) => tag === "Artifact",
-      ),
-    ).toHaveLength(1);
+    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+      "Root(Document(L(LI(Lbl(#) LBody(#)) LI(LBody(#)))))",
+    ]);
   });
 
   it("ordered task lists", async () => {
@@ -381,6 +400,66 @@ describe("e2e", () => {
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
     expect(await getPdfLinks(generated)).toMatchSnapshot();
+  });
+
+  it("quotes in quotes", async () => {
+    // in a section, as tagged PDF has no quote right in a quote
+    const doc = await processor().process("> a\n>\n> > b");
+    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+      "Root(Document(BlockQuote(P(#) Sect(BlockQuote(P(#))))))",
+    ]);
+  });
+
+  it("footnote references in links", async () => {
+    // in a reference, as tagged PDF has no link right in a link
+    const doc = await processor().process(
+      "[a[^1]](https://example.com)\n\n[^1]: b",
+    );
+    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+      "Root(Document(P(Link(# Reference(Link(# annotation)) annotation)) L(LI(Lbl(#) LBody(P(#))))))",
+    ]);
+  });
+
+  it("tables with empty cells", async () => {
+    // every row has all its cells
+    const doc = await processor().process(
+      "| a | b |\n| - | - |\n| x |\n|  |  |",
+    );
+    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+      "Root(Document(Table(TR(TH(#) TH(#)) TR(TD(#) TD) TR(TD TD))))",
+    ]);
+  });
+
+  it("link descriptions", async () => {
+    // the text of the link, the alt of its image, or else the url
+    const doc = await processor().process(
+      "[a](https://example.com/a) [![alt](img.png)](https://example.com/b) [![](img.png)](https://example.com/c)",
+    );
+    const pdf = await pdfjsLib.getDocument({
+      data: (doc.value as Uint8Array).slice(),
+    }).promise;
+    const annotations = await (await pdf.getPage(1)).getAnnotations();
+    expect(annotations.map((a) => a.contentsObj.str)).toEqual([
+      "a",
+      "alt",
+      "https://example.com/c",
+    ]);
+  });
+
+  it("table borders", async () => {
+    // decoration, which isn't content of the document
+    const doc = await processor().process("| a |\n| - |");
+    expect(await getPdfMarkedContents(doc.value as Uint8Array)).toEqual([
+      "Artifact",
+    ]);
+  });
+
+  it("images without alt", async () => {
+    // decoration, which isn't in the structure
+    const doc = await processor().process("![](img.png)");
+    const generated = doc.value as Uint8Array;
+    expect(await getPdfStructure(generated)).toEqual(["Root"]);
+    expect(await getPdfMarkedContents(generated)).toEqual(["Artifact"]);
   });
 
   it("outline", async () => {
@@ -605,6 +684,7 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
   it("math with latexPlugin spaced as paragraphs", async () => {

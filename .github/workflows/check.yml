@@ -27,3 +27,30 @@ jobs:
       - run: npm run build
       - run: npm run test:cli
       - run: npm run format:ci
+
+  verapdf:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERAPDF_JAR: verapdf.jar
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "lts/*"
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - run: |
+          curl -fsSL -o $VERAPDF_JAR https://repo1.maven.org/maven2/org/verapdf/apps/greenfield-apps/1.28.2/greenfield-apps-1.28.2.jar
+          echo "687d4d8bcfec48c9f7e931cf78ed061f1eeccfba55d4cdc000ba9b4d8aa46ce6  $VERAPDF_JAR" | sha256sum -c
+      - run: npm ci
+      - run: npm run test:verapdf
