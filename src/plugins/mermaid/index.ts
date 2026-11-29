@@ -7,9 +7,7 @@ import { warnOnce } from "../../utils";
 const PREFIX = "\0mermaid\0";
 
 /**
- * A plugin to render Mermaid inside "code" nodes with "mermaid" language, with
- * [pele](https://github.com/obsidianmd/pele), as vector graphics in the fonts
- * of the document.
+ * A plugin to render Mermaid inside "code" nodes with "mermaid" language, with [pele](https://github.com/obsidianmd/pele), as vector graphics in the fonts of the document.
  */
 export const mermaidPlugin = (): RemarkPdfPlugin => {
   return async ({ root, images, readImage }) => {
