@@ -3,20 +3,30 @@ import { LineBreaker } from "linebreak";
 import bidiFactory from "bidi-js";
 import type { TNode } from "@native-html/transient-render-engine";
 
-// A rough browser layout of the tree TRE computes with remark-pdf's config,
-// reading exactly the styles that config can produce.
-
+// https://github.com/native-html/render/blob/main/packages/css-processor/src/makepropertiesValidators.ts
 export interface Style {
   fontFamily?: string;
   fontSize?: number;
-  fontWeight?: string;
-  fontStyle?: string;
+  fontWeight?:
+    | "normal"
+    | "bold"
+    | "100"
+    | "200"
+    | "300"
+    | "400"
+    | "500"
+    | "600"
+    | "700"
+    | "800"
+    | "900";
+  fontStyle?: "normal" | "italic";
   color?: string;
-  whiteSpace?: string;
-  textAlign?: string;
-  textDecorationLine?: string;
-  listStyleType?: string;
-  flexDirection?: string;
+  whiteSpace?: "normal" | "pre";
+  textAlign?: "auto" | "left" | "right" | "center" | "justify";
+  textDecorationLine?:
+    "none" | "underline" | "line-through" | "underline line-through";
+  listStyleType?: "disc" | "decimal" | "none" | (string & {});
+  flexDirection?: "row" | "column" | "row-reverse" | "column-reverse";
   flexGrow?: number;
   flexBasis?: number;
   marginTop?: number;
