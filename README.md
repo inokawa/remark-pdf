@@ -246,7 +246,7 @@ const processor = unified()
 
 #### Mermaid
 
-Render [Mermaid](https://mermaid.js.org/) in code blocks with `mermaid` language, with [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid). Flowcharts, state diagrams, sequence diagrams, class diagrams, ER diagrams and XY charts are supported.
+Render [Mermaid](https://mermaid.js.org/) in code blocks with `mermaid` language, with [pele](https://github.com/obsidianmd/pele).
 
 ```javascript
 import { unified } from "unified";

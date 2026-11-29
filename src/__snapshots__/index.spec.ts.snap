@@ -975,12 +975,10 @@ exports[`e2e > math with latexPlugin 3`] = `
 ]
 `;
 
-exports[`e2e > mermaid 4`] = `
+exports[`e2e > mermaid 15`] = `
 "Flowchart
 Get money
-One
-Two
-Three
+One Two Three
 Christmas
 Go shopping
 Let me think
@@ -995,26 +993,130 @@ Jolly good!
 Rational thoughts
 prevail!
 Alice Bob John
+Alice Bob John
 Class
 Animal
-+ age: int
-+ isMammal(): bool
++int age
++isMammal() : bool
 Duck
-+ swim()
++swim()
 State
 Still
 Moving
 Crash
-ER
+Entity relationship
+places
+contains
 CUSTOMER
-(no attributes)
 ORDER
-(no attributes)
 LINE-ITEM
-(no attributes)
-places contains
-Chart
-jan feb mar apr may jun jul aug sep oct nov dec
+User journey
+My working day
+5
+4
+3
+2
+1
+Go to work
+Make tea Go upstairs Do work
+Go home
+Go downstairs Sit down
+Cat Me
+Gantt
+A Gantt Diagram
+A task
+Another task
+Task in Another
+another task
+Section
+Another
+2014-01-05 2014-01-12 2014-01-19 2014-01-26 2014-02-02 2014-02-09 2014-02-16
+Pie
+Pets adopted by volunteers
+79%
+17%
+3%
+Dogs
+Cats
+Rats
+Quadrant chart
+Reach and engagement of campaigns
+We should expandNeed to promote
+Re-evaluate May be improved
+Low Reach High Reach
+Low Engagement High Engagement
+Campaign A
+Campaign B
+Campaign C
+Campaign DCampaign E
+Campaign F
+Requirement
+«satisfies»
+«Requirement»
+test_req
+ID 1
+Text the test text.
+Risk High
+Verification Test
+«Element»
+test_entity
+Type simulation
+Git graph
+main
+develop
+0-9e3779b
+1-3c6ef36
+2-daa66d1
+3-78dde6c
+4-1715607
+5-b54cda2
+7-f1bbcd8
+8-8ff3473
+C4
+System Context diagram for Internet Banking System
+«person»
+Banking Customer
+A customer of the bank.
+«system»
+Internet Banking System
+Allows customers to view their
+accounts.
+«external system»
+E-mail System
+The internal Microsoft Exchange
+system.
+Uses Sends e-mails
+[SMTP]
+Sends e-mails to
+Mindmap
+Origins Long history
+Popularisation
+Research
+On effectiveness
+and features
+On Automatic creation
+Tools
+Pen and paper
+Mermaid
+mindmap
+Timeline
+History of Social Media Platform
+2002
+LinkedIn
+2004
+Facebook
+Google
+2005
+YouTube
+2006
+Twitter
+Sankey
+Electricity grid 245.32
+Over generation / exports 104.45
+Heating and cooling - homes 113.73
+H2 conversion 27.14
+XY chart
+Sales Revenue
 4000
 5000
 6000
@@ -1023,9 +1125,164 @@ jan feb mar apr may jun jul aug sep oct nov dec
 9000
 10000
 11000
+jan feb mar apr may jun jul aug sep oct nov dec
 Revenue (in $)
-Sales Revenue
-Bar 1 Line 1"
+Block
+DB
+D
+A A wide one in the middle C
+Packet
+Source Port Destination Port
+Sequence Number
+Acknowledgment Number
+Data Offset Reserved URG ACK PSH RST SYN FIN Window
+Checksum Urgent Pointer
+(Options and Padding)
+Data (variable length)
+Data (variable length)
+0 15 16 31
+32 63
+64 95
+96 99 100 105 106 107 108 109 110 111 112 127
+128 143 144 159
+160 191
+192 223
+224 255
+TCP Packet
+Kanban
+Column Title 1
+Task Description
+Architecture
+API
+Database
+Storage Storage
+Server
+Radar
+Restaurant Comparison
+Food Quality
+Service
+Price
+Ambiance
+Restaurant A
+Restaurant B
+Restaurant C
+Restaurant D
+Treemap
+Category B 40 Category A 30
+Item B2
+25
+Item B1
+15
+Item A2
+20
+Item A1
+10
+Venn
+What makes a good feature
+Desirable Feasible
+Viable
+Buildable
+SustainableMarketable
+Ship it
+Ishikawa
+Process
+Beautification filter applied
+Protective film not removed
+Shutter speed too slow
+Out of focus
+User
+Shaky hands
+Equipment
+SENSOR
+Dirty sensor
+Damaged sensor
+LENS
+Dirty lens
+Damaged lens
+Inappropriate lens
+Environment
+Subject moved too quickly
+Too dark
+Blurry Photo
+Tree view
+src
+index.ts
+utils.ts
+package.json
+README.md
+Railroad
+Digit Definition
+digit
+0
+1
+2
+3
+4
+5
+6
+7
+8
+9
+Use case
+Order system
+Customer
+Place order
+Wardley map
+Tea Shop Value Chain
+Genesis Custom Built Product Commodity
+Evolution
+Visibility
+Business
+Cup of Tea
+Tea
+Hot Water
+Kettle
+Power
+Standardising power allows Kettles to evolve faster
+Cynefin
+Incident Response
+Complex
+Probe Sense Respond
+Emergent Practices
+Investigate root cause
+Run chaos experiment
+Complicated
+Sense Analyse Respond
+Good Practices
+Analyze performance data
+Expert review needed
+Chaotic
+Act Sense Respond
+Novel Practices
+Page on-call immediately
+Clear
+Sense Categorise Respond
+Best Practices
+Restart service
+Apply known fix
+Confusion
+Disorder
+Unknown failure mode
+Swimlane
+Finance Warehouse Customer
+Browse catalogue Pay
+Pick items Ship order
+Raise invoice
+Agent flow
+Review Agent
+Gather changes
+Analyse diff
+run_linter
+Clean?
+Event modeling
+UI/Automation
+Command/Read Model
+Events
+CartUI
+AddItem
+ItemAdded
+Info
+Pele v1.13.0"
 `;
 
 exports[`e2e > mermaid in a tight list 2`] = `
