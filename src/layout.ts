@@ -111,6 +111,7 @@ interface BlockBox extends Rect {
   readonly children: readonly FlowBox[];
   readonly frame?: Frame;
   readonly row: boolean;
+  readonly node: TNode;
 }
 
 type FramedBox = BlockBox & { readonly frame: Frame };
@@ -451,6 +452,7 @@ export const layoutBlock = (
           }
         : undefined,
     row,
+    node,
   };
 };
 
@@ -953,67 +955,171 @@ interface LinePart {
   readonly added?: boolean;
 }
 
-export interface Page {
+// A part of the flow shown on a page.
+export interface Slice {
   readonly boxes: readonly FlowBox[];
-  readonly offsetY: number;
   readonly frames: readonly FramedBox[];
-  readonly frameHeight: number;
+  // Painters subtract `offsetY` from each box's y.
+  readonly offsetY: number;
+  // where it shows on the page
+  readonly top: number;
+  readonly height: number;
+  // a table's head, on a page its body continues on
+  readonly repeated: boolean;
 }
 
-// Painters subtract `offsetY` from each box's y.
+export type Page = readonly Slice[];
+
+// CSS's initial values
+const ORPHANS = 2;
+const WIDOWS = 2;
+
+interface BreakableBox {
+  readonly box: FlowBox;
+  // with the edges of the blocks it starts and ends
+  top: number;
+  bottom: number;
+  // whether a page may break before it
+  breakBefore: boolean;
+  // of the table whose body it is in
+  readonly header: BlockBox | undefined;
+  // in reading order, which pages are painted in
+  readonly order: number;
+}
+
 export const paginate = (
   root: BlockBox,
   contentHeight: number,
   contentTop: number,
+  // no page breaks between the element and what follows
+  keepWithNext: (node: TNode) => boolean,
 ): readonly Page[] => {
-  const order = new Map<FlowBox, number>();
-  // a row's items keep together, unless the row is taller than a page;
-  // `order` is the reading order, which pages are painted in
-  const asUnit = (b: FlowBox): FlowBox => {
-    order.set(b, order.size);
-    return b;
-  };
-  const collectUnits = (box: FlowBox): FlowBox[] => {
-    if (box.type !== "block" || box.children.length === 0) {
-      return [asUnit(box)];
-    }
-    if (!box.row) {
-      return box.children.flatMap(collectUnits);
-    }
-    if (box.height <= contentHeight) {
-      return box.children.map(asUnit);
-    }
-    return box.children
-      .flatMap((cell) => (cell.type === "block" ? cell.children : []))
-      .flatMap(collectUnits)
-      .sort((a, b) => a.y - b.y);
-  };
-  const units = collectUnits(root);
-  // the first page keeps the top border and padding of the first blocks
-  const packed: { readonly boxes: readonly FlowBox[]; readonly top: number }[] =
-    [];
-  let page: FlowBox[] = [];
-  let pageTop: number | undefined = contentTop;
-  const breakPage = (): void => {
-    packed.push({
-      boxes: page.sort((a, b) => order.get(a)! - order.get(b)!),
-      top: pageTop ?? contentTop,
+  const breakables: BreakableBox[] = [];
+  let order = 0;
+  // the next box stays with the one before it
+  let kept = false;
+  const add = (box: FlowBox, breakBefore: boolean, header?: BlockBox): void => {
+    breakables.push({
+      box,
+      top: box.y,
+      bottom: box.y + box.height,
+      breakBefore: breakBefore && !kept,
+      header,
+      order: order++,
     });
-    page = [];
-    pageTop = undefined;
+    // an anchor is where the next box is
+    kept = box.type === "anchor";
   };
-  for (const box of units) {
-    if (box.type === "pagebreak") {
-      breakPage();
-      continue;
+  const collect = (box: FlowBox, header?: BlockBox): void => {
+    // a row keeps together, unless it is taller than a page
+    if (
+      box.type !== "block" ||
+      box.children.length === 0 ||
+      (box.row && box.height <= contentHeight)
+    ) {
+      add(box, true, header);
+    } else {
+      const start = breakables.length;
+      if (box.row) {
+        for (const cell of box.children) {
+          if (cell.type === "block") {
+            cell.children.forEach((child) => collect(child, header));
+          }
+        }
+        const breakBefore = breakables[start]?.breakBefore;
+        breakables
+          .splice(start)
+          .sort((a, b) => a.top - b.top)
+          .forEach((breakable, i) => {
+            breakable.breakBefore = i > 0 || !!breakBefore;
+            breakables.push(breakable);
+          });
+      } else {
+        const { children } = box;
+        // a table's head, repeated on the pages its body continues on
+        const head =
+          box.node.tagName === "table"
+            ? children.find(
+                (child): child is BlockBox =>
+                  child.type === "block" && child.node.tagName === "thead",
+              )
+            : undefined;
+        for (let i = 0; i < children.length;) {
+          const child = children[i]!;
+          if (child.type !== "line") {
+            collect(child, child === head ? header : (head ?? header));
+            i++;
+            continue;
+          }
+          // the lines of a paragraph
+          let end = i;
+          while (children[end]?.type === "line") {
+            end++;
+          }
+          const count = end - i;
+          for (let j = 0; j < count; j++) {
+            add(
+              children[i + j]!,
+              j === 0 || (j >= ORPHANS && count - j >= WIDOWS),
+              header,
+            );
+          }
+          i = end;
+        }
+      }
+      if (breakables.length > start) {
+        breakables[start]!.top = box.y;
+        breakables.at(-1)!.bottom = box.y + box.height;
+      }
     }
-    if (page.length && box.y + box.height - pageTop! > contentHeight) {
-      breakPage();
+    // a table's head stays with its body
+    kept ||=
+      box.type === "block" &&
+      (box.node.tagName === "thead" || keepWithNext(box.node));
+  };
+  collect(root);
+
+  const packed: {
+    readonly breakables: readonly BreakableBox[];
+    readonly header: BlockBox | undefined;
+  }[] = [];
+  for (let from = 0; from <= breakables.length;) {
+    const first = breakables[from];
+    // the head of the table the page continues, if it fits with the first box
+    const header =
+      first?.header &&
+      first.header.height + first.bottom - first.top <= contentHeight
+        ? first.header
+        : undefined;
+    const room = contentHeight - (header?.height ?? 0);
+    let end = from;
+    let overflows = false;
+    for (; end < breakables.length; end++) {
+      const breakable = breakables[end]!;
+      if (breakable.box.type === "pagebreak") {
+        break;
+      }
+      if (end > from && breakable.bottom - first!.top > room) {
+        overflows = true;
+        break;
+      }
     }
-    pageTop ??= box.y;
-    page.push(box);
+    let next = end + 1;
+    if (overflows) {
+      // at the last box a page may break before, or else where it overflows
+      let at = end;
+      while (at > from && !breakables[at]!.breakBefore) {
+        at--;
+      }
+      if (at > from) {
+        end = at;
+      }
+      next = end;
+    }
+    packed.push({ breakables: breakables.slice(from, end), header });
+    from = next;
   }
-  breakPage();
+
   const frames: FramedBox[] = [];
   const collectFrames = (box: FlowBox): void => {
     if (box.type === "block") {
@@ -1024,23 +1130,42 @@ export const paginate = (
     }
   };
   collectFrames(root);
+  const framesIn = (top: number, bottom: number): FramedBox[] =>
+    frames.filter((f) => f.y < bottom && f.y + f.height > top);
   // a frame shows up to where the next page with content starts
   const pages: Page[] = [];
   let nextTop = Infinity;
   for (let i = packed.length - 1; i >= 0; i--) {
-    const { boxes, top } = packed[i]!;
-    const bottom = Math.min(top + contentHeight, nextTop);
-    pages[i] = {
-      boxes,
-      offsetY: top - contentTop,
-      frames: boxes.length
-        ? frames.filter((f) => f.y < bottom && f.y + f.height > top)
-        : [],
-      frameHeight: bottom - top,
-    };
-    if (boxes.length) {
-      nextTop = top;
+    const { breakables: page, header } = packed[i]!;
+    const first = page[0];
+    if (!first) {
+      pages[i] = [];
+      continue;
     }
+    const { top } = first;
+    const headerHeight = header?.height ?? 0;
+    const bottom = Math.min(top + contentHeight - headerHeight, nextTop);
+    const slices: Slice[] = [];
+    if (header) {
+      slices.push({
+        boxes: [header],
+        frames: framesIn(header.y, header.y + header.height),
+        offsetY: header.y - contentTop,
+        top: contentTop,
+        height: headerHeight,
+        repeated: true,
+      });
+    }
+    slices.push({
+      boxes: page.toSorted((a, b) => a.order - b.order).map((u) => u.box),
+      frames: framesIn(top, bottom),
+      offsetY: top - contentTop - headerHeight,
+      top: contentTop + headerHeight,
+      height: bottom - top,
+      repeated: false,
+    });
+    pages[i] = slices;
+    nextTop = top;
   }
   return pages;
 };

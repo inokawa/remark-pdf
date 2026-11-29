@@ -787,7 +787,10 @@ export async function mdastToPdf(
 
   paintPages(
     doc,
-    paginate(layout, contentHeight, contentTop),
+    // a heading stays with what it heads
+    paginate(layout, contentHeight, contentTop, (node) =>
+      /^h[1-6]$/.test(node.tagName ?? ""),
+    ),
     linksToTop,
     images,
     // the first font of an svg text's font-family list that is in fonts, or
@@ -1230,7 +1233,8 @@ const paintPages = (
     return part;
   };
 
-  const paintBox = (box: Box, offsetY: number): void => {
+  // `repeated`: painted again, which isn't content of the document
+  const paintBox = (box: Box, offsetY: number, repeated: boolean): void => {
     const y = box.y - offsetY;
     switch (box.type) {
       case "text": {
@@ -1292,6 +1296,9 @@ const paintPages = (
         break;
       }
       case "anchor": {
+        if (repeated) {
+          break;
+        }
         if (box.id != null) {
           doc.addNamedDestination(box.id, "XYZ", box.x, y, null);
         }
@@ -1314,6 +1321,9 @@ const paintPages = (
         break;
       }
       case "link": {
+        if (repeated) {
+          break;
+        }
         const rect = [box.x, y, box.width, box.height] as const;
         const href = box.link.attributes["href"]!;
         const options = {
@@ -1331,8 +1341,8 @@ const paintPages = (
       case "block":
       case "line":
         for (const child of box.children) {
-          if (child.type !== "text" && child.type !== "image") {
-            paintBox(child, offsetY);
+          if (repeated || (child.type !== "text" && child.type !== "image")) {
+            paintBox(child, offsetY, repeated);
             continue;
           }
           const { node } = child;
@@ -1342,13 +1352,13 @@ const paintPages = (
             (node.type === "text"
               ? getElement(node)
               : getItemPart(node, "Lbl")
-            ).add(() => paintBox(child, offsetY));
+            ).add(() => paintBox(child, offsetY, false));
           } else {
             // not content of the document: a hyphen the layout adds, so that
             // copying joins the word, and an image without a description,
             // which is decoration as in HTML
             doc.markContent("Artifact");
-            paintBox(child, offsetY);
+            paintBox(child, offsetY, false);
             doc.endMarkedContent();
           }
         }
@@ -1378,40 +1388,62 @@ const paintPages = (
   if (linksToTop) {
     doc.addNamedDestination(TOP, "XYZ", null, 0, null);
   }
-  pages.forEach(({ boxes, offsetY, frames, frameHeight }, i) => {
+  pages.forEach((slices, i) => {
     if (i > 0) {
       doc.addPage();
       // a new page starts with the default graphics state
       fill = undefined;
     }
-    if (frames.length) {
-      doc.markContent("Artifact");
-      doc.save();
-      doc.rect(0, doc.page.margins.top, doc.page.width, frameHeight).clip();
-      for (const { x, y: top, width, height, frame } of frames) {
-        const y = top - offsetY;
-        const {
-          background,
-          widths: [t, r, b, l],
-          colors: [ct, cr, cb, cl],
-        } = frame;
-        // under the borders
-        if (background) {
-          doc
-            .fillColor(...toPdfColor(background))
-            .rect(x, y, width, height)
-            .fill();
+    for (const { boxes, frames, offsetY, top, height, repeated } of slices) {
+      if (frames.length) {
+        doc.markContent("Artifact");
+        doc.save();
+        doc.rect(0, top, doc.page.width, height).clip();
+        for (const { x, y: frameTop, width, height, frame } of frames) {
+          const y = frameTop - offsetY;
+          const {
+            background,
+            widths: [t, r, b, l],
+            colors: [ct, cr, cb, cl],
+          } = frame;
+          // under the borders
+          if (background) {
+            doc
+              .fillColor(...toPdfColor(background))
+              .rect(x, y, width, height)
+              .fill();
+          }
+          strokeSide(t, ct, x, y + t / 2, x + width, y + t / 2);
+          strokeSide(
+            r,
+            cr,
+            x + width - r / 2,
+            y,
+            x + width - r / 2,
+            y + height,
+          );
+          strokeSide(
+            b,
+            cb,
+            x,
+            y + height - b / 2,
+            x + width,
+            y + height - b / 2,
+          );
+          strokeSide(l, cl, x + l / 2, y, x + l / 2, y + height);
         }
-        strokeSide(t, ct, x, y + t / 2, x + width, y + t / 2);
-        strokeSide(r, cr, x + width - r / 2, y, x + width - r / 2, y + height);
-        strokeSide(b, cb, x, y + height - b / 2, x + width, y + height - b / 2);
-        strokeSide(l, cl, x + l / 2, y, x + l / 2, y + height);
+        doc.restore();
+        doc.endMarkedContent();
       }
-      doc.restore();
-      doc.endMarkedContent();
-    }
-    for (const box of boxes) {
-      paintBox(box, offsetY);
+      if (repeated) {
+        doc.markContent("Artifact");
+      }
+      for (const box of boxes) {
+        paintBox(box, offsetY, repeated);
+      }
+      if (repeated) {
+        doc.endMarkedContent();
+      }
     }
   });
 };
