@@ -272,13 +272,15 @@ export const layoutBlock = (
     const font = opts.font(style);
     // mdast-util-to-hast gives a list a start only when it isn't 1
     const start = Number(node.attributes["start"] ?? 1);
+    // a bullet is set off by half an em, as in LaTeX and Typst, to center it
+    // about where a number is
+    const gap = style.listStyleType === "decimal" ? 0 : fontSize / 2;
     const marked: { readonly item: TNode; readonly text: string }[] = [];
     node.children.forEach((item, i) => {
       if (computedStyleOf(item).listStyleType !== "none") {
         marked.push({
           item,
-          text:
-            style.listStyleType === "decimal" ? `${start + i}. ` : "\u2022 ",
+          text: style.listStyleType === "decimal" ? `${start + i}. ` : "\u2022",
         });
       }
     });
@@ -286,7 +288,9 @@ export const layoutBlock = (
     if (widest != null) {
       left = Math.max(
         left,
-        Math.ceil(opts.textWidth(widest.replace(/\d/g, "0"), font, fontSize)),
+        Math.ceil(
+          opts.textWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
+        ),
       );
       const format: TextFormat = {
         font,
@@ -301,7 +305,7 @@ export const layoutBlock = (
           item,
           text,
           format,
-          x: x + left - opts.textWidth(text, font, fontSize),
+          x: x + left - gap - opts.textWidth(text, font, fontSize),
           height,
           lineHeight,
         });
