@@ -22,19 +22,26 @@ export const mermaidPlugin = (): RemarkPdfPlugin => {
     for (const source of sources) {
       try {
         let svg = render(source).svg;
-        // svg-to-pdfkit doesn't read custom properties
+        // svg-to-pdfkit doesn't read custom properties.
+        // They are in tags, so leave texts as they are, which may contain the same characters.
+        const tags = /<[^<>]*>/g;
         const properties = new Map(
-          Array.from(svg.matchAll(/(--[\w-]+):([^;"]+)/g), (m) => [
-            m[1]!,
-            m[2]!,
-          ]),
+          Array.from(
+            svg
+              .match(tags)!
+              .join("")
+              .matchAll(/(--[\w-]+):([^;"]+)/g),
+            (m) => [m[1]!, m[2]!],
+          ),
         );
         for (let prev = ""; prev !== svg;) {
           prev = svg;
-          svg = svg.replace(
-            /var\((--[\w-]+)(?:,([^()]*))?\)/g,
-            (m, name: string, fallback?: string) =>
-              properties.get(name) ?? fallback ?? m,
+          svg = svg.replace(tags, (tag) =>
+            tag.replace(
+              /var\((--[\w-]+)(?:,([^()]*))?\)/g,
+              (m, name: string, fallback?: string) =>
+                properties.get(name) ?? fallback ?? m,
+            ),
           );
         }
         const image = await readImage(new TextEncoder().encode(svg), source);
