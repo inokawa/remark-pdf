@@ -8,6 +8,7 @@
 - Works in any environment (e.g. browser, Node.js, CLI).
 - Generates accessible PDF ([Tagged PDF](https://en.wikipedia.org/wiki/PDF#Logical_structure_and_accessibility) for screen readers, bookmarks from headings).
 - Supports configuration of page layout, fonts and styles.
+- Has own plugin system. You can fully customize markdown to PDF transformation.
 
 ### Supported [mdast](https://github.com/syntax-tree/mdast) nodes
 
