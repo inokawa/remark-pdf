@@ -890,6 +890,32 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
 
+  it("table head repeated on the pages of its body", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "table-pages.md"));
+    const doc = await processor().process(md);
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+    // the repeated head is no content of the table, nor a link
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(await getPdfLinks(generated)).toEqual([
+      ["https://example.com/"],
+      [],
+    ]);
+  });
+
+  it("heading at a page break", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "heading-break.md"));
+    const doc = await processor().process(md);
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+  });
+
   it("heading pages", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-pages.md"));
     const doc = await processor().process(md);
