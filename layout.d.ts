@@ -51,6 +51,7 @@ interface BlockBox extends Rect {
     readonly children: readonly FlowBox[];
     readonly frame?: Frame;
     readonly row: boolean;
+    readonly node: TNode;
 }
 type FramedBox = BlockBox & {
     readonly frame: Frame;
@@ -124,11 +125,14 @@ interface LayoutOptions {
     readonly maxImageHeight: number;
 }
 export declare const layoutBlock: (node: TNode, x: number, y: number, width: number, opts: LayoutOptions, style?: ComputedStyle, lead?: Lead) => BlockBox;
-export interface Page {
+export interface Slice {
     readonly boxes: readonly FlowBox[];
-    readonly offsetY: number;
     readonly frames: readonly FramedBox[];
-    readonly frameHeight: number;
+    readonly offsetY: number;
+    readonly top: number;
+    readonly height: number;
+    readonly repeated: boolean;
 }
-export declare const paginate: (root: BlockBox, contentHeight: number, contentTop: number) => readonly Page[];
+export type Page = readonly Slice[];
+export declare const paginate: (root: BlockBox, contentHeight: number, contentTop: number, keepWithNext: (node: TNode) => boolean) => readonly Page[];
 export {};
