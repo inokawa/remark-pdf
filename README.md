@@ -260,6 +260,40 @@ const processor = unified()
   .use(pdf, { plugins: [mermaidPlugin()] });
 ```
 
+#### Image
+
+Render code blocks as images with `codeToImagePlugin`. `render` returns image data such as PNG and SVG, or `null` to leave the code block to the next plugins.
+
+##### Graphviz
+
+Render [Graphviz](https://graphviz.org/) in code blocks with `dot` language.
+
+```javascript
+import { unified } from "unified";
+import markdown from "remark-parse";
+import pdf from "remark-pdf";
+import { codeToImagePlugin } from "remark-pdf/plugins/code-to-image";
+import { instance } from "@viz-js/viz";
+
+const viz = await instance();
+const processor = unified()
+  .use(markdown)
+  .use(pdf, {
+    plugins: [
+      codeToImagePlugin({
+        render: ({ lang, value }) =>
+          lang === "dot"
+            ? new TextEncoder().encode(
+                viz.renderString(value, { format: "svg" }),
+              )
+            : null,
+      }),
+    ],
+  });
+```
+
+Other languages can be rendered with servers such as [Kroki](https://kroki.io/). Note that code blocks are sent to the server.
+
 ## Documentation
 
 - [API reference](./docs/API.md)
