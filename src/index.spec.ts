@@ -10,6 +10,7 @@ import pdf, { type PdfOptions } from "./plugin";
 import { latexPlugin } from "./plugins/latex";
 import { shikiPlugin } from "./plugins/shiki";
 import { mermaidPlugin } from "./plugins/mermaid";
+import { codeToImagePlugin } from "./plugins/code-to-image";
 import { pdf as pdfToImage } from "pdf-to-img";
 import {
   toMatchImageSnapshot,
@@ -1241,6 +1242,118 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
+  });
+
+  describe("code to image", () => {
+    const svg = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="blue"/><text x="2" y="15">svg</text></svg>',
+    );
+    const png = () => fs.readFile(path.join(fixturesDir, "images/img.png"));
+    // a 1x1 gif
+    const gif = Uint8Array.from(
+      atob("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="),
+      (c) => c.charCodeAt(0),
+    );
+    const countImages = (doc: Uint8Array) =>
+      Buffer.from(doc)
+        .toString("latin1")
+        .match(/\/Subtype \/Image/g)?.length ?? 0;
+
+    it("renders code in the language as svg", async () => {
+      const rendered: string[] = [];
+      const doc = await processor({
+        plugins: [
+          codeToImagePlugin({
+            render: ({ lang, value }) => {
+              if (lang !== "diagram") return null;
+              rendered.push(value);
+              return svg;
+            },
+          }),
+        ],
+      }).process(
+        "```diagram\na -> b\n```\n\n```diagram\na -> b\n```\n\n```js\nconst a = 1;\n```",
+      );
+      const generated = doc.value as Uint8Array;
+      // Same code is rendered once
+      expect(rendered).toEqual(["a -> b"]);
+      const text = await getPdfText(generated);
+      expect(text.match(/svg/g)).toHaveLength(2);
+      expect(text).not.toContain("a -> b");
+      expect(text).toContain("const a = 1;");
+      for await (const page of await pdfToImage(Buffer.from(generated))) {
+        expect(page).toMatchImageSnapshot();
+      }
+    });
+
+    it("embeds png", async () => {
+      const buf = await png();
+      const doc = await processor({
+        plugins: [
+          codeToImagePlugin({
+            // A view of a larger buffer, like Buffer of Node.js
+            render: () => Buffer.concat([Buffer.alloc(8), buf]).subarray(8),
+          }),
+        ],
+      }).process("```diagram\na\n```");
+      const generated = doc.value as Uint8Array;
+      expect(countImages(generated)).toBe(1);
+      expect(await getPdfText(generated)).toBe("");
+    });
+
+    it("falls back to code if it can't be embedded", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        for (const render of [
+          // gif without toPng
+          () => gif,
+          () => {
+            throw new Error("syntax error");
+          },
+          () => new TextEncoder().encode("not an image"),
+        ]) {
+          warn.mockClear();
+          const doc = await processor({
+            plugins: [codeToImagePlugin({ render })],
+          }).process("```diagram\na -> b\n```");
+          expect(warn).toHaveBeenCalledOnce();
+          const generated = doc.value as Uint8Array;
+          expect(countImages(generated)).toBe(0);
+          expect(await getPdfText(generated)).toBe("a -> b");
+        }
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it("leaves code to the next plugins", async () => {
+      const doc = await processor({
+        image: { toPng: png },
+        plugins: [
+          codeToImagePlugin({
+            render: ({ lang }) => (lang === "a" ? svg : null),
+          }),
+          codeToImagePlugin({
+            render: ({ lang }) => (lang === "b" ? gif : null),
+          }),
+          shikiPlugin({ theme: "dark-plus" }),
+        ],
+      }).process("```a\nx\n```\n\n```b\nx\n```\n\n```js\nx\n```");
+      const generated = doc.value as Uint8Array;
+      // Only the code in "a" is svg, though the code in "b" is the same,
+      // and the code in "b" is converted with toPng
+      expect(countImages(generated)).toBe(1);
+      expect(await getPdfText(generated)).toBe("svg\nx");
+      // Highlighted by shiki
+      const pdf = await pdfjsLib.getDocument({ data: generated.slice() })
+        .promise;
+      const { fnArray, argsArray } = await (
+        await pdf.getPage(1)
+      ).getOperatorList();
+      expect(
+        argsArray.filter((_, i) => fnArray[i] === pdfjsLib.OPS.setFillRGBColor),
+      ).toContainEqual(["#9cdcfe"]);
+    });
   });
 
   it("mermaid", async () => {
