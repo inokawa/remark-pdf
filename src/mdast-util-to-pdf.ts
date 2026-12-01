@@ -697,21 +697,24 @@ export async function mdastToPdf(
         },
       } satisfies Record<string, Style>,
       classesStyles: {
-        [RAW_CLASS]: { whiteSpace: "pre", ...blockSpacing },
+        // from mdast-util-to-hast; a task's checkbox replaces its bullet
+        "task-list-item": { listStyleType: "none" },
+        // from the align that mdast-util-to-hast gives table cells
+        left: { textAlign: "left" },
         center: { textAlign: "center" },
+        right: { textAlign: "right" },
+        [RAW_CLASS]: { whiteSpace: "pre", ...blockSpacing },
         [MATH_CLASS]: { textAlign: "center", ...blockSpacing },
         [INLINE_CLASS]: toStyle({ color: "#333", ...style.inlineCode }),
-        left: { textAlign: "left" },
-        right: { textAlign: "right" },
-        // a task's checkbox is its marker, hanging where a bullet would be,
-        // with its margin for the space after it
-        "task-list-item": { listStyleType: "none" },
         [CHECKBOX_CLASS]: {
+          // placed where the bullet would be, with a space after it
           marginLeft: -1.25 * baseStyle.fontSize,
           marginRight: 0.25 * baseStyle.fontSize,
         },
-        // toDom's class, for what TRE's selectors can't tell apart
-        [LAST_IN_ITEM_CLASS]: { marginBottom: 0 },
+        [LAST_IN_ITEM_CLASS]: {
+          // no gap after a nested list ending an item; TRE has no :last-child
+          marginBottom: 0,
+        },
         ...Object.fromEntries(
           textStyle.map(([, s], i): [string, Style] => [
             TEXT_STYLE_CLASS(i),
