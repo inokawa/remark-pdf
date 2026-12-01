@@ -1000,113 +1000,112 @@ const toDom = (
 ): (Element | Text)[] => {
   const results: (Element | Text)[] = [];
   children.forEach((child, i) => {
-    if (child.type === "text") {
-      // the line breaks mdast-util-to-hast puts between elements aren't text
-      // of the markdown, which textStyle applies to, nor is the space after a
-      // checkbox, which its margin replaces
-      const previous = children[i - 1];
-      if (child.position || /\S/.test(child.value)) {
-        results.push(...styleText(child.value, patterns));
-      } else if (previous?.type !== "element" || previous.tagName !== "input") {
-        results.push(new Text(child.value));
-      }
-      return;
-    }
-    if (child.type !== "element") {
-      return;
-    }
-
-    const { tagName, properties } = child;
-    const attrs: Record<string, string> = {};
-    for (const [key, value] of Object.entries(properties)) {
-      if (value != null && key !== "className") {
-        attrs[key] = String(value);
-      }
-    }
-    switch (tagName) {
-      // a task list item's checkbox, which TRE has no model for, as an image
-      // https://github.com/meliorence/react-native-render-html/issues/609
-      case "input":
-        results.push(
-          new Element(
-            "img",
-            properties["checked"]
-              ? {
-                  src: CHECKED_CHECKBOX,
-                  alt: "checked",
-                  class: TASK_CHECKBOX_CLASS,
-                }
-              : { src: CHECKBOX, alt: "unchecked", class: TASK_CHECKBOX_CLASS },
-          ),
-        );
-        return;
-      case "td":
-      case "th": {
-        if (typeof properties["align"] === "string") {
-          attrs["style"] = `text-align: ${properties["align"]}`;
-        }
-        break;
-      }
-      case "ul":
-      case "ol":
-        if (
-          parent?.tagName === "li" &&
-          child === parent.children.findLast((c) => c.type === "element")
+    switch (child.type) {
+      case "text": {
+        const { value, position } = child;
+        // textStyle only on markdown text; a checkbox's space is its margin
+        const previous = children[i - 1];
+        if (position || /\S/.test(value)) {
+          const matches: {
+            readonly start: number;
+            readonly end: number;
+            readonly index: number;
+          }[] = [];
+          const bounds = new Set([0, value.length]);
+          patterns.forEach((re, index) => {
+            for (const m of value.matchAll(re)) {
+              if (m[0]) {
+                const start = m.index;
+                const end = start + m[0].length;
+                matches.push({ start, end, index });
+                bounds.add(start);
+                bounds.add(end);
+              }
+            }
+          });
+          const cuts = Array.from(bounds).sort((a, b) => a - b);
+          for (let k = 1; k < cuts.length; k++) {
+            const start = cuts[k - 1]!;
+            const end = cuts[k]!;
+            let node: Element | Text = new Text(value.slice(start, end));
+            // later patterns nest inside and win; matchAll never overlaps
+            for (let j = matches.length - 1; j >= 0; j--) {
+              const m = matches[j]!;
+              if (m.start <= start && end <= m.end) {
+                node = new Element(
+                  "span",
+                  { class: TEXT_STYLE_CLASS(m.index) },
+                  [node],
+                );
+              }
+            }
+            results.push(node);
+          }
+        } else if (
+          previous?.type !== "element" ||
+          previous.tagName !== "input"
         ) {
-          // no gap after a nested list ending an item; TRE has no :last-child
-          attrs["style"] = "margin-bottom: 0";
+          results.push(new Text(value));
         }
         break;
-    }
-    if (Array.isArray(properties["className"])) {
-      attrs["class"] = properties["className"].join(" ");
-    }
-    results.push(
-      new Element(tagName, attrs, toDom(child.children, patterns, child)),
-    );
-  });
-  return results;
-};
-
-const styleText = (
-  text: string,
-  patterns: readonly RegExp[],
-): (Element | Text)[] => {
-  const matches: {
-    readonly start: number;
-    readonly end: number;
-    readonly index: number;
-  }[] = [];
-  const bounds = new Set([0, text.length]);
-  patterns.forEach((re, index) => {
-    for (const m of text.matchAll(re)) {
-      if (m[0]) {
-        const start = m.index;
-        const end = start + m[0].length;
-        matches.push({ start, end, index });
-        bounds.add(start);
-        bounds.add(end);
+      }
+      case "element": {
+        const { tagName, properties } = child;
+        const attrs: Record<string, string> = {};
+        for (const [key, value] of Object.entries(properties)) {
+          if (value != null && key !== "className") {
+            attrs[key] = String(value);
+          }
+        }
+        switch (tagName) {
+          // a task's checkbox as an image: TRE has no model for input
+          // https://github.com/meliorence/react-native-render-html/issues/609
+          case "input":
+            results.push(
+              new Element(
+                "img",
+                properties["checked"]
+                  ? {
+                      src: CHECKED_CHECKBOX,
+                      alt: "checked",
+                      class: TASK_CHECKBOX_CLASS,
+                    }
+                  : {
+                      src: CHECKBOX,
+                      alt: "unchecked",
+                      class: TASK_CHECKBOX_CLASS,
+                    },
+              ),
+            );
+            return;
+          case "td":
+          case "th": {
+            if (typeof properties["align"] === "string") {
+              attrs["style"] = `text-align: ${properties["align"]}`;
+            }
+            break;
+          }
+          case "ul":
+          case "ol":
+            if (
+              parent?.tagName === "li" &&
+              child === parent.children.findLast((c) => c.type === "element")
+            ) {
+              // no gap after a list ending an item; TRE has no :last-child
+              attrs["style"] = "margin-bottom: 0";
+            }
+            break;
+        }
+        if (Array.isArray(properties["className"])) {
+          attrs["class"] = properties["className"].join(" ");
+        }
+        results.push(
+          new Element(tagName, attrs, toDom(child.children, patterns, child)),
+        );
+        break;
       }
     }
   });
-  const cuts = Array.from(bounds).sort((a, b) => a - b);
-  const results: (Element | Text)[] = [];
-  for (let k = 1; k < cuts.length; k++) {
-    const start = cuts[k - 1]!;
-    const end = cuts[k]!;
-    let node: Element | Text = new Text(text.slice(start, end));
-    // in the order of the patterns, later ones inner, overriding earlier ones;
-    // a pattern's matches don't overlap
-    for (let j = matches.length - 1; j >= 0; j--) {
-      const m = matches[j]!;
-      if (m.start <= start && end <= m.end) {
-        node = new Element("span", { class: TEXT_STYLE_CLASS(m.index) }, [
-          node,
-        ]);
-      }
-    }
-    results.push(node);
-  }
   return results;
 };
 
