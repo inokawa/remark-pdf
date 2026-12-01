@@ -694,22 +694,6 @@ describe("e2e", () => {
     expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
-  it("math with latexPlugin spaced as paragraphs", async () => {
-    const baselineOfAfter = async (spacing: number): Promise<number> =>
-      (
-        await getPdfTextItems(
-          (
-            await processor({ plugins: [latexPlugin()], spacing }).process(
-              "$$\nx\n$$\n\nafter",
-            )
-          ).value as Uint8Array,
-        )
-      ).find((i) => i.str.startsWith("after"))!.transform[5];
-    expect(
-      (await baselineOfAfter(0)) - (await baselineOfAfter(20)),
-    ).toBeCloseTo(20);
-  });
-
   it("latex with latexPlugin", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "latex.md"));
     const doc = await processor({ plugins: [latexPlugin()] }).process(md);

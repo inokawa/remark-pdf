@@ -417,7 +417,14 @@ export async function mdastToPdf(
     orientation,
     spacing,
     thematicBreak = "pagebreak",
-    styles: { default: defaultStyle, ...style } = {},
+    styles: {
+      default: {
+        fontSize: baseFontSize = 12,
+        color: baseColor = "black",
+        ...defaultStyle
+      } = {},
+      ...style
+    } = {},
     image,
     plugins = [],
     textStyle = [],
@@ -599,12 +606,11 @@ export async function mdastToPdf(
       );
     }
   }
-  const baseStyle = { fontSize: 12, color: "black", ...defaultStyle };
   const toCheckbox = (mark: string): PdfImageData => ({
     type: "svg",
-    width: baseStyle.fontSize,
-    height: baseStyle.fontSize,
-    data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${baseStyle.color}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${mark}</svg>`,
+    width: baseFontSize,
+    height: baseFontSize,
+    data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${baseColor}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${mark}</svg>`,
   });
   images.set(CHECKBOX, toCheckbox(""));
   images.set(
@@ -651,7 +657,14 @@ export async function mdastToPdf(
     stylesConfig: {
       enableUserAgentStyles: false,
       // the first font, unless the default style has one registered
-      baseStyle: { fontFamily: defaultFontName, ...toStyle(baseStyle) },
+      baseStyle: {
+        fontFamily: defaultFontName,
+        ...toStyle({
+          ...defaultStyle,
+          fontSize: baseFontSize,
+          color: baseColor,
+        }),
+      },
       tagsStyles: {
         p: blockSpacing,
         em: { fontStyle: "italic" },
@@ -679,18 +692,18 @@ export async function mdastToPdf(
         hr: {
           borderTopWidth: 1,
           borderTopColor: "currentcolor",
-          marginTop: baseStyle.fontSize / 2,
-          marginBottom: baseStyle.fontSize / 2,
+          marginTop: baseFontSize / 2,
+          marginBottom: baseFontSize / 2,
         },
         // a padding the layout widens to fit the markers
         ul: {
           listStyleType: "disc",
-          paddingLeft: baseStyle.fontSize * 2,
+          paddingLeft: baseFontSize * 2,
           ...blockSpacing,
         },
         ol: {
           listStyleType: "decimal",
-          paddingLeft: baseStyle.fontSize * 2,
+          paddingLeft: baseFontSize * 2,
           ...blockSpacing,
         },
       } satisfies Record<string, Style>,
@@ -699,8 +712,8 @@ export async function mdastToPdf(
         [INLINE_CODE_CLASS]: toStyle({ color: "#333", ...style.inlineCode }),
         [TASK_CHECKBOX_CLASS]: {
           // placed where the bullet would be, with a space after it
-          marginLeft: -1.25 * baseStyle.fontSize,
-          marginRight: 0.25 * baseStyle.fontSize,
+          marginLeft: -1.25 * baseFontSize,
+          marginRight: 0.25 * baseFontSize,
         },
         // from mdast-util-to-hast; a task's checkbox replaces its bullet
         "task-list-item": { listStyleType: "none" },

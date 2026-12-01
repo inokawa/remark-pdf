@@ -1,6 +1,7 @@
 import type * as mdast from "mdast";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
+import { BLOCK_CLASS } from "../../styles";
 import { warnOnce } from "../../utils";
 
 type ImageSource = ArrayBuffer | Uint8Array;
@@ -71,7 +72,7 @@ export const codeToImagePlugin = ({
         return {
           type: "element",
           tagName: "div",
-          properties: {},
+          properties: { className: [BLOCK_CLASS] },
           children: ctx.render([{ type: "image", url: key }]),
         };
       },
