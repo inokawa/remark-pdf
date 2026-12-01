@@ -30,9 +30,6 @@ export interface Style {
     borderLeftColor?: string;
     backgroundColor?: string;
 }
-type ComputedStyle = Style & {
-    readonly fontSize: number;
-};
 interface Rect {
     readonly x: number;
     readonly y: number;
@@ -95,18 +92,6 @@ type FlowBox = BlockBox | LineBox | AnchorBox | ({
     readonly type: "pagebreak";
 } & Pick<Rect, "y" | "height">);
 export type Box = FlowBox | LineChild;
-interface Marker {
-    readonly item: TNode;
-    readonly text: string;
-    readonly format: TextFormat;
-    readonly x: number;
-    readonly height: number;
-    readonly lineHeight: number;
-}
-interface Lead {
-    markers: Marker[];
-    anchors: TNode[];
-}
 interface LayoutOptions {
     readonly isPageBreak: (node: TNode) => boolean;
     readonly font: (style: Style) => Font;
@@ -119,7 +104,7 @@ interface LayoutOptions {
     };
     readonly maxImageHeight: number;
 }
-export declare const layoutBlock: (node: TNode, x: number, y: number, width: number, opts: LayoutOptions, style?: ComputedStyle, lead?: Lead) => BlockBox;
+export declare const layoutBlock: (root: TNode, x: number, y: number, width: number, opts: LayoutOptions) => BlockBox;
 export interface Slice {
     readonly boxes: readonly FlowBox[];
     readonly frames: readonly FramedBox[];
