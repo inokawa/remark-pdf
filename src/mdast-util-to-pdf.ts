@@ -208,22 +208,6 @@ const PX_TO_PT = 72 / 96;
 const CHECKBOX = "\0checkbox\0";
 const CHECKED_CHECKBOX = "\0checkbox\0checked";
 
-const loadImage = async (
-  url: string,
-  file: VFile,
-  load: LoadFn,
-  toPng: ToPngFn | undefined,
-): Promise<PdfImageData | undefined> => {
-  let data: ArrayBuffer;
-  try {
-    data = toArrayBuffer(await load(url, file));
-  } catch (e) {
-    warnOnce(`Failed to load image: ${url} ${e}`);
-    return;
-  }
-  return readImage(data, toPng, url);
-};
-
 const readImage = async (
   data: ArrayBuffer,
   toPng: ToPngFn | undefined,
@@ -296,9 +280,19 @@ const loadImages = async (
       }
       // Relative urls may point to different images from other files
       const key = `${file.dirname}\0${url}`;
-      const image = cache.get(key) ?? (await loadImage(url, file, load, toPng));
+      let image = cache.get(key);
       if (!image) {
-        return;
+        let data: ArrayBuffer;
+        try {
+          data = toArrayBuffer(await load(url, file));
+        } catch (e) {
+          warnOnce(`Failed to load image: ${url} ${e}`);
+          return;
+        }
+        image = await readImage(data, toPng, url);
+        if (!image) {
+          return;
+        }
       }
       cache.set(key, image);
       // Plugins may have set this url while loading.
@@ -1168,12 +1162,10 @@ const paintPages = (
           : getElement(parent);
     }
     // a table has made its rows and cells with it
-    return elements.get(node) ?? addElement(node, container);
-  };
-  const addElement = (
-    node: TNode,
-    container: PDFKit.PDFStructureElement | null,
-  ): PDFKit.PDFStructureElement => {
+    const madeWithTable = elements.get(node);
+    if (madeWithTable) {
+      return madeWithTable;
+    }
     const { tagName } = node;
     const type = STRUCT_TYPES[tagName ?? ""];
     let element: PDFKit.PDFStructureElement;

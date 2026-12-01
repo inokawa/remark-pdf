@@ -487,12 +487,15 @@ const layoutInlines = (
   const embedding = bidi.getEmbeddingLevels(paragraph);
   const { levels } = embedding;
 
-  // the parts of the pieces the range of the paragraph has, with the text each
-  // prints, without soft hyphens
-  const partsOf = (
+  // the pieces the range of the paragraph has, each with its part of the range
+  const piecesIn = (
     from: number,
     to: number,
-  ): (LinePart & { readonly from: number; readonly to: number })[] => {
+  ): {
+    readonly piece: Piece;
+    readonly from: number;
+    readonly to: number;
+  }[] => {
     let i = 0;
     let hi = pieces.length;
     while (i < hi) {
@@ -503,41 +506,42 @@ const layoutInlines = (
         hi = mid;
       }
     }
-    const parts: ReturnType<typeof partsOf> = [];
+    const found: ReturnType<typeof piecesIn> = [];
     for (; i < pieces.length && pieces[i]!.start < to; i++) {
       const piece = pieces[i]!;
-      const partFrom = Math.max(from, piece.start);
-      const partTo = Math.min(to, piece.end);
-      if (piece.type === "image") {
-        parts.push({
-          piece,
-          text: "",
-          width: piece.marginLeft + piece.width + piece.marginRight,
-          from: partFrom,
-          to: partTo,
-        });
-      } else {
-        const text = paragraph
-          .slice(partFrom, partTo)
-          .replaceAll(SOFT_HYPHEN, "");
-        parts.push({
-          piece,
-          text,
-          width: textWidth(text, piece.font, piece.fontSize),
-          from: partFrom,
-          to: partTo,
-        });
-      }
+      found.push({
+        piece,
+        from: Math.max(from, piece.start),
+        to: Math.min(to, piece.end),
+      });
     }
-    return parts;
+    return found;
   };
+  const toPart = (piece: Piece, text: string): LinePart => ({
+    piece,
+    text,
+    width:
+      piece.type === "image"
+        ? piece.marginLeft + piece.width + piece.marginRight
+        : textWidth(text, piece.font, piece.fontSize),
+  });
+  // without soft hyphens
   const widthOf = (from: number, to: number): number =>
-    partsOf(from, to).reduce((acc, part) => acc + part.width, 0);
+    piecesIn(from, to).reduce(
+      (acc, { piece, from, to }) =>
+        acc +
+        toPart(piece, paragraph.slice(from, to).replaceAll(SOFT_HYPHEN, ""))
+          .width,
+      0,
+    );
 
   // a line of a range of the paragraph, wrapped or not; a forced break ending
   // it is in it, as tall as its style, but not printed
   const layoutLine = (
-    { from: lineFrom, to: lineTo, wrapped, breakEnd }: LineRange,
+    lineFrom: number,
+    lineTo: number,
+    wrapped: boolean,
+    breakEnd: number | undefined,
     y: number,
   ): LineBox => {
     // spaces at the end don't count, nor, in pre, the ones past the line
@@ -549,11 +553,9 @@ const layoutInlines = (
     ) {
       end--;
     }
-    const line = partsOf(lineFrom, end).filter(
-      ({ piece, text }) => piece.type === "image" || text,
-    );
+    const line = piecesIn(lineFrom, end);
     // with the spaces dropped at its end; an empty line of the block's font
-    const spanned = partsOf(lineFrom, breakEnd ?? lineTo);
+    const spanned = piecesIn(lineFrom, breakEnd ?? lineTo);
     const height = Math.max(
       spanned.length
         ? 0
@@ -589,55 +591,41 @@ const layoutInlines = (
       readonly place: number;
       x: number;
     }[] = [];
-    for (const part of line) {
-      const { piece, text: whole, from, to } = part;
+    for (const { piece, from, to } of line) {
       if (piece.type !== "text") {
-        atoms.push({ part, place: places.get(from)!, x: 0 });
+        atoms.push({ part: toPart(piece, ""), place: places.get(from)!, x: 0 });
         continue;
       }
       // soft hyphens take the level of the character before them (BN)
-      const runs: (readonly [start: number, end: number, level: number])[] = [];
       for (let i = from, start = from; i <= to; i++) {
         const level = levels[start]!;
+        const odd = level % 2 === 1;
         if (
           i === to ||
           levels[i] !== level ||
           // a word ends at an odd level
-          (level % 2 === 1 &&
+          (odd &&
             i > start &&
             /\s/.test(paragraph[i - 1]!) &&
             !/\s/.test(paragraph[i]!))
         ) {
-          runs.push([start, i, level]);
+          const chars = Array.from(
+            paragraph.slice(start, i).replaceAll(SOFT_HYPHEN, ""),
+            (c) => (odd && bidi.getMirroredCharacter(c)) || c,
+          );
+          if (chars.length) {
+            const run = chars.join("");
+            atoms.push({
+              part: toPart(
+                piece,
+                odd && !SHAPED_RTL.test(run) ? chars.reverse().join("") : run,
+              ),
+              place: places.get(start)!,
+              x: 0,
+            });
+          }
           start = i;
         }
-      }
-      for (const [runStart, runEnd, level] of runs) {
-        const odd = level % 2 === 1;
-        const chars = Array.from(
-          paragraph.slice(runStart, runEnd).replaceAll(SOFT_HYPHEN, ""),
-          (c) => (odd && bidi.getMirroredCharacter(c)) || c,
-        );
-        if (!chars.length) {
-          continue;
-        }
-        const run = chars.join("");
-        const text =
-          odd && !SHAPED_RTL.test(run) ? chars.reverse().join("") : run;
-        const place = places.get(runStart)!;
-        if (runs.length === 1 && text === whole) {
-          atoms.push({ part, place, x: 0 });
-          continue;
-        }
-        atoms.push({
-          part: {
-            piece,
-            text,
-            width: textWidth(text, piece.font, piece.fontSize),
-          },
-          place,
-          x: 0,
-        });
       }
     }
     let width = atoms.reduce((acc, { part }) => acc + part.width, 0);
@@ -736,11 +724,12 @@ const layoutInlines = (
   };
 
   // where the lines break, by UAX #14
-  const breakLines = (): LineRange[] => {
-    const ranges: LineRange[] = [];
-    let lineFrom = 0;
-    let lineTo = 0;
-    let lineWidth = 0;
+  const lines: LineBox[] = [];
+  let y = startY;
+  let lineFrom = 0;
+  let lineTo = 0;
+  let lineWidth = 0;
+  {
     const extend = (from: number, to: number): void => {
       if (from < to) {
         lineTo = to;
@@ -748,7 +737,9 @@ const layoutInlines = (
       }
     };
     const breakLine = (wrapped: boolean, breakEnd?: number): void => {
-      ranges.push({ from: lineFrom, to: lineTo, wrapped, breakEnd });
+      const line = layoutLine(lineFrom, lineTo, wrapped, breakEnd, y);
+      lines.push(line);
+      y += line.height;
       lineFrom = lineTo = breakEnd ?? lineTo;
       lineWidth = 0;
     };
@@ -803,26 +794,9 @@ const layoutInlines = (
     if (lineTo > lineFrom) {
       breakLine(false);
     }
-    return ranges;
-  };
-
-  const lines: LineBox[] = [];
-  let y = startY;
-  for (const range of breakLines()) {
-    const line = layoutLine(range, y);
-    lines.push(line);
-    y += line.height;
   }
   return { lines, bottom: y };
 };
-
-interface LineRange {
-  readonly from: number;
-  readonly to: number;
-  readonly wrapped: boolean;
-  // the end of a forced break ending the line
-  readonly breakEnd?: number;
-}
 
 type Piece = {
   // its range of the paragraph
