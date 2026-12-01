@@ -43,11 +43,9 @@ import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { toArrayBuffer, warnOnce, type ToPngFn } from "./utils";
 import {
-  CHECKBOX_CLASS,
-  INLINE_CLASS,
-  LAST_IN_ITEM_CLASS,
-  MATH_CLASS,
-  RAW_CLASS,
+  BLOCK_CLASS,
+  INLINE_CODE_CLASS,
+  TASK_CHECKBOX_CLASS,
   TEXT_STYLE_CLASS,
 } from "./styles";
 import {
@@ -503,7 +501,7 @@ export async function mdastToPdf(
       // code outside a code block, which TRE's selectors can't tell apart
       inlineCode: (state, node: mdast.InlineCode) => {
         const element = defaultHandlers.inlineCode(state, node);
-        element.properties["className"] = [INLINE_CLASS];
+        element.properties["className"] = [INLINE_CODE_CLASS];
         return element;
       },
       html: (_, node: mdast.Html, parent) => {
@@ -697,24 +695,15 @@ export async function mdastToPdf(
         },
       } satisfies Record<string, Style>,
       classesStyles: {
-        // from mdast-util-to-hast; a task's checkbox replaces its bullet
-        "task-list-item": { listStyleType: "none" },
-        // from the align that mdast-util-to-hast gives table cells
-        left: { textAlign: "left" },
-        center: { textAlign: "center" },
-        right: { textAlign: "right" },
-        [RAW_CLASS]: { whiteSpace: "pre", ...blockSpacing },
-        [MATH_CLASS]: { textAlign: "center", ...blockSpacing },
-        [INLINE_CLASS]: toStyle({ color: "#333", ...style.inlineCode }),
-        [CHECKBOX_CLASS]: {
+        [BLOCK_CLASS]: blockSpacing,
+        [INLINE_CODE_CLASS]: toStyle({ color: "#333", ...style.inlineCode }),
+        [TASK_CHECKBOX_CLASS]: {
           // placed where the bullet would be, with a space after it
           marginLeft: -1.25 * baseStyle.fontSize,
           marginRight: 0.25 * baseStyle.fontSize,
         },
-        [LAST_IN_ITEM_CLASS]: {
-          // no gap after a nested list ending an item; TRE has no :last-child
-          marginBottom: 0,
-        },
+        // from mdast-util-to-hast; a task's checkbox replaces its bullet
+        "task-list-item": { listStyleType: "none" },
         ...Object.fromEntries(
           textStyle.map(([, s], i): [string, Style] => [
             TEXT_STYLE_CLASS(i),
@@ -889,7 +878,7 @@ const altText = (
 const toRawBlock = (text: hast.Text): hast.Element => ({
   type: "element",
   tagName: "div",
-  properties: { className: [RAW_CLASS] },
+  properties: { className: [BLOCK_CLASS], style: "white-space: pre" },
   children: [text],
 });
 
@@ -1015,9 +1004,6 @@ const toDom = (
     }
 
     const { tagName, properties } = child;
-    // remark-pdf's classes, before mdast-util-to-hast's, which TRE applies
-    // over them: a task list's over its bullets
-    const classes: string[] = [];
     const attrs: Record<string, string> = {};
     for (const [key, value] of Object.entries(properties)) {
       if (value != null && key !== "className") {
@@ -1032,15 +1018,19 @@ const toDom = (
           new Element(
             "img",
             properties["checked"]
-              ? { src: CHECKED_CHECKBOX, alt: "checked", class: CHECKBOX_CLASS }
-              : { src: CHECKBOX, alt: "unchecked", class: CHECKBOX_CLASS },
+              ? {
+                  src: CHECKED_CHECKBOX,
+                  alt: "checked",
+                  class: TASK_CHECKBOX_CLASS,
+                }
+              : { src: CHECKBOX, alt: "unchecked", class: TASK_CHECKBOX_CLASS },
           ),
         );
         return;
       case "td":
       case "th": {
         if (typeof properties["align"] === "string") {
-          classes.push(properties["align"]);
+          attrs["style"] = `text-align: ${properties["align"]}`;
         }
         break;
       }
@@ -1050,15 +1040,13 @@ const toDom = (
           parent?.tagName === "li" &&
           child === parent.children.findLast((c) => c.type === "element")
         ) {
-          classes.push(LAST_IN_ITEM_CLASS);
+          // no gap after a nested list ending an item; TRE has no :last-child
+          attrs["style"] = "margin-bottom: 0";
         }
         break;
     }
     if (Array.isArray(properties["className"])) {
-      classes.push(...properties["className"].map(String));
-    }
-    if (classes.length) {
-      attrs["class"] = classes.join(" ");
+      attrs["class"] = properties["className"].join(" ");
     }
     results.push(
       new Element(tagName, attrs, toDom(child.children, patterns, child)),
@@ -1142,7 +1130,7 @@ const paintPages = (
     }
     const { parent } = node;
     let container: PDFKit.PDFStructureElement | null = null;
-    if (node.attributes["class"] === CHECKBOX_CLASS) {
+    if (node.attributes["class"] === TASK_CHECKBOX_CLASS) {
       // a task's checkbox is the label of its item, as a bullet is
       let item = parent!;
       while (item.tagName !== "li") {
