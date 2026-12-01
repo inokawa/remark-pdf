@@ -183,13 +183,6 @@ interface Marker {
   readonly lineHeight: number;
 }
 
-// What the first line laid out takes, leaving none: the markers of the items
-// and the anchors of the elements it starts.
-interface Lead {
-  markers: Marker[];
-  anchors: TNode[];
-}
-
 const placeAnchor = (node: TNode, x: number, y: number): AnchorBox => ({
   type: "anchor",
   node,
@@ -197,30 +190,6 @@ const placeAnchor = (node: TNode, x: number, y: number): AnchorBox => ({
   y,
   height: 0,
 });
-
-const takeLead = (
-  lead: Lead,
-  startX: number,
-  y: number,
-  bottom: number,
-): LineChild[] => {
-  const boxes: LineChild[] = lead.markers.map(
-    ({ item, text, format, x, height }) => ({
-      type: "text",
-      x,
-      y: bottom - height,
-      text,
-      format,
-      node: item,
-    }),
-  );
-  for (const anchor of lead.anchors) {
-    boxes.push(placeAnchor(anchor, startX, y));
-  }
-  lead.markers = [];
-  lead.anchors = [];
-  return boxes;
-};
 
 interface LayoutOptions {
   readonly isPageBreak: (node: TNode) => boolean;
@@ -237,611 +206,622 @@ interface LayoutOptions {
 }
 
 export const layoutBlock = (
-  node: TNode,
+  root: TNode,
   x: number,
   y: number,
   width: number,
   opts: LayoutOptions,
-  style = computedStyleOf(node),
-  lead: Lead = { markers: [], anchors: [] },
 ): BlockBox => {
-  const anchored = !!(node.attributes["id"] || node.attributes["dataTitle"]);
-  if (anchored) {
-    lead.anchors.push(node);
-  }
-  const {
-    borderTopWidth = 0,
-    borderRightWidth = 0,
-    borderBottomWidth = 0,
-    borderLeftWidth = 0,
-    paddingTop = 0,
-    paddingRight = 0,
-    paddingBottom = 0,
-    paddingLeft = 0,
-  } = style;
-  // a list's markers, right-aligned in its left padding widened to fit them;
-  // the items with one are counted with all, as CSS does
-  let left = borderLeftWidth + paddingLeft;
-  const markers = new Map<TNode, Marker>();
-  if (node.tagName === "ul" || node.tagName === "ol") {
-    const { fontSize } = style;
-    const font = opts.font(style);
-    // mdast-util-to-hast gives a list a start only when it isn't 1
-    const start = Number(node.attributes["start"] ?? 1);
-    // a bullet is set off by half an em, as in LaTeX and Typst, to center it
-    // about where a number is
-    const decimal = style.listStyleType === "decimal";
-    const gap = decimal ? 0 : fontSize / 2;
-    const marked: { readonly item: TNode; readonly text: string }[] = [];
-    node.children.forEach((item, i) => {
-      if (computedStyleOf(item).listStyleType !== "none") {
-        marked.push({
-          item,
-          text: decimal ? `${start + i}. ` : "\u2022",
-        });
-      }
-    });
-    const widest = marked.at(-1)?.text;
-    if (widest != null) {
-      left = Math.max(
-        left,
-        Math.ceil(
-          opts.textWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
-        ),
-      );
-      const format: TextFormat = {
-        font,
-        fontSize,
-        color: colorOf(node, "color", style),
-        decorations: [],
-      };
-      const height = opts.textHeight(font, fontSize);
-      const lineHeight = opts.lineHeight(font, fontSize);
-      for (const { item, text } of marked) {
-        markers.set(item, {
-          item,
-          text,
-          format,
-          x: x + left - gap - opts.textWidth(text, font, fontSize),
-          height,
-          lineHeight,
-        });
+  // what the first line laid out takes, leaving none: the markers of the
+  // items and the anchors of the elements it starts
+  let leadMarkers: Marker[] = [];
+  let leadAnchors: TNode[] = [];
+  const takeLead = (startX: number, y: number, bottom: number): LineChild[] => {
+    const boxes: LineChild[] = leadMarkers.map(
+      ({ item, text, format, x, height }) => ({
+        type: "text",
+        x,
+        y: bottom - height,
+        text,
+        format,
+        node: item,
+      }),
+    );
+    for (const anchor of leadAnchors) {
+      boxes.push(placeAnchor(anchor, startX, y));
+    }
+    leadMarkers = [];
+    leadAnchors = [];
+    return boxes;
+  };
+  const layout = (
+    node: TNode,
+    x: number,
+    y: number,
+    width: number,
+    style: ComputedStyle,
+  ): BlockBox => {
+    if (node.attributes["id"] || node.attributes["dataTitle"]) {
+      leadAnchors.push(node);
+    }
+    const {
+      borderTopWidth = 0,
+      borderRightWidth = 0,
+      borderBottomWidth = 0,
+      borderLeftWidth = 0,
+      paddingTop = 0,
+      paddingRight = 0,
+      paddingBottom = 0,
+      paddingLeft = 0,
+    } = style;
+    // a list's markers, right-aligned in its left padding widened to fit them;
+    // the items with one are counted with all, as CSS does
+    let left = borderLeftWidth + paddingLeft;
+    const markers = new Map<TNode, Marker>();
+    if (node.tagName === "ul" || node.tagName === "ol") {
+      const { fontSize } = style;
+      const font = opts.font(style);
+      // mdast-util-to-hast gives a list a start only when it isn't 1
+      const start = Number(node.attributes["start"] ?? 1);
+      // a bullet is set off by half an em, as in LaTeX and Typst, to center it
+      // about where a number is
+      const decimal = style.listStyleType === "decimal";
+      const gap = decimal ? 0 : fontSize / 2;
+      const marked: { readonly item: TNode; readonly text: string }[] = [];
+      node.children.forEach((item, i) => {
+        if (computedStyleOf(item).listStyleType !== "none") {
+          marked.push({
+            item,
+            text: decimal ? `${start + i}. ` : "\u2022",
+          });
+        }
+      });
+      const widest = marked.at(-1)?.text;
+      if (widest != null) {
+        left = Math.max(
+          left,
+          Math.ceil(
+            opts.textWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
+          ),
+        );
+        const format: TextFormat = {
+          font,
+          fontSize,
+          color: colorOf(node, "color", style),
+          decorations: [],
+        };
+        const height = opts.textHeight(font, fontSize);
+        const lineHeight = opts.lineHeight(font, fontSize);
+        for (const { item, text } of marked) {
+          markers.set(item, {
+            item,
+            text,
+            format,
+            x: x + left - gap - opts.textWidth(text, font, fontSize),
+            height,
+            lineHeight,
+          });
+        }
       }
     }
-  }
-  const contentX = x + left;
-  const contentWidth = width - left - borderRightWidth - paddingRight;
-  let nextY = y + borderTopWidth + paddingTop;
-  const children: FlowBox[] = [];
+    const contentX = x + left;
+    const contentWidth = width - left - borderRightWidth - paddingRight;
+    let nextY = y + borderTopWidth + paddingTop;
+    const children: FlowBox[] = [];
 
-  const row = style.flexDirection === "row";
-  if (row) {
-    const items = node.children;
-    const styles = items.map(computedStyleOf);
-    const free =
-      contentWidth -
-      styles.reduce((acc, { flexBasis = 0 }) => acc + flexBasis, 0);
-    const grow = styles.reduce((acc, { flexGrow = 0 }) => acc + flexGrow, 0);
-    let nextX = contentX;
-    const boxes = items.map((item, i) => {
-      const itemStyle = styles[i]!;
-      const { flexGrow = 0, flexBasis = 0 } = itemStyle;
-      const itemWidth = flexBasis + (grow ? (free * flexGrow) / grow : 0);
-      const box = layoutBlock(
-        item,
-        nextX,
-        nextY,
-        itemWidth,
-        opts,
-        itemStyle,
-        lead,
-      );
-      nextX += itemWidth;
-      return box;
-    });
-    const height = boxes.reduce((acc, b) => Math.max(acc, b.height), 0);
-    for (const b of boxes) {
-      b.height = height;
-    }
-    children.push(...boxes);
-    nextY += height;
-  } else {
-    node.children.forEach((child) => {
-      if (opts.isPageBreak(child)) {
-        children.push({ type: "pagebreak", y: nextY, height: 0 });
-        return;
+    const row = style.flexDirection === "row";
+    if (row) {
+      const items = node.children;
+      const styles = items.map(computedStyleOf);
+      const free =
+        contentWidth -
+        styles.reduce((acc, { flexBasis = 0 }) => acc + flexBasis, 0);
+      const grow = styles.reduce((acc, { flexGrow = 0 }) => acc + flexGrow, 0);
+      let nextX = contentX;
+      const boxes = items.map((item, i) => {
+        const itemStyle = styles[i]!;
+        const { flexGrow = 0, flexBasis = 0 } = itemStyle;
+        const itemWidth = flexBasis + (grow ? (free * flexGrow) / grow : 0);
+        const box = layout(item, nextX, nextY, itemWidth, itemStyle);
+        nextX += itemWidth;
+        return box;
+      });
+      const height = boxes.reduce((acc, b) => Math.max(acc, b.height), 0);
+      for (const b of boxes) {
+        b.height = height;
       }
-      // TRE wraps the inline content between blocks in one node
-      if (child.type !== "block") {
-        const { textWidth } = opts;
-        const { whiteSpace, textAlign } = style;
-        const pre = whiteSpace === "pre";
+      children.push(...boxes);
+      nextY += height;
+    } else {
+      node.children.forEach((child) => {
+        if (opts.isPageBreak(child)) {
+          children.push({ type: "pagebreak", y: nextY, height: 0 });
+          return;
+        }
+        // TRE wraps the inline content between blocks in one node
+        if (child.type !== "block") {
+          const { whiteSpace, textAlign } = style;
+          const pre = whiteSpace === "pre";
 
-        const pieces: Piece[] = [];
-        let paragraph = "";
-        let column = 0;
-        const visit = (inline: TNode, outerLink: TNode | undefined): void => {
-          const start = paragraph.length;
-          // TRE merges a text-only anchor into its text node
-          const link =
-            inline.tagName === "a" && inline.attributes["href"]
-              ? inline
-              : outerLink;
-          switch (inline.type) {
-            case "phrasing":
-              inline.children.forEach((child) => visit(child, link));
-              break;
-            // text, as TRE makes br and img too
-            case "text":
-              switch (inline.tagName) {
-                case "br":
-                  paragraph += "\n";
-                  break;
-                case "img": {
-                  const src = inline.attributes["src"]!;
-                  const size = opts.imageSize(src);
-                  const scale = Math.min(
-                    1,
-                    contentWidth / size.width,
-                    opts.maxImageHeight / size.height,
-                  );
-                  const height = size.height * scale;
-                  const { marginLeft = 0, marginRight = 0 } =
-                    computedStyleOf(inline);
-                  pieces.push({
-                    type: "image",
-                    start,
-                    end: start + 1,
-                    src,
-                    width: size.width * scale,
-                    marginLeft,
-                    marginRight,
-                    height,
-                    lineHeight: height,
-                    node: inline,
-                    link,
-                  });
-                  paragraph += "\ufffc";
-                  break;
-                }
-                default: {
-                  const inlineStyle = computedStyleOf(inline);
-                  let text = inline.data;
-                  if (pre) {
-                    text = "";
-                    for (const ch of inline.data) {
-                      if (ch === "\t") {
-                        const spaces = 8 - (column % 8);
-                        text += " ".repeat(spaces);
-                        column += spaces;
-                      } else {
-                        text += ch;
-                        column = NEWLINES.test(ch) ? 0 : column + 1;
+          const pieces: Piece[] = [];
+          let paragraph = "";
+          let column = 0;
+          const visit = (inline: TNode, outerLink: TNode | undefined): void => {
+            const start = paragraph.length;
+            // TRE merges a text-only anchor into its text node
+            const link =
+              inline.tagName === "a" && inline.attributes["href"]
+                ? inline
+                : outerLink;
+            switch (inline.type) {
+              case "phrasing":
+                inline.children.forEach((child) => visit(child, link));
+                break;
+              // text, as TRE makes br and img too
+              case "text":
+                switch (inline.tagName) {
+                  case "br":
+                    paragraph += "\n";
+                    break;
+                  case "img": {
+                    const src = inline.attributes["src"]!;
+                    const size = opts.imageSize(src);
+                    const scale = Math.min(
+                      1,
+                      contentWidth / size.width,
+                      opts.maxImageHeight / size.height,
+                    );
+                    const height = size.height * scale;
+                    const { marginLeft = 0, marginRight = 0 } =
+                      computedStyleOf(inline);
+                    pieces.push({
+                      type: "image",
+                      start,
+                      end: start + 1,
+                      src,
+                      width: size.width * scale,
+                      marginLeft,
+                      marginRight,
+                      height,
+                      lineHeight: height,
+                      node: inline,
+                      link,
+                    });
+                    paragraph += "\ufffc";
+                    break;
+                  }
+                  default: {
+                    const inlineStyle = computedStyleOf(inline);
+                    let text = inline.data;
+                    if (pre) {
+                      text = "";
+                      for (const ch of inline.data) {
+                        if (ch === "\t") {
+                          const spaces = 8 - (column % 8);
+                          text += " ".repeat(spaces);
+                          column += spaces;
+                        } else {
+                          text += ch;
+                          column = NEWLINES.test(ch) ? 0 : column + 1;
+                        }
                       }
                     }
+                    const { fontSize } = inlineStyle;
+                    if (!fontSize || !text) {
+                      return;
+                    }
+                    const font = opts.font(inlineStyle);
+                    // every ancestor's, as CSS propagates them: TRE passes down
+                    // only the nearest
+                    // https://github.com/meliorence/react-native-render-html/issues/529
+                    let declared = "";
+                    for (let n: TNode | null = inline; n; n = n.parent) {
+                      declared += ` ${computedStyleOf(n).textDecorationLine ?? ""}`;
+                    }
+                    pieces.push({
+                      type: "text",
+                      start,
+                      end: start + text.length,
+                      font,
+                      fontSize,
+                      height: opts.textHeight(font, fontSize),
+                      lineHeight: opts.lineHeight(font, fontSize),
+                      color: colorOf(inline, "color", inlineStyle),
+                      decorations: (
+                        ["underline", "line-through"] as const
+                      ).filter((line) => declared.includes(line)),
+                      node: inline,
+                      link,
+                    });
+                    paragraph += text;
                   }
-                  const { fontSize } = inlineStyle;
-                  if (!fontSize || !text) {
-                    return;
-                  }
-                  const font = opts.font(inlineStyle);
-                  // every ancestor's, as CSS propagates them: TRE passes down
-                  // only the nearest
-                  // https://github.com/meliorence/react-native-render-html/issues/529
-                  let declared = "";
-                  for (let n: TNode | null = inline; n; n = n.parent) {
-                    declared += ` ${computedStyleOf(n).textDecorationLine ?? ""}`;
-                  }
-                  pieces.push({
-                    type: "text",
-                    start,
-                    end: start + text.length,
-                    font,
-                    fontSize,
-                    height: opts.textHeight(font, fontSize),
-                    lineHeight: opts.lineHeight(font, fontSize),
-                    color: colorOf(inline, "color", inlineStyle),
-                    decorations: (
-                      ["underline", "line-through"] as const
-                    ).filter((line) => declared.includes(line)),
-                    node: inline,
-                    link,
-                  });
-                  paragraph += text;
                 }
-              }
-          }
-        };
-        visit(child, undefined);
-
-        const embedding = bidi.getEmbeddingLevels(paragraph);
-        const { levels } = embedding;
-
-        const piecesIn = (
-          from: number,
-          to: number,
-        ): {
-          readonly piece: Piece;
-          readonly from: number;
-          readonly to: number;
-        }[] => {
-          let i = 0;
-          let hi = pieces.length;
-          while (i < hi) {
-            const mid = (i + hi) >> 1;
-            if (pieces[mid]!.end <= from) {
-              i = mid + 1;
-            } else {
-              hi = mid;
             }
-          }
-          const found: ReturnType<typeof piecesIn> = [];
-          for (; i < pieces.length && pieces[i]!.start < to; i++) {
-            const piece = pieces[i]!;
-            found.push({
-              piece,
-              from: Math.max(from, piece.start),
-              to: Math.min(to, piece.end),
-            });
-          }
-          return found;
-        };
-        const toPart = (piece: Piece, text: string): LinePart => ({
-          piece,
-          text,
-          width:
+          };
+          visit(child, undefined);
+
+          const embedding = bidi.getEmbeddingLevels(paragraph);
+          const { levels } = embedding;
+
+          const piecesIn = (
+            from: number,
+            to: number,
+          ): {
+            readonly piece: Piece;
+            readonly from: number;
+            readonly to: number;
+          }[] => {
+            let i = 0;
+            let hi = pieces.length;
+            while (i < hi) {
+              const mid = (i + hi) >> 1;
+              if (pieces[mid]!.end <= from) {
+                i = mid + 1;
+              } else {
+                hi = mid;
+              }
+            }
+            const found: ReturnType<typeof piecesIn> = [];
+            for (; i < pieces.length && pieces[i]!.start < to; i++) {
+              const piece = pieces[i]!;
+              found.push({
+                piece,
+                from: Math.max(from, piece.start),
+                to: Math.min(to, piece.end),
+              });
+            }
+            return found;
+          };
+          const partWidth = (piece: Piece, text: string): number =>
             piece.type === "image"
               ? piece.marginLeft + piece.width + piece.marginRight
-              : textWidth(text, piece.font, piece.fontSize),
-        });
-        const widthOf = (from: number, to: number): number =>
-          piecesIn(from, to).reduce(
-            (acc, { piece, from, to }) =>
-              acc +
-              toPart(
-                piece,
-                paragraph.slice(from, to).replaceAll(SOFT_HYPHEN, ""),
-              ).width,
-            0,
-          );
+              : opts.textWidth(text, piece.font, piece.fontSize);
+          const widthOf = (from: number, to: number): number =>
+            piecesIn(from, to).reduce(
+              (acc, { piece, from, to }) =>
+                acc +
+                partWidth(
+                  piece,
+                  paragraph.slice(from, to).replaceAll(SOFT_HYPHEN, ""),
+                ),
+              0,
+            );
 
-        // where the lines break, by UAX #14
-        let lineFrom = 0;
-        let lineTo = 0;
-        let lineWidth = 0;
-        const extend = (from: number, to: number): void => {
-          if (from < to) {
-            lineTo = to;
-            lineWidth += widthOf(from, to);
-          }
-        };
-        // a line of a range of the paragraph, wrapped or not; a forced break
-        // ending it is in it, as tall as its style, but not printed
-        const breakLine = (wrapped: boolean, breakEnd?: number): void => {
-          // spaces at the end don't count, nor, in pre, the ones past the
-          // line
-          let end = lineTo;
-          while (
-            end > lineFrom &&
-            /\s/.test(paragraph[end - 1]!) &&
-            (!pre || widthOf(lineFrom, end) > contentWidth)
-          ) {
-            end--;
-          }
-          const line = piecesIn(lineFrom, end);
-          // with the spaces dropped at its end; an empty line of the
-          // block's font
-          const spanned = piecesIn(lineFrom, breakEnd ?? lineTo);
-          const height = Math.max(
-            spanned.length
-              ? 0
-              : opts.lineHeight(opts.font(style), style.fontSize),
-            ...spanned.map(({ piece }) => piece.lineHeight),
-            ...lead.markers.map((m) => m.lineHeight),
-          );
-          // placed in visual order, painted in reading order, by the
-          // embedding levels of the paragraph and UAX #9's rules for a line.
-          // pdfkit shapes each word with fontkit, which turns a right-to-left
-          // one: words at an odd level are parts of their own, and other text
-          // there is turned here. The line's own order, by reversing its
-          // segments: getReorderedIndices orders the whole paragraph for each
-          // line.
-          const order = Array.from(
-            { length: end - lineFrom },
-            (_, i) => lineFrom + i,
-          );
-          for (const segment of bidi.getReorderSegments(
-            paragraph,
-            embedding,
-            lineFrom,
-            end - 1,
-          )) {
-            const at = segment[0]! - lineFrom;
-            const reversed = order
-              .slice(at, segment[1]! - lineFrom + 1)
-              .reverse();
-            order.splice(at, reversed.length, ...reversed);
-          }
-          const places = new Map(order.map((index, place) => [index, place]));
-          // the parts in reading order, each at the visual place of its first
-          // character, and the x it is placed at
-          const atoms: {
-            readonly part: LinePart;
-            readonly place: number;
-            x: number;
-          }[] = [];
-          for (const { piece, from, to } of line) {
-            if (piece.type !== "text") {
-              atoms.push({
-                part: toPart(piece, ""),
-                place: places.get(from)!,
-                x: 0,
-              });
-              continue;
+          // where the lines break, by UAX #14
+          let lineFrom = 0;
+          let lineWidth = 0;
+          // a line of a range of the paragraph, wrapped or not; a forced break
+          // ending it is in it, as tall as its style, but not printed
+          const breakLine = (
+            lineTo: number,
+            wrapped: boolean,
+            breakEnd = lineTo,
+          ): void => {
+            // spaces at the end don't count, nor, in pre, the ones past the
+            // line
+            let end = lineTo;
+            while (
+              end > lineFrom &&
+              /\s/.test(paragraph[end - 1]!) &&
+              (!pre || widthOf(lineFrom, end) > contentWidth)
+            ) {
+              end--;
             }
-            // soft hyphens take the level of the character before them (BN)
-            for (let i = from, start = from; i <= to; i++) {
-              const level = levels[start]!;
-              const odd = level % 2 === 1;
-              if (
-                i === to ||
-                levels[i] !== level ||
-                // a word ends at an odd level
-                (odd &&
-                  i > start &&
-                  /\s/.test(paragraph[i - 1]!) &&
-                  !/\s/.test(paragraph[i]!))
-              ) {
-                const chars = Array.from(
-                  paragraph.slice(start, i).replaceAll(SOFT_HYPHEN, ""),
-                  (c) => (odd && bidi.getMirroredCharacter(c)) || c,
-                );
-                if (chars.length) {
-                  const run = chars.join("");
-                  atoms.push({
-                    part: toPart(
-                      piece,
+            const line = piecesIn(lineFrom, end);
+            // with the spaces dropped at its end; an empty line of the
+            // block's font
+            const spanned = piecesIn(lineFrom, breakEnd);
+            const height = Math.max(
+              spanned.length
+                ? 0
+                : opts.lineHeight(opts.font(style), style.fontSize),
+              ...spanned.map(({ piece }) => piece.lineHeight),
+              ...leadMarkers.map((m) => m.lineHeight),
+            );
+            // placed in visual order, painted in reading order, by the
+            // embedding levels of the paragraph and UAX #9's rules for a line.
+            // pdfkit shapes each word with fontkit, which turns a right-to-left
+            // one: words at an odd level are parts of their own, and other text
+            // there is turned here. The line's own order, by reversing its
+            // segments: getReorderedIndices orders the whole paragraph for each
+            // line.
+            const order = Array.from(
+              { length: end - lineFrom },
+              (_, i) => lineFrom + i,
+            );
+            for (const segment of bidi.getReorderSegments(
+              paragraph,
+              embedding,
+              lineFrom,
+              end - 1,
+            )) {
+              const at = segment[0]! - lineFrom;
+              const reversed = order
+                .slice(at, segment[1]! - lineFrom + 1)
+                .reverse();
+              order.splice(at, reversed.length, ...reversed);
+            }
+            const places = new Map(order.map((index, place) => [index, place]));
+            // the parts in reading order, each at the visual place of its first
+            // character, and the x it is placed at
+            const atoms: {
+              readonly piece: Piece;
+              readonly text: string;
+              readonly width: number;
+              // a hyphen the layout adds
+              readonly added?: boolean;
+              readonly place: number;
+              x: number;
+            }[] = [];
+            for (const { piece, from, to } of line) {
+              if (piece.type !== "text") {
+                atoms.push({
+                  piece,
+                  text: "",
+                  width: partWidth(piece, ""),
+                  place: places.get(from)!,
+                  x: 0,
+                });
+                continue;
+              }
+              // soft hyphens take the level of the character before them (BN)
+              for (let i = from, start = from; i <= to; i++) {
+                const level = levels[start]!;
+                const odd = level % 2 === 1;
+                if (
+                  i === to ||
+                  levels[i] !== level ||
+                  // a word ends at an odd level
+                  (odd &&
+                    i > start &&
+                    /\s/.test(paragraph[i - 1]!) &&
+                    !/\s/.test(paragraph[i]!))
+                ) {
+                  const chars = Array.from(
+                    paragraph.slice(start, i).replaceAll(SOFT_HYPHEN, ""),
+                    (c) => (odd && bidi.getMirroredCharacter(c)) || c,
+                  );
+                  if (chars.length) {
+                    const run = chars.join("");
+                    const text =
                       odd && !SHAPED_RTL.test(run)
                         ? chars.reverse().join("")
-                        : run,
-                    ),
-                    place: places.get(start)!,
-                    x: 0,
-                  });
-                }
-                start = i;
-              }
-            }
-          }
-          let extent = atoms.reduce((acc, { part }) => acc + part.width, 0);
-          const tail = atoms.at(-1);
-          if (
-            wrapped &&
-            paragraph[lineTo - 1] === SOFT_HYPHEN &&
-            tail?.part.piece.type === "text"
-          ) {
-            const piece = tail.part.piece;
-            const hyphen: LinePart = {
-              piece,
-              text: "-",
-              width:
-                textWidth(tail.part.text + "-", piece.font, piece.fontSize) -
-                tail.part.width,
-              added: true,
-            };
-            if (extent + hyphen.width <= contentWidth) {
-              atoms.push({ part: hyphen, place: tail.place + 0.5, x: 0 });
-              extent += hyphen.width;
-            }
-          }
-          const rtl =
-            embedding.paragraphs.find((p) => lineFrom <= p.end)?.level === 1;
-          let pen = contentX;
-          if (textAlign === "center") {
-            pen += (contentWidth - extent) / 2;
-          } else if (textAlign === "right" || (textAlign !== "left" && rtl)) {
-            pen += contentWidth - extent;
-          }
-          const links: {
-            readonly link: TNode;
-            readonly atoms: typeof atoms;
-          }[] = [];
-          let previous: TNode | undefined;
-          for (const atom of atoms.toSorted((a, b) => a.place - b.place)) {
-            atom.x = pen;
-            pen += atom.part.width;
-            const { link } = atom.part.piece;
-            if (link) {
-              if (link === previous) {
-                links.at(-1)!.atoms.push(atom);
-              } else {
-                links.push({ link, atoms: [atom] });
-              }
-            }
-            previous = link;
-          }
-          const bottom =
-            nextY +
-            Math.max(
-              0,
-              ...atoms.map(({ part }) => part.piece.height),
-              ...lead.markers.map((m) => m.height),
-            );
-          const boxes = takeLead(lead, contentX, nextY, bottom);
-          for (const { part, x: partX } of atoms) {
-            const { piece } = part;
-            boxes.push(
-              piece.type === "image"
-                ? {
-                    type: "image",
-                    src: piece.src,
-                    node: piece.node,
-                    x: partX + piece.marginLeft,
-                    y: bottom - piece.height,
-                    width: piece.width,
-                    height: piece.height,
+                        : run;
+                    atoms.push({
+                      piece,
+                      text,
+                      width: partWidth(piece, text),
+                      place: places.get(start)!,
+                      x: 0,
+                    });
                   }
-                : {
-                    type: "text",
-                    x: partX,
-                    y: bottom - piece.height,
-                    text: part.text,
-                    format: piece,
-                    node: part.added ? undefined : piece.node,
-                  },
-            );
-          }
-          for (const { link, atoms: run } of links) {
-            const first = run[0]!;
-            const last = run.at(-1)!;
-            const runHeight = Math.max(
-              ...run.map(({ part }) => part.piece.height),
-            );
-            boxes.push({
-              type: "link",
-              link,
-              x: first.x,
-              y: bottom - runHeight,
-              width: last.x + last.part.width - first.x,
-              height: runHeight,
-            });
-          }
-          children.push({ type: "line", y: nextY, height, children: boxes });
-          nextY += height;
-          lineFrom = lineTo = breakEnd ?? lineTo;
-          lineWidth = 0;
-        };
-        const breaker = new LineBreaker(paragraph);
-        let from = 0;
-        let opportunity;
-        while ((opportunity = breaker.nextBreak())) {
-          const { position, required } = opportunity;
-          const to = required
-            ? from +
-              paragraph.slice(from, position).replace(NEWLINES, "").length
-            : position;
-          const visibleEnd = from + paragraph.slice(from, to).trimEnd().length;
-          const visibleWidth = widthOf(from, visibleEnd);
-          if (
-            to > from &&
-            lineWidth + visibleWidth > contentWidth &&
-            lineTo > lineFrom
-          ) {
-            breakLine(true);
-          }
-          if (visibleWidth > contentWidth) {
-            const ends = Array.from(
-              graphemes.segment(paragraph.slice(from, visibleEnd)),
-              ({ index, segment }) => from + index + segment.length,
-            );
-            let at = from;
-            let next = 0;
-            while (at < visibleEnd) {
-              let cut = at;
-              while (
-                next < ends.length &&
-                widthOf(at, ends[next]!) <= contentWidth
-              ) {
-                cut = ends[next++]!;
+                  start = i;
+                }
               }
-              if (cut === visibleEnd) {
-                break;
-              }
-              if (cut === at) {
-                cut = ends[next++]!;
-              }
-              extend(at, cut);
-              breakLine(false);
-              at = cut;
             }
-            extend(at, to);
-          } else {
-            extend(from, to);
+            let extent = atoms.reduce((acc, { width }) => acc + width, 0);
+            const tail = atoms.at(-1);
+            if (
+              wrapped &&
+              paragraph[lineTo - 1] === SOFT_HYPHEN &&
+              tail?.piece.type === "text"
+            ) {
+              const { piece } = tail;
+              const hyphenWidth =
+                opts.textWidth(tail.text + "-", piece.font, piece.fontSize) -
+                tail.width;
+              if (extent + hyphenWidth <= contentWidth) {
+                atoms.push({
+                  piece,
+                  text: "-",
+                  width: hyphenWidth,
+                  added: true,
+                  place: tail.place + 0.5,
+                  x: 0,
+                });
+                extent += hyphenWidth;
+              }
+            }
+            const rtl =
+              embedding.paragraphs.find((p) => lineFrom <= p.end)?.level === 1;
+            let pen = contentX;
+            if (textAlign === "center") {
+              pen += (contentWidth - extent) / 2;
+            } else if (textAlign === "right" || (textAlign !== "left" && rtl)) {
+              pen += contentWidth - extent;
+            }
+            const links: {
+              readonly link: TNode;
+              readonly atoms: typeof atoms;
+            }[] = [];
+            let previous: TNode | undefined;
+            for (const atom of atoms.toSorted((a, b) => a.place - b.place)) {
+              atom.x = pen;
+              pen += atom.width;
+              const { link } = atom.piece;
+              if (link) {
+                if (link === previous) {
+                  links.at(-1)!.atoms.push(atom);
+                } else {
+                  links.push({ link, atoms: [atom] });
+                }
+              }
+              previous = link;
+            }
+            const bottom =
+              nextY +
+              Math.max(
+                0,
+                ...atoms.map(({ piece }) => piece.height),
+                ...leadMarkers.map((m) => m.height),
+              );
+            const boxes = takeLead(contentX, nextY, bottom);
+            for (const { piece, text, added, x: partX } of atoms) {
+              boxes.push(
+                piece.type === "image"
+                  ? {
+                      type: "image",
+                      src: piece.src,
+                      node: piece.node,
+                      x: partX + piece.marginLeft,
+                      y: bottom - piece.height,
+                      width: piece.width,
+                      height: piece.height,
+                    }
+                  : {
+                      type: "text",
+                      x: partX,
+                      y: bottom - piece.height,
+                      text,
+                      format: piece,
+                      node: added ? undefined : piece.node,
+                    },
+              );
+            }
+            for (const { link, atoms: run } of links) {
+              const first = run[0]!;
+              const last = run.at(-1)!;
+              const runHeight = Math.max(
+                ...run.map(({ piece }) => piece.height),
+              );
+              boxes.push({
+                type: "link",
+                link,
+                x: first.x,
+                y: bottom - runHeight,
+                width: last.x + last.width - first.x,
+                height: runHeight,
+              });
+            }
+            children.push({ type: "line", y: nextY, height, children: boxes });
+            nextY += height;
+            lineFrom = breakEnd;
+            lineWidth = 0;
+          };
+          const breaker = new LineBreaker(paragraph);
+          let from = 0;
+          let opportunity;
+          while ((opportunity = breaker.nextBreak())) {
+            const { position, required } = opportunity;
+            const to = required
+              ? from +
+                paragraph.slice(from, position).replace(NEWLINES, "").length
+              : position;
+            const visibleEnd =
+              from + paragraph.slice(from, to).trimEnd().length;
+            const visibleWidth = widthOf(from, visibleEnd);
+            if (
+              to > from &&
+              lineWidth + visibleWidth > contentWidth &&
+              from > lineFrom
+            ) {
+              breakLine(from, true);
+            }
+            let at = from;
+            if (visibleWidth > contentWidth) {
+              const ends = Array.from(
+                graphemes.segment(paragraph.slice(from, visibleEnd)),
+                ({ index, segment }) => from + index + segment.length,
+              );
+              let next = 0;
+              while (at < visibleEnd) {
+                let cut = at;
+                while (
+                  next < ends.length &&
+                  widthOf(at, ends[next]!) <= contentWidth
+                ) {
+                  cut = ends[next++]!;
+                }
+                if (cut === visibleEnd) {
+                  break;
+                }
+                if (cut === at) {
+                  cut = ends[next++]!;
+                }
+                breakLine(cut, false);
+                at = cut;
+              }
+            }
+            lineWidth += widthOf(at, to);
+            if (required) {
+              breakLine(to, false, position);
+            }
+            from = position;
           }
-          if (required) {
-            breakLine(false, position);
+          if (from > lineFrom) {
+            breakLine(from, false);
           }
-          from = position;
+          return;
         }
-        if (lineTo > lineFrom) {
-          breakLine(false);
+        const childStyle = computedStyleOf(child);
+        const { marginTop = 0, marginBottom = 0 } = childStyle;
+        nextY += marginTop;
+        const marker = markers.get(child);
+        if (marker) {
+          leadMarkers.push(marker);
         }
-        return;
-      }
-      const childStyle = computedStyleOf(child);
-      const { marginTop = 0, marginBottom = 0 } = childStyle;
-      nextY += marginTop;
-      const marker = markers.get(child);
-      if (marker) {
-        lead.markers.push(marker);
-      }
-      const box = layoutBlock(
-        child,
-        contentX,
-        nextY,
-        contentWidth,
-        opts,
-        childStyle,
-        lead,
+        const box = layout(child, contentX, nextY, contentWidth, childStyle);
+        children.push(box);
+        nextY = box.y + box.height + marginBottom;
+      });
+    }
+    // an item without lines is a line of its markers
+    if (node.tagName === "li" && leadMarkers.length) {
+      const height = Math.max(
+        opts.lineHeight(opts.font(style), style.fontSize),
+        ...leadMarkers.map((m) => m.lineHeight),
       );
-      children.push(box);
-      nextY = box.y + box.height + marginBottom;
-    });
-  }
-  // an item without lines is a line of its markers
-  if (node.tagName === "li" && lead.markers.length) {
-    const height = Math.max(
-      opts.lineHeight(opts.font(style), style.fontSize),
-      ...lead.markers.map((m) => m.lineHeight),
-    );
-    const bottom = y + Math.max(...lead.markers.map((m) => m.height));
-    children.unshift({
-      type: "line",
-      y,
-      height,
-      children: takeLead(lead, contentX, y, bottom),
-    });
-    nextY = Math.max(nextY, y + height);
-  }
-  // a block without lines has its anchors at its top
-  if (anchored && lead.anchors.includes(node)) {
-    children.unshift(...lead.anchors.map((a) => placeAnchor(a, x, y)));
-    lead.anchors = [];
-  }
+      const bottom = y + Math.max(...leadMarkers.map((m) => m.height));
+      children.unshift({
+        type: "line",
+        y,
+        height,
+        children: takeLead(contentX, y, bottom),
+      });
+      nextY = Math.max(nextY, y + height);
+    }
+    // a block without lines has its anchors at its top
+    if (leadAnchors.includes(node)) {
+      children.unshift(...leadAnchors.map((a) => placeAnchor(a, x, y)));
+      leadAnchors = [];
+    }
 
-  return {
-    type: "block",
-    x,
-    y,
-    width,
-    height: nextY - y + borderBottomWidth + paddingBottom,
-    children,
-    frame:
-      style.backgroundColor ||
-      borderTopWidth ||
-      borderRightWidth ||
-      borderBottomWidth ||
-      borderLeftWidth
-        ? {
-            background:
-              style.backgroundColor && colorOf(node, "backgroundColor", style),
-            widths: [
-              borderTopWidth,
-              borderRightWidth,
-              borderBottomWidth,
-              borderLeftWidth,
-            ],
-            colors: [
-              colorOf(node, "borderTopColor", style),
-              colorOf(node, "borderRightColor", style),
-              colorOf(node, "borderBottomColor", style),
-              colorOf(node, "borderLeftColor", style),
-            ],
-          }
-        : undefined,
-    row,
-    node,
+    return {
+      type: "block",
+      x,
+      y,
+      width,
+      height: nextY - y + borderBottomWidth + paddingBottom,
+      children,
+      frame:
+        style.backgroundColor ||
+        borderTopWidth ||
+        borderRightWidth ||
+        borderBottomWidth ||
+        borderLeftWidth
+          ? {
+              background:
+                style.backgroundColor &&
+                colorOf(node, "backgroundColor", style),
+              widths: [
+                borderTopWidth,
+                borderRightWidth,
+                borderBottomWidth,
+                borderLeftWidth,
+              ],
+              colors: [
+                colorOf(node, "borderTopColor", style),
+                colorOf(node, "borderRightColor", style),
+                colorOf(node, "borderBottomColor", style),
+                colorOf(node, "borderLeftColor", style),
+              ],
+            }
+          : undefined,
+      row,
+      node,
+    };
   };
+  return layout(root, x, y, width, computedStyleOf(root));
 };
 
 const SOFT_HYPHEN = "\u00ad";
@@ -876,14 +856,6 @@ type Piece = {
       readonly marginRight: number;
     }
 );
-
-interface LinePart {
-  readonly piece: Piece;
-  readonly text: string;
-  readonly width: number;
-  // a hyphen the layout adds
-  readonly added?: boolean;
-}
 
 // A part of the flow shown on a page.
 export interface Slice {
