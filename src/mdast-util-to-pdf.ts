@@ -234,8 +234,8 @@ const readImage = async (
     return;
   }
   if (type === "png" || type === "jpg") {
-    if (size.orientation != null && size.orientation > 4) {
-      // shown rotated by 90 degrees, as pdfkit draws it
+    if (type === "jpg" && size.orientation != null && size.orientation > 4) {
+      // pdfkit applies EXIF orientation of jpeg only, drawing it rotated by 90 degrees
       [width, height] = [height, width];
     }
     return {
