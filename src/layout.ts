@@ -166,7 +166,6 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
   readonly children: readonly LineChild[];
 }
 
-// the boxes of a block, which pages are made of
 type FlowBox =
   | BlockBox
   | LineBox
@@ -201,7 +200,6 @@ const placeAnchor = (anchor: Anchor, x: number, y: number): AnchorBox => ({
   height: 0,
 });
 
-// the markers at the bottom of the line's boxes, the anchors at its start
 const takeLead = (
   lead: Lead,
   startX: number,
@@ -487,7 +485,6 @@ const layoutInlines = (
   const embedding = bidi.getEmbeddingLevels(paragraph);
   const { levels } = embedding;
 
-  // the pieces the range of the paragraph has, each with its part of the range
   const piecesIn = (
     from: number,
     to: number,
@@ -525,7 +522,6 @@ const layoutInlines = (
         ? piece.marginLeft + piece.width + piece.marginRight
         : textWidth(text, piece.font, piece.fontSize),
   });
-  // without soft hyphens
   const widthOf = (from: number, to: number): number =>
     piecesIn(from, to).reduce(
       (acc, { piece, from, to }) =>
@@ -629,8 +625,6 @@ const layoutInlines = (
       }
     }
     let width = atoms.reduce((acc, { part }) => acc + part.width, 0);
-    // a hyphen where the line wraps at a soft hyphen, if it fits, after the
-    // last part
     const tail = atoms.at(-1);
     if (
       wrapped &&
@@ -659,8 +653,6 @@ const layoutInlines = (
     } else if (textAlign === "right" || (textAlign !== "left" && rtl)) {
       pen += wrapWidth - width;
     }
-    // the x of each part, and the runs of the parts of each link, in visual
-    // order
     const links: { readonly link: TNode; readonly atoms: typeof atoms }[] = [];
     let previous: TNode | undefined;
     for (const atom of atoms.toSorted((a, b) => a.place - b.place)) {
@@ -841,11 +833,11 @@ const toPieces = (
     }
     return out;
   };
-  // `outer`: the link the node is in
-  const visit = (node: TNode, outer: TNode | undefined): void => {
+  const visit = (node: TNode, outerLink: TNode | undefined): void => {
     const start = paragraph.length;
     // TRE merges a text-only anchor into its text node
-    const link = node.tagName === "a" && node.attributes["href"] ? node : outer;
+    const link =
+      node.tagName === "a" && node.attributes["href"] ? node : outerLink;
     switch (node.type) {
       case "phrasing":
         node.children.forEach((child) => visit(child, link));
@@ -920,7 +912,6 @@ const toPieces = (
   return { pieces, paragraph };
 };
 
-// The text of a piece, or an image, in a line.
 interface LinePart {
   readonly piece: Piece;
   readonly text: string;
@@ -953,7 +944,6 @@ interface BreakableBox {
   // with the edges of the blocks it starts and ends
   top: number;
   bottom: number;
-  // whether a page may break before it
   breakBefore: boolean;
   // of the table whose body it is in
   readonly header: BlockBox | undefined;
@@ -965,7 +955,6 @@ export const paginate = (
   root: BlockBox,
   contentHeight: number,
   contentTop: number,
-  // no page breaks between the element and what follows
   keepWithNext: (node: TNode) => boolean,
 ): readonly Page[] => {
   const breakables: BreakableBox[] = [];
@@ -1025,7 +1014,6 @@ export const paginate = (
             i++;
             continue;
           }
-          // the lines of a paragraph
           let end = i;
           while (children[end]?.type === "line") {
             end++;

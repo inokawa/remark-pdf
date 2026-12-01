@@ -419,7 +419,6 @@ export async function mdastToPdf(
   imageCache: ImageCache,
   file: VFile,
 ): Promise<Uint8Array> {
-  // the images to load, and the slugs of the headings in document order
   const definition = definitions(root);
   const urls = new Set<string>();
   const slugger = new GithubSlugger();
@@ -517,8 +516,6 @@ export async function mdastToPdf(
     }),
   }) as hast.Root;
 
-  const linksToTop = resolveLinks(hastRoot);
-
   const doc = new PDFDocument({
     size: pageSize,
     margins: {
@@ -537,6 +534,9 @@ export async function mdastToPdf(
     pdfVersion: "1.7",
     subset: "PDF/A-3a",
   });
+  if (resolveLinks(hastRoot)) {
+    doc.addNamedDestination(TOP, "XYZ", null, 0, null);
+  }
 
   const defaultFont = fonts[0]!;
   const defaultFontName =
@@ -594,7 +594,6 @@ export async function mdastToPdf(
     }
   }
   const baseStyle = { fontSize: 12, color: "black", ...defaultStyle };
-  // the checkboxes of task list items, as large as the text and in its color
   const toCheckbox = (mark: string): PdfImageData => ({
     type: "svg",
     width: baseStyle.fontSize,
@@ -738,7 +737,6 @@ export async function mdastToPdf(
     ),
   );
 
-  // the closest face of a registered font, synthesizing what it lacks
   const resolveFont = (name: string, bold: boolean, italic: boolean): Font => {
     const family = fontMap.get(name)!;
     const face =
@@ -781,11 +779,9 @@ export async function mdastToPdf(
 
   paintPages(
     doc,
-    // a heading stays with what it heads
     paginate(layout, contentHeight, contentTop, (node) =>
       /^h[1-6]$/.test(node.tagName ?? ""),
     ),
-    linksToTop,
     images,
     // the first font of an svg text's font-family list that is in fonts, or
     // else the default font, which svg-to-pdfkit would replace with a
@@ -914,9 +910,7 @@ const composeHandlers = (
 // The destination of the top of the document. Slugs never contain `#`.
 const TOP = "#top";
 
-// Settles the ids and links of the printed tree: drops what footnotes don't
-// print, keeps each id on its first element and unwraps links to no id.
-// Returns whether a link goes to the top.
+// returns whether a link goes to the top
 const resolveLinks = (root: hast.Root): boolean => {
   const ids = new Set<string>();
   const links: [link: hast.Element, href: string, parent: hast.Parents][] = [];
@@ -1043,7 +1037,6 @@ const toDom = (
         }
         break;
       }
-      // a list nested last in an item
       case "ul":
       case "ol":
         if (
@@ -1110,7 +1103,6 @@ const styleText = (
 const paintPages = (
   doc: PDFKit.PDFDocument,
   pages: readonly Page[],
-  linksToTop: boolean,
   images: ReadonlyMap<string, PdfImageData | null>,
   svgFont: (families: string, bold: boolean, italic: boolean) => Font,
 ): void => {
@@ -1296,7 +1288,6 @@ const paintPages = (
         }
         if (box.outline) {
           const { level, title } = box.outline;
-          // the nearest heading of a higher level is the parent
           while ((outline.at(-1)?.level ?? 0) >= level) {
             outline.pop();
           }
@@ -1377,9 +1368,6 @@ const paintPages = (
     }
   };
 
-  if (linksToTop) {
-    doc.addNamedDestination(TOP, "XYZ", null, 0, null);
-  }
   pages.forEach((slices, i) => {
     if (i > 0) {
       doc.addPage();
@@ -1398,7 +1386,6 @@ const paintPages = (
             widths: [t, r, b, l],
             colors: [ct, cr, cb, cl],
           } = frame;
-          // under the borders
           if (background) {
             doc
               .fillColor(...toPdfColor(background))
