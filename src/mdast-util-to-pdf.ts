@@ -43,6 +43,14 @@ import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { toArrayBuffer, warnOnce, type ToPngFn } from "./utils";
 import {
+  CHECKBOX_CLASS,
+  INLINE_CLASS,
+  LAST_IN_ITEM_CLASS,
+  MATH_CLASS,
+  RAW_CLASS,
+  TEXT_STYLE_CLASS,
+} from "./styles";
+import {
   layoutBlock,
   paginate,
   type Box,
@@ -495,7 +503,7 @@ export async function mdastToPdf(
       // code outside a code block, which TRE's selectors can't tell apart
       inlineCode: (state, node: mdast.InlineCode) => {
         const element = defaultHandlers.inlineCode(state, node);
-        element.properties["className"] = ["inline"];
+        element.properties["className"] = [INLINE_CLASS];
         return element;
       },
       html: (_, node: mdast.Html, parent) => {
@@ -689,23 +697,26 @@ export async function mdastToPdf(
         },
       } satisfies Record<string, Style>,
       classesStyles: {
-        raw: { whiteSpace: "pre", ...blockSpacing },
+        [RAW_CLASS]: { whiteSpace: "pre", ...blockSpacing },
         center: { textAlign: "center" },
-        math: { textAlign: "center", ...blockSpacing },
-        inline: toStyle({ color: "#333", ...style.inlineCode }),
+        [MATH_CLASS]: { textAlign: "center", ...blockSpacing },
+        [INLINE_CLASS]: toStyle({ color: "#333", ...style.inlineCode }),
         left: { textAlign: "left" },
         right: { textAlign: "right" },
         // a task's checkbox is its marker, hanging where a bullet would be,
         // with its margin for the space after it
         "task-list-item": { listStyleType: "none" },
-        checkbox: {
+        [CHECKBOX_CLASS]: {
           marginLeft: -1.25 * baseStyle.fontSize,
           marginRight: 0.25 * baseStyle.fontSize,
         },
         // toDom's class, for what TRE's selectors can't tell apart
-        "last-in-item": { marginBottom: 0 },
+        [LAST_IN_ITEM_CLASS]: { marginBottom: 0 },
         ...Object.fromEntries(
-          textStyle.map(([, s], i): [string, Style] => [`t${i}`, toStyle(s)]),
+          textStyle.map(([, s], i): [string, Style] => [
+            TEXT_STYLE_CLASS(i),
+            toStyle(s),
+          ]),
         ),
       } satisfies Record<string, Style>,
     } as unknown as StylesConfig,
@@ -727,11 +738,8 @@ export async function mdastToPdf(
       toDom(
         hastRoot.children,
         textStyle.map(
-          ([p]) =>
-            new RegExp(
-              p.source,
-              p.flags.includes("g") ? p.flags : p.flags + "g",
-            ),
+          ([{ source, flags }]) =>
+            new RegExp(source, flags.includes("g") ? flags : flags + "g"),
         ),
       ),
     ),
@@ -779,8 +787,11 @@ export async function mdastToPdf(
 
   paintPages(
     doc,
-    paginate(layout, contentHeight, contentTop, (node) =>
-      /^h[1-6]$/.test(node.tagName ?? ""),
+    paginate(
+      layout,
+      contentHeight,
+      contentTop,
+      (node) => node.tagName != null && /^h[1-6]$/.test(node.tagName),
     ),
     images,
     // the first font of an svg text's font-family list that is in fonts, or
@@ -875,7 +886,7 @@ const altText = (
 const toRawBlock = (text: hast.Text): hast.Element => ({
   type: "element",
   tagName: "div",
-  properties: { className: ["raw"] },
+  properties: { className: [RAW_CLASS] },
   children: [text],
 });
 
@@ -1018,8 +1029,8 @@ const toDom = (
           new Element(
             "img",
             properties["checked"]
-              ? { src: CHECKED_CHECKBOX, alt: "checked", class: "checkbox" }
-              : { src: CHECKBOX, alt: "unchecked", class: "checkbox" },
+              ? { src: CHECKED_CHECKBOX, alt: "checked", class: CHECKBOX_CLASS }
+              : { src: CHECKBOX, alt: "unchecked", class: CHECKBOX_CLASS },
           ),
         );
         return;
@@ -1036,7 +1047,7 @@ const toDom = (
           parent?.tagName === "li" &&
           child === parent.children.findLast((c) => c.type === "element")
         ) {
-          classes.push("last-in-item");
+          classes.push(LAST_IN_ITEM_CLASS);
         }
         break;
     }
@@ -1085,7 +1096,9 @@ const styleText = (
     for (let j = matches.length - 1; j >= 0; j--) {
       const m = matches[j]!;
       if (m.start <= start && end <= m.end) {
-        node = new Element("span", { class: `t${m.index}` }, [node]);
+        node = new Element("span", { class: TEXT_STYLE_CLASS(m.index) }, [
+          node,
+        ]);
       }
     }
     results.push(node);
@@ -1126,7 +1139,7 @@ const paintPages = (
     }
     const { parent } = node;
     let container: PDFKit.PDFStructureElement | null = null;
-    if (node.attributes["class"] === "checkbox") {
+    if (node.attributes["class"] === CHECKBOX_CLASS) {
       // a task's checkbox is the label of its item, as a bullet is
       let item = parent!;
       while (item.tagName !== "li") {
@@ -1145,7 +1158,7 @@ const paintPages = (
       return madeWithTable;
     }
     const { tagName } = node;
-    const type = STRUCT_TYPES[tagName ?? ""];
+    const type = tagName == null ? undefined : STRUCT_TYPES[tagName];
     let element: PDFKit.PDFStructureElement;
     if (!container) {
       element = doc.struct("Document");
@@ -1241,7 +1254,8 @@ const paintPages = (
           // svg-to-pdfkit takes the width and height attributes of the svg,
           // in px, unless given preserveAspectRatio, which replaces the svg's
           // own, so that is passed on
-          const svgTag = /<svg\b[^>]*>/.exec(data.data)?.[0] ?? "";
+          // image-size has found the tag
+          const svgTag = /<svg\b[^>]*>/.exec(data.data)![0];
           SVGtoPDF(doc, data.data, box.x, y, {
             width: box.width,
             height: box.height,
