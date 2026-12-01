@@ -1,4 +1,3 @@
-// @ts-expect-error
 import { LineBreaker } from "linebreak";
 import bidiFactory from "bidi-js";
 import type { TNode } from "@native-html/transient-render-engine";
