@@ -1,0 +1,45 @@
+{
+  "components": {
+    "playground": {
+      "id": "playground",
+      "name": "Playground",
+      "path": "./stories/playground.stories.tsx",
+      "import": "import { MarkdownEditor, Preview } from 'remark-pdf';",
+      "stories": {
+        "playground--readme": {
+          "id": "playground--readme",
+          "name": "Readme",
+          "snippet": "const Readme = () => <Component text={readmeMd} />;",
+          "template": [
+            "const Readme = () => <Component text={readmeMd} />;"
+          ]
+        },
+        "playground--code": {
+          "id": "playground--code",
+          "name": "Code",
+          "snippet": "const Code = () => <Component text={\"```ts\\n\" + codeTs + \"\\n```\"} />;",
+          "template": [
+            "const Code = () => <Component text={\"```ts\\n\" + codeTs + \"\\n```\"} />;"
+          ]
+        },
+        "playground--latex": {
+          "id": "playground--latex",
+          "name": "Latex",
+          "snippet": "const Latex = () => <Component text={latexMd} />;",
+          "template": [
+            "const Latex = () => <Component text={latexMd} />;"
+          ]
+        },
+        "playground--mermaid": {
+          "id": "playground--mermaid",
+          "name": "Mermaid",
+          "snippet": "const Mermaid = () => <Component text={mermaidMd} />;",
+          "template": [
+            "const Mermaid = () => <Component text={mermaidMd} />;"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
