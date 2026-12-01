@@ -80,11 +80,7 @@ interface ImageBox extends Rect {
 }
 interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
     readonly type: "anchor";
-    readonly outline?: {
-        readonly level: number;
-        readonly title: string;
-    };
-    readonly id?: string;
+    readonly node: TNode;
 }
 interface LinkBox extends Rect {
     readonly type: "link";
@@ -99,7 +95,6 @@ type FlowBox = BlockBox | LineBox | AnchorBox | ({
     readonly type: "pagebreak";
 } & Pick<Rect, "y" | "height">);
 export type Box = FlowBox | LineChild;
-type Anchor = Pick<AnchorBox, "outline" | "id">;
 interface Marker {
     readonly item: TNode;
     readonly text: string;
@@ -110,7 +105,7 @@ interface Marker {
 }
 interface Lead {
     markers: Marker[];
-    anchors: Anchor[];
+    anchors: TNode[];
 }
 interface LayoutOptions {
     readonly isPageBreak: (node: TNode) => boolean;
