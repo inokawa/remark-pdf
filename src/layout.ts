@@ -858,7 +858,7 @@ type Piece = {
 );
 
 // A part of the flow shown on a page.
-export interface Slice {
+interface Slice {
   readonly boxes: readonly FlowBox[];
   readonly frames: readonly FramedBox[];
   // Painters subtract `offsetY` from each box's y.

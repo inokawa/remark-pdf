@@ -951,7 +951,17 @@ const resolveLinks = (root: hast.Root): boolean => {
   });
   let toTop = false;
   for (const [link, href, parent] of links) {
-    const target = targetOf(href, ids);
+    // HTML's rule: the id as written, then decoded, then `#` and `#top` the
+    // top
+    let fragment: string | undefined;
+    try {
+      fragment = decodeURIComponent(href.slice(1));
+    } catch {
+      // a malformed escape
+    }
+    const target =
+      [href.slice(1), fragment].find((id) => id != null && ids.has(id)) ??
+      (fragment != null && /^(top)?$/i.test(fragment) ? TOP : undefined);
     if (target == null) {
       parent.children.splice(
         parent.children.indexOf(link),
@@ -964,23 +974,6 @@ const resolveLinks = (root: hast.Root): boolean => {
     }
   }
   return toTop;
-};
-
-// HTML's rule: the id as written, then decoded, then `#` and `#top` the top
-const targetOf = (
-  href: string,
-  ids: ReadonlySet<string>,
-): string | undefined => {
-  let fragment: string | undefined;
-  try {
-    fragment = decodeURIComponent(href.slice(1));
-  } catch {
-    // a malformed escape
-  }
-  return (
-    [href.slice(1), fragment].find((id) => id != null && ids.has(id)) ??
-    (fragment != null && /^(top)?$/i.test(fragment) ? TOP : undefined)
-  );
 };
 
 // `patterns`: those of textStyle, global for matchAll
@@ -1107,13 +1100,6 @@ const paintPages = (
   svgFont: (families: string, bold: boolean, italic: boolean) => Font,
 ): void => {
   let fill: string | undefined;
-  const setFill = (color: string): void => {
-    // set only on change, as pdfkit writes it out on every call
-    if (color !== fill) {
-      fill = color;
-      doc.fillColor(...toPdfColor(color));
-    }
-  };
 
   // pdfkit embeds an image given as a string once, however often it's drawn:
   // a data URI of each
@@ -1223,7 +1209,11 @@ const paintPages = (
     switch (box.type) {
       case "text": {
         const { font, fontSize, color, decorations } = box.format;
-        setFill(color);
+        // set only on change, as pdfkit writes it out on every call
+        if (color !== fill) {
+          fill = color;
+          doc.fillColor(...toPdfColor(color));
+        }
         if (font.bold) {
           // synthesized bold, stroking glyph outlines
           doc.save();
