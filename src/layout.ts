@@ -147,10 +147,10 @@ interface ImageBox extends Rect {
   readonly node: TNode;
 }
 
+// where an element with an id or a title starts
 interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
   readonly type: "anchor";
-  readonly outline?: { readonly level: number; readonly title: string };
-  readonly id?: string;
+  readonly node: TNode;
 }
 
 // a run of a link in a line
@@ -174,8 +174,6 @@ type FlowBox =
 
 export type Box = FlowBox | LineChild;
 
-type Anchor = Pick<AnchorBox, "outline" | "id">;
-
 interface Marker {
   readonly item: TNode;
   readonly text: string;
@@ -189,12 +187,12 @@ interface Marker {
 // and the anchors of the elements it starts.
 interface Lead {
   markers: Marker[];
-  anchors: Anchor[];
+  anchors: TNode[];
 }
 
-const placeAnchor = (anchor: Anchor, x: number, y: number): AnchorBox => ({
+const placeAnchor = (node: TNode, x: number, y: number): AnchorBox => ({
   type: "anchor",
-  ...anchor,
+  node,
   x,
   y,
   height: 0,
@@ -247,20 +245,9 @@ export const layoutBlock = (
   style = computedStyleOf(node),
   lead: Lead = { markers: [], anchors: [] },
 ): BlockBox => {
-  const id = node.attributes["id"];
-  // the printer titles headings, h1 to h6
-  const title = node.attributes["dataTitle"];
-  const anchor =
-    id || title
-      ? {
-          id,
-          outline: title
-            ? { level: Number(node.tagName!.slice(1)), title }
-            : undefined,
-        }
-      : undefined;
-  if (anchor) {
-    lead.anchors.push(anchor);
+  const anchored = !!(node.attributes["id"] || node.attributes["dataTitle"]);
+  if (anchored) {
+    lead.anchors.push(node);
   }
   const {
     borderTopWidth = 0,
@@ -414,7 +401,7 @@ export const layoutBlock = (
     nextY = Math.max(nextY, y + height);
   }
   // a block without lines has its anchors at its top
-  if (anchor && lead.anchors.includes(anchor)) {
+  if (anchored && lead.anchors.includes(node)) {
     children.unshift(...lead.anchors.map((a) => placeAnchor(a, x, y)));
     lead.anchors = [];
   }

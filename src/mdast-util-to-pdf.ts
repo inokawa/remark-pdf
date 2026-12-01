@@ -1283,11 +1283,12 @@ const paintPages = (
         if (repeated) {
           break;
         }
-        if (box.id != null) {
-          doc.addNamedDestination(box.id, "XYZ", box.x, y, null);
+        const { id, dataTitle: title } = box.node.attributes;
+        if (id != null) {
+          doc.addNamedDestination(id, "XYZ", box.x, y, null);
         }
-        if (box.outline) {
-          const { level, title } = box.outline;
+        if (title) {
+          const level = Number(box.node.tagName!.slice(1));
           while ((outline.at(-1)?.level ?? 0) >= level) {
             outline.pop();
           }
