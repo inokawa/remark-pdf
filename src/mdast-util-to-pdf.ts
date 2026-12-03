@@ -810,7 +810,7 @@ export async function mdastToPdf(
     {
       // the elements links and the outline go to
       isAnchor: (node) =>
-        !!(node.attributes["id"] || node.attributes["dataTitle"]),
+        !!(node.attributes["dataId"] || node.attributes["dataTitle"]),
       // every node inherits a registered font from the base style
       font: ({ fontFamily, fontWeight, fontStyle }) =>
         resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),
@@ -1088,7 +1088,8 @@ const toDom = (
         const attrs: Record<string, string> = {};
         for (const [key, value] of Object.entries(properties)) {
           if (value != null && key !== "className") {
-            attrs[key] = String(value);
+            // TRE looks up styles by id in a plain object, which has "constructor"
+            attrs[key === "id" ? "dataId" : key] = String(value);
           }
         }
         switch (tagName) {
@@ -1326,7 +1327,7 @@ const paintPages = (
         if (repeated) {
           break;
         }
-        const { id, dataTitle: title } = box.node.attributes;
+        const { dataId: id, dataTitle: title } = box.node.attributes;
         if (id != null) {
           doc.addNamedDestination(id, "XYZ", box.x, y, null);
         }
