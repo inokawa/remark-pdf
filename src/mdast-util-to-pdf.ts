@@ -524,6 +524,16 @@ export async function mdastToPdf(
       },
       math: (_, node: Math) => toRawBlock(fallBackToText(node)),
       inlineMath: (_, node: InlineMath) => fallBackToText(node),
+      // an empty block where pages break
+      thematicBreak: (state, node: mdast.ThematicBreak) =>
+        thematicBreak === "pagebreak"
+          ? {
+              type: "element",
+              tagName: "div",
+              properties: { dataPageBreak: true },
+              children: [],
+            }
+          : defaultHandlers.thematicBreak(state, node),
       yaml: dropUnsupported,
       toml: dropUnsupported,
     }),
@@ -772,8 +782,6 @@ export async function mdastToPdf(
     margins.left,
     width - margins.left - margins.right,
     {
-      isPageBreak: (node) =>
-        thematicBreak === "pagebreak" && node.tagName === "hr",
       // every node inherits a registered font from the base style
       font: ({ fontFamily, fontWeight, fontStyle }) =>
         resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),
@@ -794,6 +802,7 @@ export async function mdastToPdf(
       layout,
       contentHeight,
       margins.top,
+      (node) => node.attributes["dataPageBreak"] != null,
       (node) => node.tagName != null && /^h[1-6]$/.test(node.tagName),
     ),
     images,

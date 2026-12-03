@@ -165,11 +165,7 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
   readonly children: readonly LineChild[];
 }
 
-type FlowBox =
-  | BlockBox
-  | LineBox
-  | AnchorBox
-  | ({ readonly type: "pagebreak" } & Pick<Rect, "y" | "height">);
+type FlowBox = BlockBox | LineBox | AnchorBox;
 
 export type Box = FlowBox | LineChild;
 
@@ -191,7 +187,6 @@ const placeAnchor = (node: TNode, x: number, y: number): AnchorBox => ({
 });
 
 interface LayoutOptions {
-  readonly isPageBreak: (node: TNode) => boolean;
   readonly font: (style: Style) => Font;
   // with the font's line gap, which textHeight is without
   readonly lineHeight: (font: Font, fontSize: number) => number;
@@ -332,10 +327,6 @@ export const layoutBlock = (
       nextY += height;
     } else {
       node.children.forEach((child) => {
-        if (opts.isPageBreak(child)) {
-          children.push({ type: "pagebreak", y: nextY, height: 0 });
-          return;
-        }
         // TRE wraps the inline content between blocks in one node
         if (child.type !== "block") {
           const { whiteSpace, textAlign } = style;
@@ -900,6 +891,7 @@ export const paginate = (
   root: BlockBox,
   contentHeight: number,
   contentTop: number,
+  isPageBreak: (node: TNode) => boolean,
   keepWithNext: (node: TNode) => boolean,
 ): readonly Page[] => {
   const breakables: BreakableBox[] = [];
@@ -956,6 +948,8 @@ export const paginate = (
               child.node.tagName === "thead"
             ) {
               head = child;
+              // which stays with the body
+              kept = true;
             }
             i++;
             continue;
@@ -980,10 +974,7 @@ export const paginate = (
         breakables.at(-1)!.bottom = box.y + box.height;
       }
     }
-    // a table's head stays with its body
-    kept ||=
-      box.type === "block" &&
-      (box.node.tagName === "thead" || keepWithNext(box.node));
+    kept ||= box.type === "block" && keepWithNext(box.node);
   };
   collect(root);
 
@@ -1004,7 +995,8 @@ export const paginate = (
     let overflows = false;
     for (; end < breakables.length; end++) {
       const breakable = breakables[end]!;
-      if (breakable.box.type === "pagebreak") {
+      const { box } = breakable;
+      if (box.type === "block" && isPageBreak(box.node)) {
         break;
       }
       if (end > from && breakable.bottom - first!.top > room) {
