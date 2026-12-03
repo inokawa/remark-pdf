@@ -765,13 +765,11 @@ export async function mdastToPdf(
   };
 
   const { width, height, margins } = doc.page;
-  const contentTop = margins.top;
   const contentHeight = height - margins.top - margins.bottom;
 
   const layout = layoutBlock(
     tree,
     margins.left,
-    contentTop,
     width - margins.left - margins.right,
     {
       isPageBreak: (node) =>
@@ -795,7 +793,7 @@ export async function mdastToPdf(
     paginate(
       layout,
       contentHeight,
-      contentTop,
+      margins.top,
       (node) => node.tagName != null && /^h[1-6]$/.test(node.tagName),
     ),
     images,

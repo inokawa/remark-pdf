@@ -207,7 +207,6 @@ interface LayoutOptions {
 export const layoutBlock = (
   root: TNode,
   x: number,
-  y: number,
   width: number,
   opts: LayoutOptions,
 ): BlockBox => {
@@ -830,7 +829,7 @@ export const layoutBlock = (
       node,
     };
   };
-  return layout(root, x, y, width, computedStyleOf(root));
+  return layout(root, x, 0, width, computedStyleOf(root));
 };
 
 const SOFT_HYPHEN = "\u00ad";
