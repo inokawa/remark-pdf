@@ -541,6 +541,11 @@ export async function mdastToPdf(
     }),
   }) as hast.Root;
 
+  const info: PDFKit.DocumentInfo = { Creator: "remark-pdf" };
+  if (title != null) {
+    info.Title = title;
+  }
+
   const doc = new PDFDocument({
     size: pageSize,
     margins: {
@@ -550,7 +555,7 @@ export async function mdastToPdf(
       right: typeof margin === "number" ? margin : (margin?.right ?? 40),
     },
     layout: orientation,
-    info: title != null ? { Title: title } : undefined,
+    info,
     displayTitle: title != null,
     compress: true,
     objectStreams: true,
