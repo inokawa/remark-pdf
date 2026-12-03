@@ -32,3 +32,11 @@ Another separate list:
 - [ ] Alpha
 - [x] Beta
 - [ ] Gamma
+
+Mixed lists:
+
+- Apple
+- [ ] Banana
+- [x] Cherry
+
+1000000. [ ] Dog

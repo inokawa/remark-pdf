@@ -41,6 +41,7 @@ import { SKIP, visit } from "unist-util-visit";
 import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
+import { create as openFont } from "fontkit";
 import { toArrayBuffer, warnOnce, type ToPngFn } from "./utils";
 import {
   BLOCK_CLASS,
@@ -59,7 +60,7 @@ import {
 
 // pdfkit's browser build requires standard fonts to be registered. Registering them also keeps
 // the Node build working when it is bundled. https://github.com/foliojs/pdfkit/issues/1801
-registerStdFonts(
+const STANDARD_FONTS = [
   Courier,
   CourierBold,
   CourierBoldOblique,
@@ -74,7 +75,8 @@ registerStdFonts(
   TimesItalic,
   TimesRoman,
   ZapfDingbats,
-);
+];
+registerStdFonts(...STANDARD_FONTS);
 
 type StandardFontType =
   "Courier" | "Helvetica" | "Symbol" | "Times" | "ZapfDingbats";
@@ -565,6 +567,28 @@ export async function mdastToPdf(
   const defaultFontName =
     typeof defaultFont === "string" ? defaultFont : defaultFont.name;
 
+  const fontFiles = new Map<string, FontBuffer>();
+  const registerFont = (name: string, file: FontBuffer): void => {
+    doc.registerFont(name, file);
+    fontFiles.set(name, file);
+  };
+  // how far below the baseline each font goes, in its size; a custom one read
+  // once used, as pdfkit reads it
+  const descents = new Map<string, number>(
+    STANDARD_FONTS.map((font) => [font.name, -font.descender / 1000]),
+  );
+  const descentOf = (name: string): number => {
+    let descent = descents.get(name);
+    if (descent == null) {
+      const file = fontFiles.get(name)!;
+      const font = openFont(
+        file instanceof Uint8Array ? file : new Uint8Array(file),
+      );
+      descent = -font.descent / font.unitsPerEm;
+      descents.set(name, descent);
+    }
+    return descent;
+  };
   const fontMap = new Map<string, RegisteredFont>();
   for (const font of fonts) {
     if (typeof font !== "string") {
@@ -572,18 +596,18 @@ export async function mdastToPdf(
       const family: RegisteredFont = {
         normal: fontName,
       };
-      doc.registerFont(family.normal, font.normal);
+      registerFont(family.normal, font.normal);
       if (font.bold) {
         family.bold = `${fontName}-Bold`;
-        doc.registerFont(family.bold, font.bold);
+        registerFont(family.bold, font.bold);
       }
       if (font.italic) {
         family.italic = `${fontName}-Italic`;
-        doc.registerFont(family.italic, font.italic);
+        registerFont(family.italic, font.italic);
       }
       if (font.bolditalic) {
         family.bolditalic = `${fontName}-BoldItalic`;
-        doc.registerFont(family.bolditalic, font.bolditalic);
+        registerFont(family.bolditalic, font.bolditalic);
       }
       fontMap.set(fontName, family);
     } else {
@@ -791,6 +815,7 @@ export async function mdastToPdf(
         doc.font(font.name).fontSize(fontSize).currentLineHeight(true),
       textHeight: (font, fontSize) =>
         doc.font(font.name).fontSize(fontSize).currentLineHeight(),
+      descent: (font, fontSize) => descentOf(font.name) * fontSize,
       textWidth: (text, font, fontSize) =>
         doc.font(font.name).fontSize(fontSize).widthOfString(text),
       imageSize: (src) => images.get(src)!,

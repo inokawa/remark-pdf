@@ -23,6 +23,8 @@ Here is footnotes[^1][^note-2][^bignote].
 
 Here is a [link[^link]](https://example.com) in the text.
 
+Here is a [link to the footnotes](#footnote-label), whose heading is not printed.
+
 ### Complex Nested Footnotes
 
 This is a **bold text[^bold]** and _italic[^italic]_.

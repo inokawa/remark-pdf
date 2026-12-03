@@ -132,8 +132,15 @@ interface TextFormat {
   readonly decorations: readonly ("underline" | "line-through")[];
 }
 
-// at the bottom of its text in a line: pdfkit's documented API gives no
-// ascent of standard fonts for a common baseline
+// the height of a text or an image and the part of it below the baseline of
+// its line
+interface Metrics {
+  readonly height: number;
+  readonly descent: number;
+}
+
+const ascentOf = ({ height, descent }: Metrics): number => height - descent;
+
 interface TextBox extends Pick<Rect, "x" | "y"> {
   readonly type: "text";
   readonly text: string;
@@ -172,12 +179,11 @@ type FlowBox = BlockBox | LineBox;
 
 export type Box = FlowBox | LineChild;
 
-interface Marker {
+interface Marker extends Metrics {
   readonly item: TNode;
   readonly text: string;
   readonly format: TextFormat;
   readonly x: number;
-  readonly height: number;
   readonly lineHeight: number;
 }
 
@@ -187,6 +193,8 @@ interface LayoutOptions {
   // with the font's line gap, which textHeight is without
   readonly lineHeight: (font: Font, fontSize: number) => number;
   readonly textHeight: (font: Font, fontSize: number) => number;
+  // the part of textHeight below the baseline
+  readonly descent: (font: Font, fontSize: number) => number;
   readonly textWidth: (text: string, font: Font, fontSize: number) => number;
   readonly imageSize: (src: string) => {
     readonly width: number;
@@ -205,12 +213,16 @@ export const layoutBlock = (
   // items and the anchors of the elements it starts
   let leadMarkers: Marker[] = [];
   let leadAnchors: TNode[] = [];
-  const takeLead = (startX: number, y: number, bottom: number): LineChild[] => {
+  const takeLead = (
+    startX: number,
+    y: number,
+    baseline: number,
+  ): LineChild[] => {
     const boxes: LineChild[] = leadMarkers.map(
-      ({ item, text, format, x, height }) => ({
+      ({ item, text, format, x, ...metrics }) => ({
         type: "text",
         x,
-        y: bottom - height,
+        y: baseline - ascentOf(metrics),
         text,
         format,
         node: item,
@@ -222,6 +234,36 @@ export const layoutBlock = (
     leadMarkers = [];
     leadAnchors = [];
     return boxes;
+  };
+  // the first or last child whose margin collapses with the block's, as in
+  // CSS: no border or padding between them, and not the root nor a flex row
+  // or its item, which lay out their children on their own
+  const adjoined = (
+    node: TNode,
+    style: ComputedStyle,
+    side: Side,
+  ): TNode | undefined => {
+    const child = side === "Top" ? node.children[0] : node.children.at(-1);
+    return node !== root &&
+      child?.type === "block" &&
+      !style[`border${side}Width`] &&
+      !style[`padding${side}`] &&
+      style.flexDirection !== "row" &&
+      (!node.parent || computedStyleOf(node.parent).flexDirection !== "row")
+      ? child
+      : undefined;
+  };
+  // a block's margin with those of the children it collapses with
+  const marginsAt = (
+    node: TNode,
+    style: ComputedStyle,
+    side: Side,
+  ): number[] => {
+    const own = style[`margin${side}`] ?? 0;
+    const child = adjoined(node, style, side);
+    return child
+      ? [own, ...marginsAt(child, computedStyleOf(child), side)]
+      : [own];
   };
   const layout = (
     node: TNode,
@@ -280,6 +322,7 @@ export const layoutBlock = (
           decorations: [],
         };
         const height = opts.textHeight(font, fontSize);
+        const descent = opts.descent(font, fontSize);
         const lineHeight = opts.lineHeight(font, fontSize);
         for (const { item, text } of marked) {
           markers.set(item, {
@@ -288,6 +331,7 @@ export const layoutBlock = (
             format,
             x: x + left - gap - opts.textWidth(text, font, fontSize),
             height,
+            descent,
             lineHeight,
           });
         }
@@ -322,9 +366,15 @@ export const layoutBlock = (
       children.push(...boxes);
       nextY += height;
     } else {
+      // the margins between the last box and the next, which collapse
+      let pending: number[] = [];
+      // the child whose top margin the parent has added with this block's
+      const first = adjoined(node, style, "Top");
       node.children.forEach((child) => {
         // TRE wraps the inline content between blocks in one node
         if (child.type !== "block") {
+          nextY += collapse(pending);
+          pending = [];
           const { whiteSpace, textAlign } = style;
           const pre = whiteSpace === "pre";
 
@@ -368,6 +418,8 @@ export const layoutBlock = (
                       marginLeft,
                       marginRight,
                       height,
+                      // at the bottom of its block's text, as CSS's text-bottom
+                      descent: opts.descent(opts.font(style), style.fontSize),
                       lineHeight: height,
                       node: inline,
                       link,
@@ -410,6 +462,7 @@ export const layoutBlock = (
                       font,
                       fontSize,
                       height: opts.textHeight(font, fontSize),
+                      descent: opts.descent(font, fontSize),
                       lineHeight: opts.lineHeight(font, fontSize),
                       color: colorOf(inline, "color", inlineStyle),
                       decorations: (
@@ -698,15 +751,12 @@ export const layoutBlock = (
               }
               previous = link;
             }
-            const bottom =
-              nextY +
-              Math.max(
-                0,
-                ...atoms.map(({ piece }) => piece.height),
-                ...leadMarkers.map((m) => m.height),
-              );
-            const boxes = takeLead(contentX, nextY, bottom);
+            const placed = [...atoms.map(({ piece }) => piece), ...leadMarkers];
+            const baseline = nextY + Math.max(0, ...placed.map(ascentOf));
+            const descent = Math.max(0, ...placed.map((p) => p.descent));
+            const boxes = takeLead(contentX, nextY, baseline);
             for (const { piece, text, added, x: partX } of atoms) {
+              const y = baseline - ascentOf(piece);
               boxes.push(
                 piece.type === "image"
                   ? {
@@ -714,14 +764,14 @@ export const layoutBlock = (
                       src: piece.src,
                       node: piece.node,
                       x: partX + piece.marginLeft,
-                      y: bottom - piece.height,
+                      y,
                       width: piece.width,
                       height: piece.height,
                     }
                   : {
                       type: "text",
                       x: partX,
-                      y: bottom - piece.height,
+                      y,
                       text,
                       format: piece,
                       node: added ? undefined : piece.node,
@@ -731,34 +781,49 @@ export const layoutBlock = (
             for (const { link, atoms: run } of links) {
               const first = run[0]!;
               const last = run.at(-1)!;
-              const runHeight = Math.max(
-                ...run.map(({ piece }) => piece.height),
-              );
+              const metrics = run.map(({ piece }) => piece);
+              const top = baseline - Math.max(...metrics.map(ascentOf));
               boxes.push({
                 type: "link",
                 link,
                 x: first.x,
-                y: bottom - runHeight,
+                y: top,
                 width: last.x + last.width - first.x,
-                height: runHeight,
+                height:
+                  baseline + Math.max(...metrics.map((m) => m.descent)) - top,
               });
             }
-            children.push({ type: "line", y: nextY, height, children: boxes });
-            nextY += height;
+            const lineHeight = Math.max(height, baseline + descent - nextY);
+            children.push({
+              type: "line",
+              y: nextY,
+              height: lineHeight,
+              children: boxes,
+            });
+            nextY += lineHeight;
           }
           return;
         }
         const childStyle = computedStyleOf(child);
-        const { marginTop = 0, marginBottom = 0 } = childStyle;
-        nextY += marginTop;
+        if (child !== first) {
+          nextY += collapse([
+            ...pending,
+            ...marginsAt(child, childStyle, "Top"),
+          ]);
+        }
         const marker = markers.get(child);
         if (marker) {
           leadMarkers.push(marker);
         }
         const box = layout(child, contentX, nextY, contentWidth, childStyle);
         children.push(box);
-        nextY = box.y + box.height + marginBottom;
+        nextY = box.y + box.height;
+        pending = marginsAt(child, childStyle, "Bottom");
       });
+      // unless the parent adds them with this block's
+      if (!adjoined(node, style, "Bottom")) {
+        nextY += collapse(pending);
+      }
     }
     // an item without lines is a line of its markers
     if (node.tagName === "li" && leadMarkers.length) {
@@ -766,12 +831,12 @@ export const layoutBlock = (
         opts.lineHeight(opts.font(style), style.fontSize),
         ...leadMarkers.map((m) => m.lineHeight),
       );
-      const bottom = y + Math.max(...leadMarkers.map((m) => m.height));
+      const baseline = y + Math.max(...leadMarkers.map(ascentOf));
       children.unshift({
         type: "line",
         y,
         height,
-        children: takeLead(contentX, y, bottom),
+        children: takeLead(contentX, y, baseline),
       });
       nextY = Math.max(nextY, y + height);
     }
@@ -823,6 +888,12 @@ export const layoutBlock = (
   return layout(root, x, 0, width, computedStyleOf(root));
 };
 
+type Side = "Top" | "Bottom";
+
+// the largest positive margin and the most negative one, as CSS collapses them
+const collapse = (margins: readonly number[]): number =>
+  Math.max(0, ...margins) + Math.min(0, ...margins);
+
 const SOFT_HYPHEN = "\u00ad";
 
 const NEWLINES = /[\r\n\u2028\u2029]+$/;
@@ -842,6 +913,7 @@ type Piece = {
   readonly end: number;
   // of the text, or the image; lineHeight adds a font's line gap
   readonly height: number;
+  readonly descent: number;
   readonly lineHeight: number;
   readonly node: TNode;
   readonly link: TNode | undefined;
