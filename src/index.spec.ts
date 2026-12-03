@@ -890,6 +890,17 @@ describe("e2e", () => {
     ]);
   });
 
+  it("table head repeated without the marker of its item", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "table-in-list.md"));
+    const doc = await processor().process(md);
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
+  });
+
   it("heading at a page break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-break.md"));
     const doc = await processor().process(md);

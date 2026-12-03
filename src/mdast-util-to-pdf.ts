@@ -1233,6 +1233,10 @@ const paintPages = (
     const y = box.y - offsetY;
     switch (box.type) {
       case "text": {
+        // the marker of the item a table is in
+        if (repeated && box.node?.type === "block") {
+          break;
+        }
         const { font, fontSize, color, decorations } = box.format;
         // set only on change, as pdfkit writes it out on every call
         if (color !== fill) {
