@@ -701,7 +701,6 @@ export async function mdastToPdf(
         th: { ...cellStyle, borderTopWidth: 1 },
         hr: {
           borderTopWidth: 1,
-          borderTopColor: "currentcolor",
           marginTop: baseFontSize / 2,
           marginBottom: baseFontSize / 2,
         },
