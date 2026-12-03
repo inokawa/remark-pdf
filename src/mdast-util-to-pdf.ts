@@ -782,6 +782,9 @@ export async function mdastToPdf(
     margins.left,
     width - margins.left - margins.right,
     {
+      // the elements links and the outline go to
+      isAnchor: (node) =>
+        !!(node.attributes["id"] || node.attributes["dataTitle"]),
       // every node inherits a registered font from the base style
       font: ({ fontFamily, fontWeight, fontStyle }) =>
         resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),

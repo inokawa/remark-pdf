@@ -146,7 +146,7 @@ interface ImageBox extends Rect {
   readonly node: TNode;
 }
 
-// where an element with an id or a title starts
+// where an element starts, which links can go to
 interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
   readonly type: "anchor";
   readonly node: TNode;
@@ -165,7 +165,7 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
   readonly children: readonly LineChild[];
 }
 
-type FlowBox = BlockBox | LineBox | AnchorBox;
+type FlowBox = BlockBox | LineBox;
 
 export type Box = FlowBox | LineChild;
 
@@ -178,15 +178,8 @@ interface Marker {
   readonly lineHeight: number;
 }
 
-const placeAnchor = (node: TNode, x: number, y: number): AnchorBox => ({
-  type: "anchor",
-  node,
-  x,
-  y,
-  height: 0,
-});
-
 interface LayoutOptions {
+  readonly isAnchor: (node: TNode) => boolean;
   readonly font: (style: Style) => Font;
   // with the font's line gap, which textHeight is without
   readonly lineHeight: (font: Font, fontSize: number) => number;
@@ -220,8 +213,8 @@ export const layoutBlock = (
         node: item,
       }),
     );
-    for (const anchor of leadAnchors) {
-      boxes.push(placeAnchor(anchor, startX, y));
+    for (const node of leadAnchors) {
+      boxes.push({ type: "anchor", node, x: startX, y, height: 0 });
     }
     leadMarkers = [];
     leadAnchors = [];
@@ -234,7 +227,7 @@ export const layoutBlock = (
     width: number,
     style: ComputedStyle,
   ): BlockBox => {
-    if (node.attributes["id"] || node.attributes["dataTitle"]) {
+    if (opts.isAnchor(node)) {
       leadAnchors.push(node);
     }
     const {
@@ -779,10 +772,14 @@ export const layoutBlock = (
       });
       nextY = Math.max(nextY, y + height);
     }
-    // a block without lines has its anchors at its top
-    if (leadAnchors.includes(node)) {
-      children.unshift(...leadAnchors.map((a) => placeAnchor(a, x, y)));
-      leadAnchors = [];
+    // the anchors no line has taken are at the end of the document
+    if (node === root && leadAnchors.length) {
+      children.push({
+        type: "line",
+        y: nextY,
+        height: 0,
+        children: takeLead(contentX, nextY, nextY),
+      });
     }
 
     return {
@@ -907,8 +904,7 @@ export const paginate = (
       header,
       order: order++,
     });
-    // an anchor is where the next box is
-    kept = box.type === "anchor";
+    kept = false;
   };
   const collect = (box: FlowBox, header?: BlockBox): void => {
     // a row keeps together, unless it is taller than a page
