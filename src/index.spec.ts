@@ -17,6 +17,7 @@ import {
   type MatchImageSnapshotOptions,
 } from "jest-image-snapshot";
 import * as pdfjsLib from "pdfjs-dist";
+import { createValidator, type Flavour } from "@typfolio/verapdf-wasm";
 
 const fixturesDir = path.join(__dirname, "../fixtures");
 
@@ -1302,4 +1303,42 @@ describe("e2e", () => {
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
+
+  it("accessibility", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "accessibility.md"));
+    const doc = await processor({
+      title: "Title",
+      // small, for text and tables to break
+      size: "A7",
+      // embedded, as the standards require
+      fonts: [
+        {
+          name: "ipa",
+          normal: await fs.readFile(
+            path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+          ),
+        },
+      ],
+    }).process(md);
+    const validator = await createValidator({
+      wasm: await fs.readFile(
+        require.resolve("@typfolio/verapdf-wasm/verapdf.wasm"),
+      ),
+    });
+    const validate = (flavour: Flavour): string[] =>
+      validator
+        .validate(doc.value as Uint8Array, { flavour })
+        .failedRules.map((rule) => rule.message);
+
+    expect(validate("3a")).toEqual([]);
+    // remark-pdf has no options for the language and PDF/UA identification yet
+    expect(validate("ua1")).toEqual([
+      "The PDF/UA version and conformance level of a file shall be specified using the PDF/UA Identification extension schema",
+      "Natural language in the Outline entries shall be determined",
+      "Natural language for text in Alt attribute shall be determined",
+      "Natural language in the Contents entry for annotations shall be determined",
+      "Natural language for document metadata shall be determined",
+      "Natural language for text in page content shall be determined",
+    ]);
+  }, 60000);
 });
