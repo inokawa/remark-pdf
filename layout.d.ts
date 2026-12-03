@@ -88,9 +88,10 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
     readonly type: "line";
     readonly children: readonly LineChild[];
 }
-type FlowBox = BlockBox | LineBox | AnchorBox;
+type FlowBox = BlockBox | LineBox;
 export type Box = FlowBox | LineChild;
 interface LayoutOptions {
+    readonly isAnchor: (node: TNode) => boolean;
     readonly font: (style: Style) => Font;
     readonly lineHeight: (font: Font, fontSize: number) => number;
     readonly textHeight: (font: Font, fontSize: number) => number;
