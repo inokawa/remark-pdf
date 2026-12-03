@@ -866,7 +866,7 @@ const STRUCT_TYPES: Readonly<Record<string, string>> = {
   blockquote: "BlockQuote",
   ul: "L",
   ol: "L",
-  li: "LI",
+  li: "LBody",
   table: "Table",
   tr: "TR",
   th: "TH",
@@ -975,15 +975,11 @@ const resolveLinks = (root: hast.Root): boolean => {
       parent!.children.splice(index!, 1);
       return [SKIP, index!];
     }
-    // only the backrefs link to footnote references
-    if (element.properties["dataFootnoteRef"] != null) {
-      delete element.properties["id"];
-    }
-    // the first element of an id is the one it names
     const id = element.properties["id"];
     if (id != null) {
       const key = String(id);
-      if (ids.has(key)) {
+      // an id names its first element; nothing links to a footnote reference
+      if (ids.has(key) || element.properties["dataFootnoteRef"] != null) {
         delete element.properties["id"];
       } else {
         ids.add(key);
@@ -1182,12 +1178,9 @@ const paintPages = (
       while (item.tagName !== "li") {
         item = item.parent!;
       }
-      container = getItemPart(item, "Lbl");
+      container = addLabel(item);
     } else if (parent) {
-      container =
-        parent.tagName === "li"
-          ? getItemPart(parent, "LBody")
-          : getElement(parent);
+      container = node.tagName === "li" ? getItem(node) : getElement(parent);
     }
     // a table has made its rows and cells with it
     const madeWithTable = elements.get(node);
@@ -1236,21 +1229,22 @@ const paintPages = (
     }
     return element;
   };
-  const itemParts = {
-    Lbl: new Map<TNode, PDFKit.PDFStructureElement>(),
-    LBody: new Map<TNode, PDFKit.PDFStructureElement>(),
-  };
-  const getItemPart = (
-    item: TNode,
-    type: keyof typeof itemParts,
-  ): PDFKit.PDFStructureElement => {
-    let part = itemParts[type].get(item);
-    if (!part) {
-      part = doc.struct(type);
-      getElement(item).add(part);
-      itemParts[type].set(item, part);
+  // the items of lists, whose nodes are their bodies
+  const items = new Map<TNode, PDFKit.PDFStructureElement>();
+  const getItem = (node: TNode): PDFKit.PDFStructureElement => {
+    let item = items.get(node);
+    if (!item) {
+      const list = getElement(node.parent!);
+      item = doc.struct("LI");
+      list.add(item);
+      items.set(node, item);
     }
-    return part;
+    return item;
+  };
+  const addLabel = (item: TNode): PDFKit.PDFStructureElement => {
+    const label = doc.struct("Lbl");
+    getItem(item).add(label);
+    return label;
   };
 
   // `repeated`: painted again, which isn't content of the document
@@ -1378,10 +1372,9 @@ const paintPages = (
           if (node && (child.type === "text" || node.attributes["alt"])) {
             // pdfkit marks what a function added to an element paints as
             // its content
-            (node.type === "text"
-              ? getElement(node)
-              : getItemPart(node, "Lbl")
-            ).add(() => paintBox(child, offsetY, false));
+            (node.type === "text" ? getElement(node) : addLabel(node)).add(() =>
+              paintBox(child, offsetY, false),
+            );
           } else {
             // not content of the document: a hyphen the layout adds, so that
             // copying joins the word, and an image without a description,
@@ -1475,9 +1468,8 @@ const paintPages = (
 
 // pdfkit reads only hex colors without alpha and color names
 const toPdfColor = (
-  value: string,
+  color: string,
 ): [color: PDFKit.Mixins.ColorValue, opacity: number] => {
-  const color = value.trim().toLowerCase();
   if (color === "transparent") {
     return [[0, 0, 0], 0];
   }

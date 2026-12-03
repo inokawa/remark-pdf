@@ -71,22 +71,17 @@ type ColorProp =
   | "backgroundColor";
 
 const colorOf = (
-  node: TNode | null,
+  node: TNode,
   prop: ColorProp,
-  style = node && computedStyleOf(node),
+  style = computedStyleOf(node),
 ): string => {
   // a border without a color has that of its element's text, as in CSS
-  const value =
-    style?.[prop]?.toLowerCase() ??
-    (prop === "color" ? "black" : "currentcolor");
-  if (!node) {
-    return "black";
-  }
-  if (value === "inherit" || (value === "currentcolor" && prop === "color")) {
-    return colorOf(node.parent, prop);
-  }
-  if (value === "currentcolor") {
+  const value = style[prop]?.trim().toLowerCase() ?? "currentcolor";
+  if (value === "currentcolor" && prop !== "color") {
     return colorOf(node, "color", style);
+  }
+  if (value === "currentcolor" || value === "inherit") {
+    return node.parent ? colorOf(node.parent, prop) : "black";
   }
   return value;
 };
@@ -618,13 +613,6 @@ export const layoutBlock = (
             // with the spaces dropped at its end; an empty line of the
             // block's font
             const spanned = piecesIn(lineFrom, breakEnd);
-            const height = Math.max(
-              spanned.length
-                ? 0
-                : opts.lineHeight(opts.font(style), style.fontSize),
-              ...spanned.map(({ piece }) => piece.lineHeight),
-              ...leadMarkers.map((m) => m.lineHeight),
-            );
             // placed in visual order, painted in reading order, by the
             // embedding levels of the paragraph and UAX #9's rules for a line.
             // pdfkit shapes each word with fontkit, which turns a right-to-left
@@ -753,7 +741,14 @@ export const layoutBlock = (
             }
             const placed = [...atoms.map(({ piece }) => piece), ...leadMarkers];
             const baseline = nextY + Math.max(0, ...placed.map(ascentOf));
-            const descent = Math.max(0, ...placed.map((p) => p.descent));
+            const height = Math.max(
+              baseline + Math.max(0, ...placed.map((p) => p.descent)) - nextY,
+              spanned.length
+                ? 0
+                : opts.lineHeight(opts.font(style), style.fontSize),
+              ...spanned.map(({ piece }) => piece.lineHeight),
+              ...leadMarkers.map((m) => m.lineHeight),
+            );
             const boxes = takeLead(contentX, nextY, baseline);
             for (const { piece, text, added, x: partX } of atoms) {
               const y = baseline - ascentOf(piece);
@@ -793,14 +788,8 @@ export const layoutBlock = (
                   baseline + Math.max(...metrics.map((m) => m.descent)) - top,
               });
             }
-            const lineHeight = Math.max(height, baseline + descent - nextY);
-            children.push({
-              type: "line",
-              y: nextY,
-              height: lineHeight,
-              children: boxes,
-            });
-            nextY += lineHeight;
+            children.push({ type: "line", y: nextY, height, children: boxes });
+            nextY += height;
           }
           return;
         }
