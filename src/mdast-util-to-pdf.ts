@@ -581,9 +581,7 @@ export async function mdastToPdf(
     let descent = descents.get(name);
     if (descent == null) {
       const file = fontFiles.get(name)!;
-      const font = openFont(
-        file instanceof Uint8Array ? file : new Uint8Array(file),
-      );
+      const font = openFont(new Uint8Array(file));
       descent = -font.descent / font.unitsPerEm;
       descents.set(name, descent);
     }
@@ -684,7 +682,7 @@ export async function mdastToPdf(
     paddingBottom: 2,
     paddingLeft: 2,
   };
-  const blockSpacing: Style = spacing ? { marginBottom: spacing } : {};
+  const blockSpacing: Style = { marginBottom: spacing };
   const tree = new TRenderEngine({
     // TRE's types of styles come from a package that package.json overrides
     // with an empty one: the styles are typed as remark-pdf's own
@@ -999,15 +997,16 @@ const resolveLinks = (root: hast.Root): boolean => {
   for (const [link, href, parent] of links) {
     // HTML's rule: the id as written, then decoded, then `#` and `#top` the
     // top
-    let fragment: string | undefined;
+    const fragment = href.slice(1);
+    let decoded = fragment;
     try {
-      fragment = decodeURIComponent(href.slice(1));
+      decoded = decodeURIComponent(fragment);
     } catch {
       // a malformed escape
     }
     const target =
-      [href.slice(1), fragment].find((id) => id != null && ids.has(id)) ??
-      (fragment != null && /^(top)?$/i.test(fragment) ? TOP : undefined);
+      [fragment, decoded].find((id) => ids.has(id)) ??
+      (/^(top)?$/i.test(decoded) ? TOP : undefined);
     if (target == null) {
       parent.children.splice(
         parent.children.indexOf(link),
@@ -1334,7 +1333,6 @@ const paintPages = (
           const parent = outline.at(-1)?.item ?? doc.outline;
           const item = parent.addItem(title, {
             expanded: true,
-            fit: false,
             top: y,
             // pdfkit takes left from the right edge of the page
             left: doc.page.width - box.x,

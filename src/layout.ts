@@ -648,16 +648,6 @@ export const layoutBlock = (
               x: number;
             }[] = [];
             for (const { piece, from, to } of line) {
-              if (piece.type !== "text") {
-                atoms.push({
-                  piece,
-                  text: "",
-                  width: partWidth(piece, ""),
-                  place: places.get(from)!,
-                  x: 0,
-                });
-                continue;
-              }
               // soft hyphens take the level of the character before them (BN)
               for (let i = from, start = from; i <= to; i++) {
                 const level = levels[start]!;
@@ -1002,7 +992,6 @@ export const paginate = (
           if (child.type !== "line") {
             collect(child, head ?? header);
             if (
-              child.type === "block" &&
               box.node.tagName === "table" &&
               child.node.tagName === "thead"
             ) {
