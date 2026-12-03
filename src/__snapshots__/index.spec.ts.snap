@@ -203,7 +203,9 @@ unknown lang"
 exports[`e2e > colors 2`] = `
 "a b c d
 link
-xey xyz"
+xey xyz
+a b
+c d"
 `;
 
 exports[`e2e > decoration 2`] = `

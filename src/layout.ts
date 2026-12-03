@@ -75,8 +75,11 @@ const colorOf = (
   prop: ColorProp,
   style = node && computedStyleOf(node),
 ): string => {
-  const value = style?.[prop]?.toLowerCase();
-  if (!node || value == null) {
+  // a border without a color has that of its element's text, as in CSS
+  const value =
+    style?.[prop]?.toLowerCase() ??
+    (prop === "color" ? "black" : "currentcolor");
+  if (!node) {
     return "black";
   }
   if (value === "inherit" || (value === "currentcolor" && prop === "color")) {

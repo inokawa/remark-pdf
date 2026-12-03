@@ -926,6 +926,7 @@ describe("e2e", () => {
   it("colors", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "colors.md"));
     const doc = await processor({
+      thematicBreak: "line",
       textStyle: [
         [/a/g, { color: "rgba(255, 0, 0, 0.5)" }],
         [/b/g, { color: "hsl(120, 100%, 25%)" }],
