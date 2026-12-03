@@ -486,26 +486,95 @@ export const layoutBlock = (
               0,
             );
 
-          // where the lines break, by UAX #14
-          let lineFrom = 0;
-          let lineWidth = 0;
-          // a line of a range of the paragraph, wrapped or not; a forced break
-          // ending it is in it, as tall as its style, but not printed
-          const breakLine = (
-            lineTo: number,
-            wrapped: boolean,
-            breakEnd = lineTo,
-          ): void => {
-            // spaces at the end don't count, nor, in pre, the ones past the
-            // line
-            let end = lineTo;
-            while (
-              end > lineFrom &&
-              /\s/.test(paragraph[end - 1]!) &&
-              (!pre || widthOf(lineFrom, end) > contentWidth)
-            ) {
-              end--;
+          // the lines by UAX #14; a forced break ending one counts for its height but isn't printed
+          const breakLines = (): {
+            readonly from: number;
+            readonly end: number;
+            readonly breakEnd: number;
+            readonly hyphenated: boolean;
+          }[] => {
+            const lines: ReturnType<typeof breakLines> = [];
+            let lineFrom = 0;
+            let lineWidth = 0;
+            const breakLine = (
+              to: number,
+              hyphenated: boolean,
+              breakEnd = to,
+            ): void => {
+              // spaces at the end don't count, nor, in pre, the ones past the line
+              let end = to;
+              while (
+                end > lineFrom &&
+                /\s/.test(paragraph[end - 1]!) &&
+                (!pre || widthOf(lineFrom, end) > contentWidth)
+              ) {
+                end--;
+              }
+              lines.push({ from: lineFrom, end, breakEnd, hyphenated });
+              lineFrom = breakEnd;
+              lineWidth = 0;
+            };
+            const breaker = new LineBreaker(paragraph);
+            let from = 0;
+            let opportunity;
+            while ((opportunity = breaker.nextBreak())) {
+              const { position, required } = opportunity;
+              const to = required
+                ? from +
+                  paragraph.slice(from, position).replace(NEWLINES, "").length
+                : position;
+              const visibleEnd =
+                from + paragraph.slice(from, to).trimEnd().length;
+              const visibleWidth = widthOf(from, visibleEnd);
+              if (
+                to > from &&
+                lineWidth + visibleWidth > contentWidth &&
+                from > lineFrom
+              ) {
+                breakLine(from, paragraph[from - 1] === SOFT_HYPHEN);
+              }
+              let at = from;
+              if (visibleWidth > contentWidth) {
+                const ends = Array.from(
+                  graphemes.segment(paragraph.slice(from, visibleEnd)),
+                  ({ index, segment }) => from + index + segment.length,
+                );
+                let next = 0;
+                while (at < visibleEnd) {
+                  let cut = at;
+                  while (
+                    next < ends.length &&
+                    widthOf(at, ends[next]!) <= contentWidth
+                  ) {
+                    cut = ends[next++]!;
+                  }
+                  if (cut === visibleEnd) {
+                    break;
+                  }
+                  if (cut === at) {
+                    cut = ends[next++]!;
+                  }
+                  breakLine(cut, false);
+                  at = cut;
+                }
+              }
+              lineWidth += widthOf(at, to);
+              if (required) {
+                breakLine(to, false, position);
+              }
+              from = position;
             }
+            if (from > lineFrom) {
+              breakLine(from, false);
+            }
+            return lines;
+          };
+          for (const {
+            from: lineFrom,
+            end,
+            breakEnd,
+            hyphenated,
+          } of breakLines()) {
             const line = piecesIn(lineFrom, end);
             // with the spaces dropped at its end; an empty line of the
             // block's font
@@ -600,11 +669,7 @@ export const layoutBlock = (
             }
             let extent = atoms.reduce((acc, { width }) => acc + width, 0);
             const tail = atoms.at(-1);
-            if (
-              wrapped &&
-              paragraph[lineTo - 1] === SOFT_HYPHEN &&
-              tail?.piece.type === "text"
-            ) {
+            if (hyphenated && tail?.piece.type === "text") {
               const { piece } = tail;
               const hyphenWidth =
                 opts.textWidth(tail.text + "-", piece.font, piece.fontSize) -
@@ -694,61 +759,6 @@ export const layoutBlock = (
             }
             children.push({ type: "line", y: nextY, height, children: boxes });
             nextY += height;
-            lineFrom = breakEnd;
-            lineWidth = 0;
-          };
-          const breaker = new LineBreaker(paragraph);
-          let from = 0;
-          let opportunity;
-          while ((opportunity = breaker.nextBreak())) {
-            const { position, required } = opportunity;
-            const to = required
-              ? from +
-                paragraph.slice(from, position).replace(NEWLINES, "").length
-              : position;
-            const visibleEnd =
-              from + paragraph.slice(from, to).trimEnd().length;
-            const visibleWidth = widthOf(from, visibleEnd);
-            if (
-              to > from &&
-              lineWidth + visibleWidth > contentWidth &&
-              from > lineFrom
-            ) {
-              breakLine(from, true);
-            }
-            let at = from;
-            if (visibleWidth > contentWidth) {
-              const ends = Array.from(
-                graphemes.segment(paragraph.slice(from, visibleEnd)),
-                ({ index, segment }) => from + index + segment.length,
-              );
-              let next = 0;
-              while (at < visibleEnd) {
-                let cut = at;
-                while (
-                  next < ends.length &&
-                  widthOf(at, ends[next]!) <= contentWidth
-                ) {
-                  cut = ends[next++]!;
-                }
-                if (cut === visibleEnd) {
-                  break;
-                }
-                if (cut === at) {
-                  cut = ends[next++]!;
-                }
-                breakLine(cut, false);
-                at = cut;
-              }
-            }
-            lineWidth += widthOf(at, to);
-            if (required) {
-              breakLine(to, false, position);
-            }
-            from = position;
-          }
-          if (from > lineFrom) {
-            breakLine(from, false);
           }
           return;
         }
