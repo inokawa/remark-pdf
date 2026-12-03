@@ -239,12 +239,12 @@ export const layoutBlock = (
     side: Side,
   ): TNode | undefined => {
     const child = side === "Top" ? node.children[0] : node.children.at(-1);
-    return node !== root &&
+    return node.parent &&
       child?.type === "block" &&
       !style[`border${side}Width`] &&
       !style[`padding${side}`] &&
       style.flexDirection !== "row" &&
-      (!node.parent || computedStyleOf(node.parent).flexDirection !== "row")
+      computedStyleOf(node.parent).flexDirection !== "row"
       ? child
       : undefined;
   };
@@ -532,7 +532,7 @@ export const layoutBlock = (
             let lineWidth = 0;
             const breakLine = (
               to: number,
-              hyphenated: boolean,
+              hyphenated = false,
               breakEnd = to,
             ): void => {
               // spaces at the end don't count, nor, in pre, the ones past the line
@@ -553,10 +553,9 @@ export const layoutBlock = (
             let opportunity;
             while ((opportunity = breaker.nextBreak())) {
               const { position, required } = opportunity;
-              const to = required
-                ? from +
-                  paragraph.slice(from, position).replace(NEWLINES, "").length
-                : position;
+              const to =
+                from +
+                paragraph.slice(from, position).replace(NEWLINES, "").length;
               const visibleEnd =
                 from + paragraph.slice(from, to).trimEnd().length;
               const visibleWidth = widthOf(from, visibleEnd);
@@ -588,7 +587,7 @@ export const layoutBlock = (
                   if (cut === at) {
                     cut = ends[next++]!;
                   }
-                  breakLine(cut, false);
+                  breakLine(cut);
                   at = cut;
                 }
               }
@@ -599,7 +598,7 @@ export const layoutBlock = (
               from = position;
             }
             if (from > lineFrom) {
-              breakLine(from, false);
+              breakLine(from);
             }
             return lines;
           };
