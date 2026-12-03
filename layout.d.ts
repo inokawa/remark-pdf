@@ -88,12 +88,9 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
     readonly type: "line";
     readonly children: readonly LineChild[];
 }
-type FlowBox = BlockBox | LineBox | AnchorBox | ({
-    readonly type: "pagebreak";
-} & Pick<Rect, "y" | "height">);
+type FlowBox = BlockBox | LineBox | AnchorBox;
 export type Box = FlowBox | LineChild;
 interface LayoutOptions {
-    readonly isPageBreak: (node: TNode) => boolean;
     readonly font: (style: Style) => Font;
     readonly lineHeight: (font: Font, fontSize: number) => number;
     readonly textHeight: (font: Font, fontSize: number) => number;
@@ -104,7 +101,7 @@ interface LayoutOptions {
     };
     readonly maxImageHeight: number;
 }
-export declare const layoutBlock: (root: TNode, x: number, y: number, width: number, opts: LayoutOptions) => BlockBox;
+export declare const layoutBlock: (root: TNode, x: number, width: number, opts: LayoutOptions) => BlockBox;
 interface Slice {
     readonly boxes: readonly FlowBox[];
     readonly frames: readonly FramedBox[];
@@ -114,5 +111,5 @@ interface Slice {
     readonly repeated: boolean;
 }
 export type Page = readonly Slice[];
-export declare const paginate: (root: BlockBox, contentHeight: number, contentTop: number, keepWithNext: (node: TNode) => boolean) => readonly Page[];
+export declare const paginate: (root: BlockBox, contentHeight: number, contentTop: number, isPageBreak: (node: TNode) => boolean, keepWithNext: (node: TNode) => boolean) => readonly Page[];
 export {};
