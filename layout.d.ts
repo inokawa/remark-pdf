@@ -95,6 +95,7 @@ interface LayoutOptions {
     readonly font: (style: Style) => Font;
     readonly lineHeight: (font: Font, fontSize: number) => number;
     readonly textHeight: (font: Font, fontSize: number) => number;
+    readonly descent: (font: Font, fontSize: number) => number;
     readonly textWidth: (text: string, font: Font, fontSize: number) => number;
     readonly imageSize: (src: string) => {
         readonly width: number;
