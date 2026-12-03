@@ -374,6 +374,19 @@ describe("e2e", () => {
     expect(await getPdfMarkedContents(generated)).toEqual(["Artifact"]);
   });
 
+  it("metadata", async () => {
+    const doc = await processor({ title: "Title" }).process("a");
+    const pdf = await pdfjsLib.getDocument({ data: doc.value as Uint8Array })
+      .promise;
+    const { info, metadata } = await pdf.getMetadata();
+    expect(info).toMatchObject({
+      Title: "Title",
+      Creator: "remark-pdf",
+      Producer: "PDFKit",
+    });
+    expect(metadata?.get("xmp:creatortool")).toBe("remark-pdf");
+  });
+
   it("outline", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "outline.md"));
     const doc = await processor().process(md);
