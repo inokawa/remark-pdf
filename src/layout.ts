@@ -936,17 +936,18 @@ export const paginate = (
       } else {
         const { children } = box;
         // a table's head, repeated on the pages its body continues on
-        const head =
-          box.node.tagName === "table"
-            ? children.find(
-                (child): child is BlockBox =>
-                  child.type === "block" && child.node.tagName === "thead",
-              )
-            : undefined;
+        let head: BlockBox | undefined;
         for (let i = 0; i < children.length;) {
           const child = children[i]!;
           if (child.type !== "line") {
-            collect(child, child === head ? header : (head ?? header));
+            collect(child, head ?? header);
+            if (
+              child.type === "block" &&
+              box.node.tagName === "table" &&
+              child.node.tagName === "thead"
+            ) {
+              head = child;
+            }
             i++;
             continue;
           }
