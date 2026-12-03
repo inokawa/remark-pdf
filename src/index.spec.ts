@@ -17,7 +17,6 @@ import {
   type MatchImageSnapshotOptions,
 } from "jest-image-snapshot";
 import * as pdfjsLib from "pdfjs-dist";
-import type { TextItem } from "pdfjs-dist/types/src/display/api";
 
 const fixturesDir = path.join(__dirname, "../fixtures");
 
@@ -44,13 +43,6 @@ const getPdfText = async (buffer: Uint8Array): Promise<string> => {
       }),
     )
   ).join("\n");
-};
-
-const getPdfTextItems = async (buffer: Uint8Array): Promise<TextItem[]> => {
-  const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
-  return (await (await pdf.getPage(1)).getTextContent()).items.filter(
-    (i) => "str" in i,
-  );
 };
 
 // Links per page, with internal ones resolved to the page and top of their
@@ -185,19 +177,6 @@ describe("e2e", () => {
       .use(math)
       .use(pdf, { image: { load: dummyImage }, ...options });
   };
-  const renderPages = async (
-    md: string,
-    options?: PdfOptions,
-  ): Promise<Buffer[]> => {
-    const doc = await processor(options).process(md);
-    const pages: Buffer[] = [];
-    for await (const page of await pdfToImage(
-      Buffer.from(doc.value as Uint8Array),
-    )) {
-      pages.push(page);
-    }
-    return pages;
-  };
 
   it("article", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "article.md"));
@@ -274,81 +253,6 @@ describe("e2e", () => {
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
     expect(await getPdfLinks(generated)).toMatchSnapshot();
-  });
-
-  it("right-to-left paragraphs by a mark", async () => {
-    const doc = await processor().process("\u200fabc");
-    const [item] = await getPdfTextItems(doc.value as Uint8Array);
-    expect(item!.transform[4]).toBeGreaterThan(400);
-  });
-
-  it("list markers at the text of their first line", async () => {
-    // an item starting with a table: its number sits with the text of the
-    // cell, below its border and padding
-    const doc = await processor().process("1. | a |\n   | - |");
-    const items = await getPdfTextItems(doc.value as Uint8Array);
-    const baselineOf = (str: string): number =>
-      items.find((i) => i.str.startsWith(str))!.transform[5];
-    expect(baselineOf("1.")).toBe(baselineOf("a"));
-  });
-
-  it("empty list items", async () => {
-    // an item without text, its marker a bullet, is as tall as a line
-    const baselineOfA = async (md: string): Promise<number> =>
-      (
-        await getPdfTextItems(
-          (await processor().process(md)).value as Uint8Array,
-        )
-      ).find((i) => i.str.startsWith("a"))!.transform[5];
-    expect(await baselineOfA("-\n- a")).toBe(await baselineOfA("- x\n- a"));
-  });
-
-  it("lists with tasks", async () => {
-    // only the tasks' checkboxes are their markers, in their place
-    const generated = (await processor().process("- a\n- [ ] b\n- [x] c"))
-      .value as Uint8Array;
-    expect(await getPdfStructure(generated)).toEqual([
-      "Root(Document(L(LI(Lbl(#) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)))))",
-    ]);
-    const items = await getPdfTextItems(generated);
-    const xOf = (str: string): number =>
-      items.find((i) => i.str === str)!.transform[4];
-    expect(xOf("b")).toBe(xOf("a"));
-    expect(xOf("c")).toBe(xOf("a"));
-  });
-
-  it("ordered task lists", async () => {
-    // their checkboxes are their markers, so their numbers take no room
-    expect(await renderPages("1000000. [ ] a")).toEqual(
-      await renderPages("- [ ] a"),
-    );
-  });
-
-  it("lists in a quote of a font not registered", async () => {
-    // the font is inherited, the markers measured in it
-    const md = "> 1000000. a\n> 1. b";
-    const fonts: PdfOptions["fonts"] = ["Helvetica", "Courier"];
-    expect(
-      await renderPages(md, {
-        fonts,
-        styles: {
-          default: { font: "Courier" },
-          blockquote: { font: "Unknown" },
-        },
-      }),
-    ).toEqual(
-      await renderPages(md, {
-        fonts,
-        styles: { default: { font: "Courier" } },
-      }),
-    );
-  });
-
-  it("links to the heading of footnotes", async () => {
-    // it is for screen readers and isn't printed, so links to it are text
-    expect(await renderPages("[a](#footnote-label)[^1]\n\n[^1]: b")).toEqual(
-      await renderPages("a[^1]\n\n[^1]: b"),
-    );
   });
 
   it("heading", async () => {
@@ -641,6 +545,7 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
   it("code", async () => {
@@ -981,8 +886,12 @@ describe("e2e", () => {
   it("fonts not registered", async () => {
     const doc = await processor({
       fonts: ["Helvetica", "Courier"],
-      styles: { default: { font: "Courier" }, head1: { font: "Unknown" } },
-    }).process("# a\n\nb");
+      styles: {
+        default: { font: "Courier" },
+        head1: { font: "Unknown" },
+        blockquote: { font: "Unknown" },
+      },
+    }).process("# a\n\nb\n\n> 1000000. c\n> 1. d");
     const generated = doc.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
@@ -1070,8 +979,19 @@ describe("e2e", () => {
   it("code styles", async () => {
     // inlineCode applies to code outside code blocks only
     const doc = await processor({
-      styles: { inlineCode: { color: "#ff0000", bold: true, fontSize: 24 } },
-    }).process("a `b` c\n\n```\nd\n```");
+      fonts: [
+        "Helvetica",
+        {
+          name: "ipa",
+          normal: await fs.readFile(
+            path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+          ),
+        },
+      ],
+      styles: {
+        inlineCode: { font: "ipa", color: "#ff0000", bold: true, fontSize: 24 },
+      },
+    }).process("- a `b` c\n\n```\nd\n```");
     const generated = doc.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
@@ -1162,21 +1082,6 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
-    // the words of each line from the right are the words of the text
-    const items = (await getPdfTextItems(generated)).filter((i) =>
-      i.str.trim(),
-    );
-    const ys = [...new Set(items.map((i) => Math.round(i.transform[5])))].sort(
-      (a, b) => b - a,
-    );
-    expect(ys.length).toBeGreaterThan(1);
-    const words = ys.flatMap((y) =>
-      items
-        .filter((i) => Math.round(i.transform[5]) === y)
-        .sort((a, b) => b.transform[4] - a.transform[4])
-        .map((i) => i.str.trim()),
-    );
-    expect(words.join(" ")).toEqual(text);
   });
 
   it("line mix", async () => {

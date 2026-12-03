@@ -1,6 +1,6 @@
 // Declarations added in pdfkit 0.20 that @types/pdfkit doesn't cover yet.
 declare module "pdfkit/standard-fonts/*" {
-  const font: object;
+  const font: { readonly name: string; readonly descender: number };
   export default font;
 }
 
@@ -34,4 +34,12 @@ declare namespace PDFKit.Mixins {
   interface StructureElementOptions {
     scope?: "Row" | "Column" | "Both";
   }
+}
+
+// fontkit 3 has no types
+declare module "fontkit" {
+  export function create(data: Uint8Array): {
+    readonly unitsPerEm: number;
+    readonly descent: number;
+  };
 }

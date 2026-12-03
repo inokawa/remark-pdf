@@ -142,7 +142,7 @@ unknown lang"
 `;
 
 exports[`e2e > code styles 2`] = `
-"a b c
+"• a b c
 d"
 `;
 
@@ -229,7 +229,9 @@ i bi 太字
 
 exports[`e2e > fonts not registered 2`] = `
 "a
-b"
+b
+1000000. c
+1000001. d"
 `;
 
 exports[`e2e > footnotes 2`] = `
@@ -245,6 +247,7 @@ Footnotes in Blockquotes
 Blockquote9.
 Footnotes in Links
 Here is a link10 in the text.
+Here is a link to the footnotes, whose heading is not printed.
 Complex Nested Footnotes
 This is a bold text11 and italic12.
 Footnotes with Labels of Any Characters
@@ -277,22 +280,22 @@ a
 exports[`e2e > footnotes 3`] = `
 [
   [
-    "#user-content-fn-hi -> page 1, top 508",
-    "#user-content-fn-heading -> page 1, top 494",
-    "#user-content-fn-1 -> page 1, top 480",
-    "#user-content-fn-note-2 -> page 1, top 466",
-    "#user-content-fn-bignote -> page 1, top 452",
-    "#user-content-fn-3 -> page 1, top 369",
-    "#user-content-fn-4 -> page 1, top 355",
-    "#user-content-fn-5 -> page 1, top 341",
-    "#user-content-fn-6 -> page 1, top 328",
+    "#user-content-fn-hi -> page 1, top 494",
+    "#user-content-fn-heading -> page 1, top 480",
+    "#user-content-fn-1 -> page 1, top 466",
+    "#user-content-fn-note-2 -> page 1, top 452",
+    "#user-content-fn-bignote -> page 1, top 438",
+    "#user-content-fn-3 -> page 1, top 355",
+    "#user-content-fn-4 -> page 1, top 341",
+    "#user-content-fn-5 -> page 1, top 328",
+    "#user-content-fn-6 -> page 1, top 314",
     "https://example.com/",
-    "#user-content-fn-link -> page 1, top 314",
-    "#user-content-fn-bold -> page 1, top 300",
-    "#user-content-fn-italic -> page 1, top 285",
-    "#user-content-fn-caf%C3%A9 -> page 1, top 272",
-    "#user-content-fn-%E6%B3%A81 -> page 1, top 258",
-    "#user-content-fn-html -> page 1, top 244",
+    "#user-content-fn-link -> page 1, top 300",
+    "#user-content-fn-bold -> page 1, top 286",
+    "#user-content-fn-italic -> page 1, top 272",
+    "#user-content-fn-caf%C3%A9 -> page 1, top 258",
+    "#user-content-fn-%E6%B3%A81 -> page 1, top 244",
+    "#user-content-fn-html -> page 1, top 230",
     "https://example.com/",
   ],
 ]
@@ -775,7 +778,15 @@ b
 <div>
 d
 </div>
-e"
+e
+f
+• a
+• b
+g
+• a
+• b
+• c
+h"
 `;
 
 exports[`e2e > list-bullet 2`] = `
@@ -854,7 +865,18 @@ Third outer
 Another separate list:
 Alpha
 Beta
-Gamma"
+Gamma
+Mixed lists:
+• Apple
+Banana
+Cherry
+Dog"
+`;
+
+exports[`e2e > list-task 3`] = `
+[
+  "Root(Document(H1(#) P(#) H2(#) P(#) L(LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#))) H2(#) L(LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#))) H2(#) P(#) L(LI(Lbl(Figure[unchecked](#)) LBody(# L(LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(# L(LI(Lbl(Figure[unchecked](#)) LBody(#)))))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(#))) P(#) L(LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(#))) P(#) L(LI(Lbl(#) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#))) L(LI(Lbl(Figure[unchecked](#)) LBody(#)))))",
+]
 `;
 
 exports[`e2e > lorem 3`] = `
@@ -1458,7 +1480,8 @@ exports[`e2e > right to left 2`] = `
  
 שלום
 שלום
- "
+ 
+   "
 `;
 
 exports[`e2e > right to left 3`] = `
