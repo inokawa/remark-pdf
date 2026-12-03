@@ -907,10 +907,8 @@ describe("e2e", () => {
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
-    expect(
-      (await getPdfOutline(generated)).map((line) => line.split(" -> ")[0]),
-    ).toEqual(Array.from({ length: 60 }, (_, i) => `h${i}`));
     expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfOutline(generated)).toMatchSnapshot();
   });
 
   it("large font", async () => {
