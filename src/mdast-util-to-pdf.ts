@@ -583,9 +583,10 @@ export async function mdastToPdf(
     typeof defaultFont === "string" ? defaultFont : defaultFont.name;
 
   const fontFiles = new Map<string, FontBuffer>();
-  const registerFont = (name: string, file: FontBuffer): void => {
+  const registerFont = (name: string, file: FontBuffer): string => {
     doc.registerFont(name, file);
     fontFiles.set(name, file);
+    return name;
   };
   // how far below the baseline each font goes, in its size; a custom one read
   // once used, as pdfkit reads it
@@ -605,24 +606,14 @@ export async function mdastToPdf(
   const fontMap = new Map<string, RegisteredFont>();
   for (const font of fonts) {
     if (typeof font !== "string") {
-      const fontName = font.name;
-      const family: RegisteredFont = {
-        normal: fontName,
-      };
-      registerFont(family.normal, font.normal);
-      if (font.bold) {
-        family.bold = `${fontName}-Bold`;
-        registerFont(family.bold, font.bold);
-      }
-      if (font.italic) {
-        family.italic = `${fontName}-Italic`;
-        registerFont(family.italic, font.italic);
-      }
-      if (font.bolditalic) {
-        family.bolditalic = `${fontName}-BoldItalic`;
-        registerFont(family.bolditalic, font.bolditalic);
-      }
-      fontMap.set(fontName, family);
+      const { name, normal, bold, italic, bolditalic } = font;
+      fontMap.set(name, {
+        normal: registerFont(name, normal),
+        bold: bold && registerFont(`${name}-Bold`, bold),
+        italic: italic && registerFont(`${name}-Italic`, italic),
+        bolditalic:
+          bolditalic && registerFont(`${name}-BoldItalic`, bolditalic),
+      });
     } else {
       fontMap.set(
         font,
@@ -888,10 +879,6 @@ const STRUCT_TYPES: Readonly<Record<string, string>> = {
   a: "Link",
   img: "Figure",
 };
-
-const isFootnote = (node: TNode): boolean =>
-  node.tagName === "li" &&
-  node.parent?.parent?.attributes["dataFootnotes"] != null;
 
 const textOf = (node: TNode): string =>
   node.type === "text"
@@ -1176,75 +1163,65 @@ const paintPages = (
     PDFKit.Mixins.StructureElementOptions["bbox"]
   >();
   const getElement = (node: TNode): PDFKit.PDFStructureElement => {
+    const { parent, tagName } = node;
+    let container: PDFKit.PDFStructureElement | undefined;
+    if (node.attributes["class"] === TASK_CHECKBOX_CLASS) {
+      container = addLabel(node);
+    } else if (tagName === "li") {
+      container = getItem(node);
+    } else if (parent) {
+      container = getElement(parent);
+    }
+    // looked up after its container, as a table makes its cells too
     const made = elements.get(node);
     if (made) {
       return made;
     }
-    const { parent } = node;
-    let container: PDFKit.PDFStructureElement | null = null;
-    if (node.attributes["class"] === TASK_CHECKBOX_CLASS) {
-      // a task's checkbox is the label of its item, as a bullet is
-      let item = parent!;
-      while (item.tagName !== "li") {
-        item = item.parent!;
-      }
-      container = addLabel(item);
-    } else if (parent) {
-      container = node.tagName === "li" ? getItem(node) : getElement(parent);
-    }
-    // a table has made its rows and cells with it
-    const madeWithTable = elements.get(node);
-    if (madeWithTable) {
-      return madeWithTable;
-    }
-    const { tagName } = node;
-    const type =
-      tagName == null || isFootnote(node)
-        ? undefined
-        : node.attributes["role"] === "math"
-          ? "Formula"
-          : STRUCT_TYPES[tagName];
-    let element: PDFKit.PDFStructureElement;
     if (!container) {
-      element = doc.struct("Document");
-      doc.addStructure(element);
-    } else if (type) {
-      element = doc.struct(type, {
-        alt: node.attributes["alt"],
-        bbox: bboxes.get(node),
-        // pdfkit makes an element with a bbox a block by default
-        placement: tagName === "img" ? "Inline" : undefined,
-        // the header cells of a GFM table are the first row
-        scope: tagName === "th" ? "Column" : undefined,
-      });
-      // how its items are labelled, for which pdfkit has no option; a task
-      // list has its own labels
-      if (type === "L" && !node.classes.includes("contains-task-list")) {
-        element.dictionary.data["A"] = {
-          O: "List",
-          ListNumbering: tagName === "ol" ? "Decimal" : "Disc",
-        };
-      }
-      // Tagged PDF has no quote right in a quote, nor a link right in a
-      // link: a quote in a quote is in a section of it, and the link of a
-      // footnote reference, which may be in a link, in a reference.
-      const wrapper =
-        type === "BlockQuote" && node.parent?.tagName === "blockquote"
-          ? "Sect"
-          : node.attributes["dataFootnoteRef"] != null
-            ? "Reference"
-            : undefined;
-      if (wrapper) {
-        const group = doc.struct(wrapper);
-        container.add(group);
-        group.add(element);
-      } else {
-        container.add(element);
-      }
-    } else {
-      element = container;
+      const root = doc.struct("Document");
+      doc.addStructure(root);
+      elements.set(node, root);
+      return root;
     }
+    const type =
+      node.attributes["role"] === "math"
+        ? "Formula"
+        : tagName && STRUCT_TYPES[tagName];
+    if (!type) {
+      return container;
+    }
+    const element = doc.struct(type, {
+      alt: node.attributes["alt"],
+      bbox: bboxes.get(node),
+      // pdfkit makes an element with a bbox a block by default
+      placement: tagName === "img" ? "Inline" : undefined,
+      // the header cells of a GFM table are the first row
+      scope: tagName === "th" ? "Column" : undefined,
+    });
     elements.set(node, element);
+    // how its items are labelled, for which pdfkit has no option; a task
+    // list has its own labels
+    if (type === "L" && !node.classes.includes("contains-task-list")) {
+      element.dictionary.data["A"] = {
+        O: "List",
+        ListNumbering: tagName === "ol" ? "Decimal" : "Disc",
+      };
+    }
+    // Tagged PDF has no quote right in a quote, nor a link right in a
+    // link: a quote in a quote is in a section of it, and the link of a
+    // footnote reference, which may be in a link, in a reference.
+    const wrapper =
+      type === "BlockQuote" && parent?.tagName === "blockquote"
+        ? "Sect"
+        : node.attributes["dataFootnoteRef"] != null
+          ? "Reference"
+          : undefined;
+    if (wrapper) {
+      const group = doc.struct(wrapper);
+      container.add(group);
+      container = group;
+    }
+    container.add(element);
     // the rows and cells without content too, which a table has to have
     if (tagName === "table") {
       for (const section of node.children) {
@@ -1261,8 +1238,10 @@ const paintPages = (
     let item = items.get(node);
     if (!item) {
       const list = node.parent!;
-      if (isFootnote(node)) {
+      if (list.parent!.attributes["dataFootnotes"] != null) {
+        // it has no body of its own
         item = doc.struct("Note");
+        elements.set(node, item);
         // PDF/UA requires it, and pdfkit has no option for it
         item.dictionary.data["ID"] = new String(`note-${items.size}`);
         getElement(list.parent!).add(item);
@@ -1274,9 +1253,13 @@ const paintPages = (
     }
     return item;
   };
-  const addLabel = (item: TNode): PDFKit.PDFStructureElement => {
+  // a marker, or the checkbox of a task, which is in its content
+  const addLabel = (node: TNode): PDFKit.PDFStructureElement => {
+    while (node.tagName !== "li") {
+      node = node.parent!;
+    }
     const label = doc.struct("Lbl");
-    getItem(item).add(label);
+    getItem(node).add(label);
     return label;
   };
 
