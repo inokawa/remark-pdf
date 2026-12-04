@@ -106,7 +106,7 @@ npx remark input.md --use remark-embed-images --use remark-pdf=image:true --outp
 
 Use custom fonts by providing a `fonts` option. Use the fonts by name in your `styles` configurations; the font file will be autoselected based on the chosen `bold` and `italic` style specifications.
 
-Note that variable-width fonts are supported, but the path to the same font file must be supplied for all four font variant styles.
+For a variable font, set only `normal`. Bold and italic are synthesized from it.
 
 ```javascript
 import { unified } from "unified";
@@ -121,11 +121,6 @@ const processor = unified()
       {
         name: "National Park",
         normal: fs.readFileSync("/path/to/fonts/nationalpark-variablevf.ttf"),
-        bold: fs.readFileSync("/path/to/fonts/nationalpark-variablevf.ttf"),
-        italic: fs.readFileSync("/path/to/fonts/nationalpark-variablevf.ttf"),
-        bolditalic: fs.readFileSync(
-          "/path/to/fonts/nationalpark-variablevf.ttf",
-        ),
       },
       {
         name: "Merriweather Sans",
