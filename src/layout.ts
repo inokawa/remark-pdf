@@ -381,111 +381,106 @@ export const layoutBlock = (
               inline.tagName === "a" && inline.attributes["href"]
                 ? inline
                 : outerLink;
-            switch (inline.type) {
-              case "phrasing":
-                inline.children.forEach((child) => visit(child, link));
+            if (inline.type !== "text") {
+              inline.children.forEach((child) => visit(child, link));
+              return;
+            }
+            // TRE makes br and img text too
+            switch (inline.tagName) {
+              case "br":
+                paragraph += "\n";
                 break;
-              // text, as TRE makes br and img too
-              case "text":
-                switch (inline.tagName) {
-                  case "br":
-                    paragraph += "\n";
-                    break;
-                  case "img": {
-                    const src = inline.attributes["src"]!;
-                    const size = opts.imageSize(src);
-                    const scale = Math.min(
-                      1,
-                      contentWidth / size.width,
-                      opts.maxImageHeight / size.height,
-                    );
-                    const height = size.height * scale;
-                    // at the bottom of its block's text, as CSS's text-bottom
-                    const descent = opts.descent(
-                      opts.font(style),
-                      style.fontSize,
-                    );
-                    const { marginLeft = 0, marginRight = 0 } =
-                      computedStyleOf(inline);
-                    pieces.push({
-                      type: "image",
-                      start,
-                      end: start + 1,
-                      src,
-                      width: size.width * scale,
-                      marginLeft,
-                      marginRight,
-                      height,
-                      ascent: height - descent,
-                      descent,
-                      lineHeight: height,
-                      node: inline,
-                      link,
-                    });
-                    paragraph += "\ufffc";
-                    break;
-                  }
-                  default: {
-                    const inlineStyle = computedStyleOf(inline);
-                    let text = inline.data;
-                    if (pre) {
-                      text = "";
-                      for (const ch of inline.data) {
-                        if (ch === "\t") {
-                          const spaces = 8 - (column % 8);
-                          text += " ".repeat(spaces);
-                          column += spaces;
-                        } else {
-                          text += ch;
-                          column = NEWLINES.test(ch) ? 0 : column + 1;
-                        }
-                      }
+              case "img": {
+                const src = inline.attributes["src"]!;
+                const size = opts.imageSize(src);
+                const scale = Math.min(
+                  1,
+                  contentWidth / size.width,
+                  opts.maxImageHeight / size.height,
+                );
+                const height = size.height * scale;
+                // at the bottom of its block's text, as CSS's text-bottom
+                const descent = opts.descent(opts.font(style), style.fontSize);
+                const { marginLeft = 0, marginRight = 0 } =
+                  computedStyleOf(inline);
+                pieces.push({
+                  type: "image",
+                  start,
+                  end: start + 1,
+                  src,
+                  width: size.width * scale,
+                  marginLeft,
+                  marginRight,
+                  height,
+                  ascent: height - descent,
+                  descent,
+                  lineHeight: height,
+                  node: inline,
+                  link,
+                });
+                paragraph += "\ufffc";
+                break;
+              }
+              default: {
+                const inlineStyle = computedStyleOf(inline);
+                let text = inline.data;
+                if (pre) {
+                  text = "";
+                  for (const ch of inline.data) {
+                    if (ch === "\t") {
+                      const spaces = 8 - (column % 8);
+                      text += " ".repeat(spaces);
+                      column += spaces;
+                    } else {
+                      text += ch;
+                      column = NEWLINES.test(ch) ? 0 : column + 1;
                     }
-                    const { fontSize } = inlineStyle;
-                    if (!fontSize || !text) {
-                      return;
-                    }
-                    const font = opts.font(inlineStyle);
-                    // every ancestor's, as CSS propagates them: TRE passes down
-                    // only the nearest
-                    // https://github.com/meliorence/react-native-render-html/issues/529
-                    let declared = "";
-                    let script: string | undefined;
-                    for (let n: TNode | null = inline; n; n = n.parent) {
-                      declared += ` ${computedStyleOf(n).textDecorationLine ?? ""}`;
-                      if (n.tagName === "sup" || n.tagName === "sub") {
-                        script ??= n.tagName;
-                      }
-                    }
-                    // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
-                    const size = script ? fontSize * SCRIPT_SIZE : fontSize;
-                    const ascent = opts.ascent(font, size);
-                    const descent = opts.descent(font, size);
-                    const rise =
-                      script === "sup"
-                        ? ascent * (1 / SCRIPT_SIZE - 1)
-                        : script === "sub"
-                          ? -fontSize * SUB_DROP
-                          : 0;
-                    pieces.push({
-                      type: "text",
-                      start,
-                      end: start + text.length,
-                      font,
-                      fontSize: size,
-                      ascent: ascent + rise,
-                      descent: descent - rise,
-                      lineHeight: opts.lineHeight(font, size),
-                      color: colorOf(inline, "color", inlineStyle),
-                      decorations: (
-                        ["underline", "line-through"] as const
-                      ).filter((line) => declared.includes(line)),
-                      node: inline,
-                      link,
-                    });
-                    paragraph += text;
                   }
                 }
+                const { fontSize } = inlineStyle;
+                if (!fontSize || !text) {
+                  return;
+                }
+                const font = opts.font(inlineStyle);
+                // every ancestor's, as CSS propagates them: TRE passes down
+                // only the nearest
+                // https://github.com/meliorence/react-native-render-html/issues/529
+                let declared = "";
+                let script: string | undefined;
+                for (let n: TNode | null = inline; n; n = n.parent) {
+                  declared += ` ${computedStyleOf(n).textDecorationLine ?? ""}`;
+                  if (n.tagName === "sup" || n.tagName === "sub") {
+                    script ??= n.tagName;
+                  }
+                }
+                // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
+                const size = script ? fontSize * SCRIPT_SIZE : fontSize;
+                const ascent = opts.ascent(font, size);
+                const descent = opts.descent(font, size);
+                const rise =
+                  script === "sup"
+                    ? ascent * (1 / SCRIPT_SIZE - 1)
+                    : script === "sub"
+                      ? -fontSize * SUB_DROP
+                      : 0;
+                pieces.push({
+                  type: "text",
+                  start,
+                  end: start + text.length,
+                  font,
+                  fontSize: size,
+                  ascent: ascent + rise,
+                  descent: descent - rise,
+                  lineHeight: opts.lineHeight(font, size),
+                  color: colorOf(inline, "color", inlineStyle),
+                  decorations: (["underline", "line-through"] as const).filter(
+                    (line) => declared.includes(line),
+                  ),
+                  node: inline,
+                  link,
+                });
+                paragraph += text;
+              }
             }
           };
           visit(child, undefined);

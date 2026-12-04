@@ -6,6 +6,5 @@ export const TEXT_STYLE_CLASS = (index: number): string =>
 
 // The roles of elements, of ARIA, and of this package where it has none
 export const MATH_ROLE = "math";
-export const FOOTNOTES_ROLE = "pdf-footnotes";
 export const FOOTNOTE_ROLE = "pdf-footnote";
 export const FOOTNOTE_REFERENCE_ROLE = "pdf-noteref";

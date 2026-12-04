@@ -37,7 +37,7 @@ import {
 } from "@native-html/transient-render-engine";
 import { imageSize } from "image-size";
 import { definitions } from "mdast-util-definitions";
-import { SKIP, visit } from "unist-util-visit";
+import { CONTINUE, SKIP, visit } from "unist-util-visit";
 import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
@@ -47,7 +47,6 @@ import {
   BLOCK_CLASS,
   FOOTNOTE_REFERENCE_ROLE,
   FOOTNOTE_ROLE,
-  FOOTNOTES_ROLE,
   INLINE_CODE_CLASS,
   MATH_ROLE,
   TASK_CHECKBOX_CLASS,
@@ -535,6 +534,11 @@ export async function mdastToPdf(
         element.properties["className"] = [INLINE_CODE_CLASS];
         return element;
       },
+      footnoteReference: (state, node: mdast.FootnoteReference) => {
+        const element = defaultHandlers.footnoteReference(state, node);
+        element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
+        return element;
+      },
       html: (_, node: mdast.Html, parent) => {
         switch (parent?.type) {
           case "root":
@@ -562,6 +566,17 @@ export async function mdastToPdf(
       toml: dropUnsupported,
     }),
   }) as hast.Root;
+  const footnotes = hastRoot.children.at(-1);
+  if (footnotes?.type === "element" && footnotes.properties["dataFootnotes"]) {
+    // the heading mdast-util-to-hast gives them is for screen readers
+    footnotes.children.shift();
+    // it lists them, but they are notes, not items
+    visit(footnotes, "element", (element) => {
+      const isNote = element.tagName === "li";
+      element.properties["role"] = isNote ? FOOTNOTE_ROLE : "none";
+      return isNote ? SKIP : CONTINUE;
+    });
+  }
 
   const info: PDFKit.DocumentInfo = { Creator: "remark-pdf" };
   if (title) {
@@ -883,6 +898,7 @@ const STRUCTURE: Readonly<
     }
   >
 > = {
+  html: { type: "Document" },
   p: { type: "P" },
   pre: { type: "P" },
   code: { type: "Code" },
@@ -907,7 +923,7 @@ const STRUCTURE: Readonly<
   [MATH_ROLE]: { type: "Formula" },
   [FOOTNOTE_ROLE]: { type: "Note" },
   // it may be in a link, which can't have a link right in it
-  [FOOTNOTE_REFERENCE_ROLE]: { type: "Link", group: "Reference" },
+  [FOOTNOTE_REFERENCE_ROLE]: { type: "Reference" },
 };
 
 // by its role, or else its tag as HTML gives each a role
@@ -991,26 +1007,10 @@ const resolveLinks = (root: hast.Root): boolean => {
   const ids = new Set<string>();
   const links: [link: hast.Element, href: string, parent: hast.Parents][] = [];
   visit(root, "element", (element, index, parent) => {
-    const className = element.properties["className"];
-    if (
-      // printed footnotes need no links back, whose "↩" standard fonts lack
-      element.properties["dataFootnoteBackref"] != null ||
-      // the heading mdast-util-to-hast gives footnotes is for screen readers
-      (Array.isArray(className) && className.includes("sr-only"))
-    ) {
+    // printed footnotes need no links back, whose "↩" standard fonts lack
+    if (element.properties["dataFootnoteBackref"] != null) {
       parent!.children.splice(index!, 1);
       return [SKIP, index!];
-    }
-    // mdast-util-to-hast lists footnotes, which are notes, not items
-    if (element.properties["dataFootnoteRef"] != null) {
-      element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
-    }
-    if (parent!.type === "element") {
-      if (parent!.properties["dataFootnotes"] != null) {
-        element.properties["role"] = FOOTNOTES_ROLE;
-      } else if (parent!.properties["role"] === FOOTNOTES_ROLE) {
-        element.properties["role"] = FOOTNOTE_ROLE;
-      }
     }
     const id = element.properties["id"];
     if (id != null) {
@@ -1213,25 +1213,17 @@ const paintPages = (
   const getElement = (node: TNode): PDFKit.PDFStructureElement => {
     const { parent } = node;
     const structure = structureOf(node);
-    let container: PDFKit.PDFStructureElement | undefined;
-    if (node.attributes["class"] === TASK_CHECKBOX_CLASS) {
-      container = addLabel(node);
-    } else if (parent) {
-      container = getGroup(node) ?? getElement(parent);
-    }
+    const container =
+      node.attributes["class"] === TASK_CHECKBOX_CLASS
+        ? addLabel(node)
+        : parent && (getGroup(node) ?? getElement(parent));
     // looked up after its container, as a table makes its cells too
     const made = elements.get(node);
     if (made) {
       return made;
     }
-    if (!container) {
-      const root = doc.struct("Document");
-      doc.addStructure(root);
-      elements.set(node, root);
-      return root;
-    }
     if (!structure) {
-      return container;
+      return container!;
     }
     const { type } = structure;
     const element = doc.struct(type, {
@@ -1254,7 +1246,11 @@ const paintPages = (
       // PDF/UA requires it
       element.dictionary.data["ID"] = new String(`note-${notes++}`);
     }
-    container.add(element);
+    if (container) {
+      container.add(element);
+    } else {
+      doc.addStructure(element);
+    }
     // the rows and cells without content too, which a table has to have
     if (type === "Table") {
       for (const section of node.children) {
