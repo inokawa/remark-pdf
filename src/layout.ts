@@ -198,6 +198,10 @@ interface LayoutOptions {
   readonly maxImageHeight: number;
 }
 
+// of the font size around a superscript or subscript
+const SCRIPT_SIZE = 0.7;
+const SUB_DROP = 1 / 6;
+
 export const layoutBlock = (
   root: TNode,
   x: number,
@@ -447,18 +451,32 @@ export const layoutBlock = (
                     // only the nearest
                     // https://github.com/meliorence/react-native-render-html/issues/529
                     let declared = "";
+                    let script: string | undefined;
                     for (let n: TNode | null = inline; n; n = n.parent) {
                       declared += ` ${computedStyleOf(n).textDecorationLine ?? ""}`;
+                      if (n.tagName === "sup" || n.tagName === "sub") {
+                        script ??= n.tagName;
+                      }
                     }
+                    // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
+                    const size = script ? fontSize * SCRIPT_SIZE : fontSize;
+                    const height = opts.textHeight(font, size);
+                    const descent = opts.descent(font, size);
+                    const rise =
+                      script === "sup"
+                        ? (height - descent) * (1 / SCRIPT_SIZE - 1)
+                        : script === "sub"
+                          ? -fontSize * SUB_DROP
+                          : 0;
                     pieces.push({
                       type: "text",
                       start,
                       end: start + text.length,
                       font,
-                      fontSize,
-                      height: opts.textHeight(font, fontSize),
-                      descent: opts.descent(font, fontSize),
-                      lineHeight: opts.lineHeight(font, fontSize),
+                      fontSize: size,
+                      height,
+                      descent: descent - rise,
+                      lineHeight: opts.lineHeight(font, size),
                       color: colorOf(inline, "color", inlineStyle),
                       decorations: (
                         ["underline", "line-through"] as const
