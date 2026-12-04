@@ -385,6 +385,16 @@ describe("e2e", () => {
       Producer: "PDFKit",
     });
     expect(metadata?.get("xmp:creatortool")).toBe("remark-pdf");
+    expect(await pdf.getViewerPreferences()).toEqual(
+      new Map([["DisplayDocTitle", true]]),
+    );
+
+    // an empty title is none
+    const untitled = await pdfjsLib.getDocument({
+      data: (await processor({ title: "" }).process("a")).value as Uint8Array,
+    }).promise;
+    expect((await untitled.getMetadata()).info).not.toHaveProperty("Title");
+    expect(await untitled.getViewerPreferences()).toBeNull();
   });
 
   it("outline", async () => {
