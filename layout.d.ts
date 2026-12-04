@@ -69,6 +69,7 @@ interface TextBox extends Pick<Rect, "x" | "y"> {
     readonly text: string;
     readonly format: TextFormat;
     readonly node?: TNode;
+    readonly spaced?: boolean;
 }
 interface ImageBox extends Rect {
     readonly type: "image";
