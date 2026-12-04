@@ -397,12 +397,13 @@ describe("e2e", () => {
   });
 
   it("metadata", async () => {
-    const doc = await processor({ title: "Title" }).process("a");
+    const doc = await processor({ title: "Title", lang: "ja" }).process("a");
     const pdf = await pdfjsLib.getDocument({ data: doc.value as Uint8Array })
       .promise;
     const { info, metadata } = await pdf.getMetadata();
     expect(info).toMatchObject({
       Title: "Title",
+      Language: "ja",
       Creator: "remark-pdf",
       Producer: "PDFKit",
     });
@@ -417,6 +418,10 @@ describe("e2e", () => {
     }).promise;
     expect((await untitled.getMetadata()).info).not.toHaveProperty("Title");
     expect(await untitled.getViewerPreferences()).toBeNull();
+
+    await expect(
+      processor({ lang: "in English" }).process("a"),
+    ).rejects.toThrow(RangeError);
   });
 
   it("outline", async () => {
@@ -1366,6 +1371,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "accessibility.md"));
     const doc = await processor({
       title: "Title",
+      lang: "en",
       // small, for text and tables to break
       size: "A7",
       // embedded, as the standards require
@@ -1392,14 +1398,9 @@ describe("e2e", () => {
         .failedRules.map((rule) => rule.message);
 
     expect(validate("3a")).toEqual([]);
-    // remark-pdf has no options for the language and PDF/UA identification yet
+    // remark-pdf has no option for PDF/UA identification yet
     expect(validate("ua1")).toEqual([
       "The PDF/UA version and conformance level of a file shall be specified using the PDF/UA Identification extension schema",
-      "Natural language in the Outline entries shall be determined",
-      "Natural language for text in Alt attribute shall be determined",
-      "Natural language in the Contents entry for annotations shall be determined",
-      "Natural language for document metadata shall be determined",
-      "Natural language for text in page content shall be determined",
     ]);
   }, 60000);
 });

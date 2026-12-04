@@ -324,6 +324,10 @@ export interface PdfOptions {
    */
   title?: string;
   /**
+   * Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
+   */
+  lang?: string;
+  /**
    * Standard fonts or provided custom fonts.
    * @default "Helvetica"
    */
@@ -413,6 +417,7 @@ export async function mdastToPdf(
   root: mdast.Root,
   {
     title,
+    lang,
     fonts = ["Helvetica"],
     size: pageSize = "A4",
     margin,
@@ -434,6 +439,9 @@ export async function mdastToPdf(
   imageCache: ImageCache,
   file: VFile,
 ): Promise<Uint8Array> {
+  // throws unless it's a language tag
+  const language = lang ? Intl.getCanonicalLocales(lang)[0] : undefined;
+
   const definition = definitions(root);
   const urls = new Set<string>();
   const slugger = new GithubSlugger();
@@ -567,6 +575,7 @@ export async function mdastToPdf(
     layout: orientation,
     info,
     displayTitle: !!title,
+    lang: language,
     compress: true,
     objectStreams: true,
     // https://github.com/foliojs/pdfkit/issues/369#issuecomment-2545904551
