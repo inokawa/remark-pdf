@@ -64,6 +64,15 @@ const SIZES = ["A", "B", "C"].flatMap((s) =>
 
 const MARGINS = ["top", "bottom", "left", "right"] as const;
 
+// the standard fonts for text, which aren't embedded
+const STANDARD_FONTS = ["Helvetica", "Times", "Courier"] as const;
+
+const STANDARDS: NonNullable<PdfOptions["standards"]> = [
+  "PDF/A-2a",
+  "PDF/A-3a",
+  "PDF/UA-1",
+];
+
 const LANGS = ["en", "ja", "zh", "ko", "fr", "de", "es", "ar"] as const;
 
 export default {
@@ -79,6 +88,7 @@ const Controls = ({
 }) => {
   const margin = typeof o.margin === "number" ? {} : o.margin;
   const toc = typeof o.toc === "object" ? o.toc : undefined;
+  const font = o.fonts?.[0];
   return (
     <div
       style={{
@@ -104,6 +114,57 @@ const Controls = ({
           <option key={k}>{k}</option>
         ))}
       </select>
+      <label>font</label>
+      <select
+        value={typeof font === "object" ? "" : (font ?? "Helvetica")}
+        onChange={(e) =>
+          onChange({
+            ...o,
+            fonts: [e.target.value as (typeof STANDARD_FONTS)[number]],
+          })
+        }
+      >
+        {typeof font === "object" && <option value="">{font.name}</option>}
+        {STANDARD_FONTS.map((k) => (
+          <option key={k}>{k}</option>
+        ))}
+      </select>
+      {/* a custom font, which is embedded as the standards require */}
+      <input
+        type="file"
+        accept=".ttf,.otf"
+        style={{ gridColumn: "span 2" }}
+        onChange={async (e) => {
+          const input = e.target;
+          const file = input.files?.[0];
+          // so that the same file can be chosen again
+          input.value = "";
+          if (file) {
+            onChange({
+              ...o,
+              fonts: [{ name: file.name, normal: await file.arrayBuffer() }],
+            });
+          }
+        }}
+      />
+      <label style={{ gridColumn: "span 2" }}>standards</label>
+      {STANDARDS.map((k) => (
+        <label key={k} style={{ gridColumn: "span 2", paddingLeft: "1em" }}>
+          <input
+            type="checkbox"
+            checked={!!o.standards?.includes(k)}
+            onChange={(e) =>
+              onChange({
+                ...o,
+                standards: e.target.checked
+                  ? [...(o.standards ?? []), k]
+                  : o.standards?.filter((s) => s !== k),
+              })
+            }
+          />
+          {k}
+        </label>
+      ))}
       <div style={{ gridColumn: "span 2", height: 12 }} />
       <label>size</label>
       <select
@@ -265,11 +326,17 @@ const Component = ({ text: initialText }: { text: string }) => {
     spacing: 4,
   });
   const [data, setData] = useState<Blob | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const render = useMemo(
     () =>
       debounce(async (text: string, options: PdfOptions) => {
-        setData(await toPdf(text, options));
+        try {
+          setData(await toPdf(text, options));
+          setError(null);
+        } catch (e) {
+          setError(e);
+        }
       }, 1000),
     [],
   );
@@ -304,7 +371,9 @@ const Component = ({ text: initialText }: { text: string }) => {
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         <MarkdownEditor initialValue={initialText} onChange={setText} />
         <div style={{ flex: 1, minWidth: 0, display: "flex" }}>
-          {data ? (
+          {error ? (
+            <div style={{ flex: 1, color: "red" }}>{String(error)}</div>
+          ) : data ? (
             <Preview data={data} />
           ) : (
             <div style={{ flex: 1, textAlign: "center" }}>rendering...</div>

@@ -333,6 +333,12 @@ const loadImages = async (
   }
 };
 
+const PDF_A_STANDARDS = ["PDF/A-2a", "PDF/A-3a"] as const;
+
+type PdfAStandard = (typeof PDF_A_STANDARDS)[number];
+
+export type PdfStandard = PdfAStandard | "PDF/UA-1";
+
 export interface PdfOptions {
   /**
    * Title of the document.
@@ -342,6 +348,12 @@ export interface PdfOptions {
    * Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
    */
   lang?: string;
+  /**
+   * Standards to declare the document conforms to, one of PDF/A at most.
+   * They require all `fonts` to be custom fonts, and PDF/UA-1 requires `title` and `lang`.
+   * PDF/UA-1 isn't declared, with a warning, for headings that don't start at h1 or skip levels.
+   */
+  standards?: PdfStandard[];
   /**
    * Standard fonts or provided custom fonts.
    * @default "Helvetica"
@@ -444,6 +456,7 @@ export async function mdastToPdf(
   {
     title,
     lang,
+    standards = [],
     fonts = ["Helvetica"],
     size: pageSize = "A4",
     margin,
@@ -467,8 +480,31 @@ export async function mdastToPdf(
   imageCache: ImageCache,
   file: VFile,
 ): Promise<Uint8Array> {
-  // throws unless it's a language tag
-  const language = lang ? Intl.getCanonicalLocales(lang)[0] : undefined;
+  const pdfUA = standards.includes("PDF/UA-1");
+  const [pdfA, ...others] = standards.filter(
+    (standard) => standard !== "PDF/UA-1",
+  );
+  if (others.length || (pdfA && !PDF_A_STANDARDS.includes(pdfA))) {
+    throw new Error(
+      `The standards can be PDF/UA-1 and one of ${PDF_A_STANDARDS.join(" and ")}: ${standards.join(", ")}`,
+    );
+  }
+  if (standards.length && fonts.some((font) => typeof font === "string")) {
+    throw new Error(
+      `${standards.join(" and ")} ${standards.length > 1 ? "require" : "requires"} custom fonts, which can be embedded`,
+    );
+  }
+  if (pdfUA && !(title && lang)) {
+    throw new Error("PDF/UA-1 requires the title and lang options");
+  }
+  let language: string | undefined;
+  try {
+    language = lang ? Intl.getCanonicalLocales(lang)[0] : undefined;
+  } catch {
+    throw new Error(
+      `The lang option isn't a language tag such as "en": ${lang}`,
+    );
+  }
 
   const definition = definitions(root);
   const urls = new Set<string>();
@@ -651,13 +687,13 @@ export async function mdastToPdf(
     if (DROPPED_CONTENT.includes(tagName)) {
       return SKIP;
     }
+    const level = headingLevel(tagName);
     // markdown's, which have ids
-    if (properties["id"] == null || !/^h[1-6]$/.test(tagName)) {
+    if (properties["id"] == null || !level) {
       return;
     }
     const title = titleOf(element).replace(/\s+/g, " ").trim();
     properties["dataTitle"] = title;
-    const level = Number(tagName.slice(1));
     if (toc && title && level <= depth) {
       while ((levels.at(-1)?.level ?? 0) >= level) {
         levels.pop();
@@ -712,7 +748,7 @@ export async function mdastToPdf(
     // https://github.com/foliojs/pdfkit/issues/369#issuecomment-2545904551
     tagged: true,
     pdfVersion: "1.7",
-    subset: "PDF/A-3a",
+    subset: pdfA,
   });
   if (resolveLinks(hastRoot)) {
     doc.addNamedDestination(TOP, "XYZ", null, 0, null);
@@ -1025,7 +1061,7 @@ export async function mdastToPdf(
     contentHeight,
     margins.top,
     (node) => node.attributes["dataPageBreak"] != null,
-    (node) => node.tagName != null && /^h[1-6]$/.test(node.tagName),
+    (node) => headingLevel(node.tagName) > 0,
   );
   // the table of contents' page numbers, in place of their placeholders
   const pageTexts = new Map<TextBox, Pick<TextBox, "text" | "x">>();
@@ -1069,7 +1105,7 @@ export async function mdastToPdf(
       });
     }
   }
-  paintPages(
+  const { headings, hidden } = paintPages(
     doc,
     pages,
     toPageNumber,
@@ -1088,6 +1124,52 @@ export async function mdastToPdf(
         italic,
       ),
   );
+
+  // of this document: not once for all
+  if (hidden) {
+    console.warn(
+      `Images without alt text are skipped by screen readers, as decoration: ${hidden}`,
+    );
+  }
+  if (pdfUA) {
+    const nested = headings.every(
+      (level, i) => level <= (headings[i - 1] ?? 0) + 1,
+    );
+    if (!nested) {
+      console.warn(
+        "Not declared PDF/UA-1: headings don't start at h1 or skip levels",
+      );
+    } else {
+      doc.appendXML(`
+<rdf:Description xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/" rdf:about="">
+  <pdfuaid:part>1</pdfuaid:part>
+</rdf:Description>`);
+      if (pdfA) {
+        // PDF/A allows properties of other schemas only with their descriptions
+        doc.appendXML(`<rdf:Description xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#" rdf:about="">
+  <pdfaExtension:schemas>
+    <rdf:Bag>
+      <rdf:li rdf:parseType="Resource">
+        <pdfaSchema:schema>PDF/UA Universal Accessibility Schema</pdfaSchema:schema>
+        <pdfaSchema:namespaceURI>http://www.aiim.org/pdfua/ns/id/</pdfaSchema:namespaceURI>
+        <pdfaSchema:prefix>pdfuaid</pdfaSchema:prefix>
+        <pdfaSchema:property>
+          <rdf:Seq>
+            <rdf:li rdf:parseType="Resource">
+              <pdfaProperty:name>part</pdfaProperty:name>
+              <pdfaProperty:valueType>Integer</pdfaProperty:valueType>
+              <pdfaProperty:category>internal</pdfaProperty:category>
+              <pdfaProperty:description>Indicates, which part of ISO 14289 standard is followed</pdfaProperty:description>
+            </rdf:li>
+          </rdf:Seq>
+        </pdfaSchema:property>
+      </rdf:li>
+    </rdf:Bag>
+  </pdfaExtension:schemas>
+</rdf:Description>`);
+      }
+    }
+  }
 
   // the bytes the document streams, which it keeps until they are read
   const bytes = toBytes(doc);
@@ -1122,7 +1204,8 @@ const STRUCTURE: Readonly<
       readonly type: string;
       // the element it is wrapped in
       readonly group?: string;
-      readonly numbering?: string;
+      // its attributes, for which pdfkit has no options
+      readonly attributes?: Readonly<Record<string, string>>;
       readonly scope?: "Column";
     }
   >
@@ -1139,14 +1222,18 @@ const STRUCTURE: Readonly<
   h5: { type: "H5" },
   h6: { type: "H6" },
   blockquote: { type: "BlockQuote" },
-  ul: { type: "L", numbering: "Disc" },
-  ol: { type: "L", numbering: "Decimal" },
+  ul: { type: "L", attributes: { O: "List", ListNumbering: "Disc" } },
+  ol: { type: "L", attributes: { O: "List", ListNumbering: "Decimal" } },
   li: { type: "LBody", group: "LI" },
   table: { type: "Table" },
   tr: { type: "TR" },
   // the header cells of a GFM table are the first row
   th: { type: "TH", scope: "Column" },
   td: { type: "TD" },
+  del: {
+    type: "Span",
+    attributes: { O: "Layout", TextDecorationType: "LineThrough" },
+  },
   a: { type: "Link" },
   img: { type: "Figure" },
   [MATH_ROLE]: { type: "Formula" },
@@ -1163,6 +1250,10 @@ const structureOf = (node: TNode): (typeof STRUCTURE)[string] | undefined => {
   const role = node.attributes["role"] ?? node.tagName;
   return role == null ? undefined : STRUCTURE[role];
 };
+
+// 0 for an element that isn't a heading
+const headingLevel = (tagName: string | null): number =>
+  tagName && /^h[1-6]$/.test(tagName) ? Number(tagName[1]) : 0;
 
 const textOf = (node: TNode): string =>
   node.type === "text"
@@ -1485,7 +1576,7 @@ const paintPages = (
   pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
   svgFont: (families: string, bold: boolean, italic: boolean) => Font,
-): void => {
+): { readonly headings: number[]; readonly hidden: number } => {
   let fill: string | undefined;
 
   // pdfkit embeds an image given as a string once, however often it's drawn:
@@ -1507,6 +1598,10 @@ const paintPages = (
   // content is painted, which is in reading order.
   const elements = new Map<TNode, PDFKit.PDFStructureElement>();
   let notes = 0;
+  // the levels of the headings that are in it
+  const headings: number[] = [];
+  // the images without alt text, which screen readers don't read
+  let hidden = 0;
   // of the images and the tables that are on one page
   const bboxes = new Map<
     TNode,
@@ -1528,6 +1623,10 @@ const paintPages = (
       return container!;
     }
     const { type } = structure;
+    const level = headingLevel(node.tagName);
+    if (level) {
+      headings.push(level);
+    }
     const element = doc.struct(type, {
       alt: node.attributes["alt"],
       bbox: bboxes.get(node),
@@ -1536,13 +1635,9 @@ const paintPages = (
       scope: structure.scope,
     });
     elements.set(node, element);
-    // pdfkit has no options for these
-    if (structure.numbering && !node.classes.includes("contains-task-list")) {
-      // how its items are labelled; a task list has its own labels
-      element.dictionary.data["A"] = {
-        O: "List",
-        ListNumbering: structure.numbering,
-      };
+    // a task list has its own labels
+    if (structure.attributes && !node.classes.includes("contains-task-list")) {
+      element.dictionary.data["A"] = structure.attributes;
     }
     if (type === "Note") {
       // PDF/UA requires it
@@ -1680,7 +1775,7 @@ const paintPages = (
           doc.addNamedDestination(id, "XYZ", box.x, y, null);
         }
         if (title) {
-          const level = Number(box.node.tagName!.slice(1));
+          const level = headingLevel(box.node.tagName);
           while ((outline.at(-1)?.level ?? 0) >= level) {
             outline.pop();
           }
@@ -1740,6 +1835,9 @@ const paintPages = (
             // not content of the document: a hyphen the layout adds, so that
             // copying joins the word, and an image without a description,
             // which is decoration as in HTML
+            if (child.type === "image") {
+              hidden++;
+            }
             doc.markContent("Artifact");
             paintBox(child, offsetY, false);
             doc.endMarkedContent();
@@ -1838,6 +1936,7 @@ const paintPages = (
       doc.endMarkedContent();
     }
   });
+  return { headings, hidden };
 };
 
 // pdfkit reads only hex colors without alpha and color names

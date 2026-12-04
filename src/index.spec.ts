@@ -19,7 +19,7 @@ import {
 } from "jest-image-snapshot";
 import * as pdfjsLib from "pdfjs-dist";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
-import { createValidator, type Flavour } from "@typfolio/verapdf-wasm";
+import { createValidator } from "@typfolio/verapdf-wasm";
 
 const fixturesDir = path.join(__dirname, "../fixtures");
 
@@ -416,11 +416,18 @@ describe("e2e", () => {
   });
 
   it("images without alt", async () => {
-    // decoration, which isn't in the structure
+    // decoration, which isn't in the structure, with a warning in case it isn't
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const doc = await processor().process("![](img.png)");
     const generated = doc.value as Uint8Array;
     expect(await getPdfStructure(generated)).toEqual(["Root"]);
     expect(await getPdfMarkedContents(generated)).toEqual(["Artifact"]);
+    expect(warn.mock.calls).toEqual([
+      [
+        "Images without alt text are skipped by screen readers, as decoration: 1",
+      ],
+    ]);
+    warn.mockRestore();
   });
 
   it("metadata", async () => {
@@ -448,7 +455,131 @@ describe("e2e", () => {
 
     await expect(
       processor({ lang: "in English" }).process("a"),
-    ).rejects.toThrow(RangeError);
+    ).rejects.toThrow(
+      'The lang option isn\'t a language tag such as "en": in English',
+    );
+  });
+
+  it("PDF/A and PDF/UA declared only for a document that conforms", async () => {
+    // declared for a document that conforms to them, or else warned about
+    const font = await fs.readFile(
+      path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+    );
+    const fonts = [{ name: "ipa", normal: font }];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const declare = async (md: string, options: PdfOptions) => {
+      warn.mockClear();
+      const doc = await processor(options).process(md);
+      const pdf = await pdfjsLib.getDocument({
+        data: (doc.value as Uint8Array).slice(),
+      }).promise;
+      const { metadata } = await pdf.getMetadata();
+      return {
+        declared: ["pdfaid:part", "pdfaid:conformance", "pdfuaid:part"].map(
+          (name) => metadata?.get(name) ?? null,
+        ),
+        warned: warn.mock.calls.map(([m]) => m),
+      };
+    };
+    expect(await declare("# a", { fonts })).toEqual({
+      declared: [null, null, null],
+      warned: [],
+    });
+    expect(
+      await declare("# a", {
+        standards: ["PDF/A-2a", "PDF/UA-1"],
+        fonts,
+        title: "a",
+        lang: "en",
+      }),
+    ).toEqual({ declared: ["2", "A", "1"], warned: [] });
+    expect(
+      await declare("## a", {
+        standards: ["PDF/UA-1", "PDF/A-3a"],
+        fonts,
+        title: "a",
+        lang: "en",
+      }),
+    ).toEqual({
+      declared: ["3", "A", null],
+      warned: [
+        "Not declared PDF/UA-1: headings don't start at h1 or skip levels",
+      ],
+    });
+    // a heading without content isn't in the structure
+    expect(
+      await declare("#\n\n## a", {
+        standards: ["PDF/UA-1"],
+        fonts,
+        title: "a",
+        lang: "en",
+      }),
+    ).toEqual({
+      declared: [null, null, null],
+      warned: [
+        "Not declared PDF/UA-1: headings don't start at h1 or skip levels",
+      ],
+    });
+    // declared, as an image may be decoration
+    expect(
+      await declare("# a\n\n![](a.png) ![](b.png) ![c](c.png)", {
+        standards: ["PDF/UA-1"],
+        fonts,
+        title: "a",
+        lang: "en",
+      }),
+    ).toEqual({
+      declared: [null, null, "1"],
+      warned: [
+        "Images without alt text are skipped by screen readers, as decoration: 2",
+      ],
+    });
+    warn.mockRestore();
+  });
+
+  it("PDF/A and PDF/UA without the options they require", async () => {
+    const font = await fs.readFile(
+      path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+    );
+    const fonts = [{ name: "ipa", normal: font }];
+    await expect(
+      processor({ standards: ["PDF/A-2a"] }).process("a"),
+    ).rejects.toThrow("PDF/A-2a requires custom fonts, which can be embedded");
+    await expect(
+      processor({
+        standards: ["PDF/A-2a", "PDF/UA-1"],
+        title: "a",
+        lang: "en",
+      }).process("a"),
+    ).rejects.toThrow(
+      "PDF/A-2a and PDF/UA-1 require custom fonts, which can be embedded",
+    );
+    await expect(
+      processor({ standards: ["PDF/UA-1"], fonts, title: "a" }).process("a"),
+    ).rejects.toThrow("PDF/UA-1 requires the title and lang options");
+    await expect(
+      processor({
+        standards: ["PDF/UA-1"],
+        fonts,
+        title: "",
+        lang: "en",
+      }).process("a"),
+    ).rejects.toThrow("PDF/UA-1 requires the title and lang options");
+    await expect(
+      processor({
+        standards: ["pdf/ua-1" as "PDF/UA-1"],
+        fonts,
+        title: "a",
+        lang: "en",
+      }).process("a"),
+    ).rejects.toThrow(
+      "The standards can be PDF/UA-1 and one of PDF/A-2a and PDF/A-3a: pdf/ua-1",
+    );
+    await expect(
+      processor({ standards: ["PDF/A-2a", "PDF/A-3a"], fonts }).process("a"),
+    ).rejects.toThrow(
+      "The standards can be PDF/UA-1 and one of PDF/A-2a and PDF/A-3a: PDF/A-2a, PDF/A-3a",
+    );
   });
 
   it("outline", async () => {
@@ -1461,43 +1592,74 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
 
-  it("accessibility", async () => {
-    const md = await fs.readFile(path.join(fixturesDir, "accessibility.md"));
-    const doc = await processor({
-      title: "Title",
-      lang: "en",
-      toc: true,
-      pageNumbers: true,
-      // small, for text and tables to break
-      size: "A7",
-      // embedded, as the standards require
-      fonts: [
-        {
-          name: "ipa",
-          normal: await fs.readFile(
-            path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
-          ),
-        },
-      ],
-    }).process(md);
-    const generated = doc.value as Uint8Array;
-    expect(await getPdfStructure(generated)).toMatchSnapshot();
-    expect(getPdfAttributes(generated)).toMatchSnapshot();
-    expect(await getPdfCharacters(generated)).toMatchSnapshot();
-    const validator = await createValidator({
-      wasm: await fs.readFile(
-        require.resolve("@typfolio/verapdf-wasm/verapdf.wasm"),
-      ),
-    });
-    const validate = (flavour: Flavour): string[] =>
-      validator
-        .validate(doc.value as Uint8Array, { flavour })
-        .failedRules.map((rule) => rule.message);
+  describe("accessibility", () => {
+    const generate = async (options: PdfOptions): Promise<Uint8Array> =>
+      (
+        await processor({
+          toc: true,
+          pageNumbers: true,
+          // small, for text and tables to break
+          size: "A7",
+          plugins: [latexPlugin(), mermaidPlugin()],
+          ...options,
+        }).process(
+          await fs.readFile(path.join(fixturesDir, "accessibility.md")),
+        )
+      ).value as Uint8Array;
+    const validator = fs
+      .readFile(require.resolve("@typfolio/verapdf-wasm/verapdf.wasm"))
+      .then((wasm) => createValidator({ wasm }));
 
-    expect(validate("3a")).toEqual([]);
-    // remark-pdf has no option for PDF/UA identification yet
-    expect(validate("ua1")).toEqual([
-      "The PDF/UA version and conformance level of a file shall be specified using the PDF/UA Identification extension schema",
-    ]);
-  }, 60000);
+    it("Tagged PDF without options", async () => {
+      const generated = await generate({});
+      expect(await getPdfStructure(generated)).toMatchSnapshot();
+      expect(getPdfAttributes(generated)).toMatchSnapshot();
+      expect(await getPdfCharacters(generated)).toMatchSnapshot();
+      // short of PDF/UA-1 only by what options give
+      expect(
+        (await validator)
+          .validate(generated, { flavour: "ua1" })
+          .failedRules.map((rule) => rule.message),
+      ).toMatchSnapshot();
+    }, 60000);
+
+    it("PDF/A-2a, PDF/A-3a and PDF/UA-1 with standards", async () => {
+      const options: PdfOptions = {
+        title: "Title",
+        lang: "en",
+        fonts: [
+          {
+            name: "ipa",
+            normal: await fs.readFile(
+              path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+            ),
+          },
+        ],
+      };
+      // what they declare, they conform to
+      for (const [standards, flavours] of [
+        [
+          ["PDF/A-2a", "PDF/UA-1"],
+          ["2a", "ua1"],
+        ],
+        [
+          ["PDF/A-3a", "PDF/UA-1"],
+          ["3a", "ua1"],
+        ],
+      ] as const) {
+        const declared = await generate({
+          ...options,
+          standards: [...standards],
+        });
+        expect(
+          (await validator)
+            .validateDeclared(declared)
+            .map(({ flavour, failedRules }) => [
+              flavour,
+              failedRules.map((rule) => rule.message),
+            ]),
+        ).toEqual(flavours.map((flavour) => [flavour, []]));
+      }
+    }, 60000);
+  });
 });
