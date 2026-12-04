@@ -145,6 +145,25 @@ const getPdfOutline = async (buffer: Uint8Array): Promise<string[]> => {
   return lines;
 };
 
+// The characters as written, in their order: pdf.js adds none where words are
+// apart
+const getPdfCharacters = async (buffer: Uint8Array): Promise<string[]> => {
+  const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
+  return Promise.all(
+    Array.from({ length: pdf.numPages }).map(async (_, i) => {
+      const ops = await (await pdf.getPage(i + 1)).getOperatorList();
+      return ops.fnArray
+        .flatMap((fn, k) =>
+          fn === pdfjsLib.OPS.showText
+            ? (ops.argsArray[k][0] as ({ unicode: string } | number)[])
+            : [],
+        )
+        .map((glyph) => (typeof glyph === "number" ? "" : glyph.unicode))
+        .join("");
+    }),
+  );
+};
+
 // glyphs as wide as their fonts make them
 const getPdfTextRight = async (buffer: Uint8Array): Promise<number> => {
   const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
@@ -153,15 +172,22 @@ const getPdfTextRight = async (buffer: Uint8Array): Promise<number> => {
     const ops = await (await pdf.getPage(i)).getOperatorList();
     let x = 0;
     let size = 0;
+    let spacing = 0;
     ops.fnArray.forEach((fn, k) => {
       const args = ops.argsArray[k];
       if (fn === pdfjsLib.OPS.setTextMatrix) {
         x = args[0][4];
       } else if (fn === pdfjsLib.OPS.setFont) {
         size = args[1];
+      } else if (fn === pdfjsLib.OPS.setCharSpacing) {
+        spacing = args[0];
+      } else if (fn === pdfjsLib.OPS.restore) {
+        spacing = 0;
       } else if (fn === pdfjsLib.OPS.showText) {
         const width = (args[0] as ({ width: number } | number)[]).reduce(
-          (acc: number, g) => acc + (typeof g === "number" ? -g : g.width),
+          (acc: number, g) =>
+            acc +
+            (typeof g === "number" ? -g : g.width + (spacing / size) * 1000),
           0,
         );
         right = Math.max(right, x + (width / 1000) * size);
@@ -1387,6 +1413,7 @@ describe("e2e", () => {
     const generated = doc.value as Uint8Array;
     expect(await getPdfStructure(generated)).toMatchSnapshot();
     expect(getPdfAttributes(generated)).toMatchSnapshot();
+    expect(await getPdfCharacters(generated)).toMatchSnapshot();
     const validator = await createValidator({
       wasm: await fs.readFile(
         require.resolve("@typfolio/verapdf-wasm/verapdf.wasm"),

@@ -134,6 +134,8 @@ interface TextBox extends Pick<Rect, "x" | "y"> {
   // the text node it prints, or the item it marks; none for a hyphen the
   // layout adds
   readonly node?: TNode;
+  // a space follows it in the text, which the end of the line took
+  readonly spaced?: boolean;
 }
 
 interface ImageBox extends Rect {
@@ -742,7 +744,8 @@ export const layoutBlock = (
               ...leadMarkers.map((m) => m.lineHeight),
             );
             const boxes = takeLead(contentX, nextY, baseline);
-            for (const { piece, text, added, x: partX } of atoms) {
+            for (const atom of atoms) {
+              const { piece, text, added, x: partX } = atom;
               const y = baseline - piece.ascent;
               boxes.push(
                 piece.type === "image"
@@ -762,6 +765,7 @@ export const layoutBlock = (
                       text,
                       format: piece,
                       node: added ? undefined : piece.node,
+                      spaced: atom === tail && breakEnd > end,
                     },
               );
             }
