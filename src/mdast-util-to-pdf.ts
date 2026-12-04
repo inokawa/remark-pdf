@@ -45,7 +45,11 @@ import { create as openFont } from "fontkit";
 import { toArrayBuffer, warnOnce, type ToPngFn } from "./utils";
 import {
   BLOCK_CLASS,
+  FOOTNOTE_REFERENCE_ROLE,
+  FOOTNOTE_ROLE,
+  FOOTNOTES_ROLE,
   INLINE_CODE_CLASS,
+  MATH_ROLE,
   TASK_CHECKBOX_CLASS,
   TEXT_STYLE_CLASS,
 } from "./styles";
@@ -867,27 +871,49 @@ export async function mdastToPdf(
   return bytes;
 }
 
-const STRUCT_TYPES: Readonly<Record<string, string>> = {
-  p: "P",
-  pre: "P",
-  code: "Code",
-  div: "P",
-  h1: "H1",
-  h2: "H2",
-  h3: "H3",
-  h4: "H4",
-  h5: "H5",
-  h6: "H6",
-  blockquote: "BlockQuote",
-  ul: "L",
-  ol: "L",
-  li: "LBody",
-  table: "Table",
-  tr: "TR",
-  th: "TH",
-  td: "TD",
-  a: "Link",
-  img: "Figure",
+const STRUCTURE: Readonly<
+  Record<
+    string,
+    {
+      readonly type: string;
+      // the element it is wrapped in
+      readonly group?: string;
+      readonly numbering?: string;
+      readonly scope?: "Column";
+    }
+  >
+> = {
+  p: { type: "P" },
+  pre: { type: "P" },
+  code: { type: "Code" },
+  div: { type: "P" },
+  h1: { type: "H1" },
+  h2: { type: "H2" },
+  h3: { type: "H3" },
+  h4: { type: "H4" },
+  h5: { type: "H5" },
+  h6: { type: "H6" },
+  blockquote: { type: "BlockQuote" },
+  ul: { type: "L", numbering: "Disc" },
+  ol: { type: "L", numbering: "Decimal" },
+  li: { type: "LBody", group: "LI" },
+  table: { type: "Table" },
+  tr: { type: "TR" },
+  // the header cells of a GFM table are the first row
+  th: { type: "TH", scope: "Column" },
+  td: { type: "TD" },
+  a: { type: "Link" },
+  img: { type: "Figure" },
+  [MATH_ROLE]: { type: "Formula" },
+  [FOOTNOTE_ROLE]: { type: "Note" },
+  // it may be in a link, which can't have a link right in it
+  [FOOTNOTE_REFERENCE_ROLE]: { type: "Link", group: "Reference" },
+};
+
+// by its role, or else its tag as HTML gives each a role
+const structureOf = (node: TNode): (typeof STRUCTURE)[string] | undefined => {
+  const role = node.attributes["role"] ?? node.tagName;
+  return role == null ? undefined : STRUCTURE[role];
 };
 
 const textOf = (node: TNode): string =>
@@ -974,6 +1000,17 @@ const resolveLinks = (root: hast.Root): boolean => {
     ) {
       parent!.children.splice(index!, 1);
       return [SKIP, index!];
+    }
+    // mdast-util-to-hast lists footnotes, which are notes, not items
+    if (element.properties["dataFootnoteRef"] != null) {
+      element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
+    }
+    if (parent!.type === "element") {
+      if (parent!.properties["dataFootnotes"] != null) {
+        element.properties["role"] = FOOTNOTES_ROLE;
+      } else if (parent!.properties["role"] === FOOTNOTES_ROLE) {
+        element.properties["role"] = FOOTNOTE_ROLE;
+      }
     }
     const id = element.properties["id"];
     if (id != null) {
@@ -1167,20 +1204,20 @@ const paintPages = (
   // The logical structure, of TRE's tree: an element is made when its first
   // content is painted, which is in reading order.
   const elements = new Map<TNode, PDFKit.PDFStructureElement>();
+  let notes = 0;
   // of the images and the tables that are on one page
   const bboxes = new Map<
     TNode,
     PDFKit.Mixins.StructureElementOptions["bbox"]
   >();
   const getElement = (node: TNode): PDFKit.PDFStructureElement => {
-    const { parent, tagName } = node;
+    const { parent } = node;
+    const structure = structureOf(node);
     let container: PDFKit.PDFStructureElement | undefined;
     if (node.attributes["class"] === TASK_CHECKBOX_CLASS) {
       container = addLabel(node);
-    } else if (tagName === "li") {
-      container = getItem(node);
     } else if (parent) {
-      container = getElement(parent);
+      container = getGroup(node) ?? getElement(parent);
     }
     // looked up after its container, as a table makes its cells too
     const made = elements.get(node);
@@ -1193,47 +1230,33 @@ const paintPages = (
       elements.set(node, root);
       return root;
     }
-    const type =
-      node.attributes["role"] === "math"
-        ? "Formula"
-        : tagName && STRUCT_TYPES[tagName];
-    if (!type) {
+    if (!structure) {
       return container;
     }
+    const { type } = structure;
     const element = doc.struct(type, {
       alt: node.attributes["alt"],
       bbox: bboxes.get(node),
       // pdfkit makes an element with a bbox a block by default
-      placement: tagName === "img" ? "Inline" : undefined,
-      // the header cells of a GFM table are the first row
-      scope: tagName === "th" ? "Column" : undefined,
+      placement: node.tagName === "img" ? "Inline" : undefined,
+      scope: structure.scope,
     });
     elements.set(node, element);
-    // how its items are labelled, for which pdfkit has no option; a task
-    // list has its own labels
-    if (type === "L" && !node.classes.includes("contains-task-list")) {
+    // pdfkit has no options for these
+    if (structure.numbering && !node.classes.includes("contains-task-list")) {
+      // how its items are labelled; a task list has its own labels
       element.dictionary.data["A"] = {
         O: "List",
-        ListNumbering: tagName === "ol" ? "Decimal" : "Disc",
+        ListNumbering: structure.numbering,
       };
     }
-    // Tagged PDF has no quote right in a quote, nor a link right in a
-    // link: a quote in a quote is in a section of it, and the link of a
-    // footnote reference, which may be in a link, in a reference.
-    const wrapper =
-      type === "BlockQuote" && parent?.tagName === "blockquote"
-        ? "Sect"
-        : node.attributes["dataFootnoteRef"] != null
-          ? "Reference"
-          : undefined;
-    if (wrapper) {
-      const group = doc.struct(wrapper);
-      container.add(group);
-      container = group;
+    if (type === "Note") {
+      // PDF/UA requires it
+      element.dictionary.data["ID"] = new String(`note-${notes++}`);
     }
     container.add(element);
     // the rows and cells without content too, which a table has to have
-    if (tagName === "table") {
+    if (type === "Table") {
       for (const section of node.children) {
         for (const row of section.children) {
           row.children.forEach(getElement);
@@ -1242,26 +1265,20 @@ const paintPages = (
     }
     return element;
   };
-  // the items of lists, whose nodes are their bodies
-  const items = new Map<TNode, PDFKit.PDFStructureElement>();
-  const getItem = (node: TNode): PDFKit.PDFStructureElement => {
-    let item = items.get(node);
-    if (!item) {
-      const list = node.parent!;
-      if (list.parent!.attributes["dataFootnotes"] != null) {
-        // it has no body of its own
-        item = doc.struct("Note");
-        elements.set(node, item);
-        // PDF/UA requires it, and pdfkit has no option for it
-        item.dictionary.data["ID"] = new String(`note-${items.size}`);
-        getElement(list.parent!).add(item);
-      } else {
-        item = doc.struct("LI");
-        getElement(list).add(item);
-      }
-      items.set(node, item);
+  const groups = new Map<TNode, PDFKit.PDFStructureElement>();
+  const getGroup = (node: TNode): PDFKit.PDFStructureElement | undefined => {
+    let group = groups.get(node);
+    // Tagged PDF has no quote right in a quote
+    const type =
+      node.tagName === "blockquote" && node.parent!.tagName === "blockquote"
+        ? "Sect"
+        : structureOf(node)?.group;
+    if (!group && type) {
+      group = doc.struct(type);
+      getElement(node.parent!).add(group);
+      groups.set(node, group);
     }
-    return item;
+    return group;
   };
   // a marker, or the checkbox of a task, which is in its content
   const addLabel = (node: TNode): PDFKit.PDFStructureElement => {
@@ -1269,7 +1286,7 @@ const paintPages = (
       node = node.parent!;
     }
     const label = doc.struct("Lbl");
-    getItem(node).add(label);
+    (getGroup(node) ?? getElement(node)).add(label);
     return label;
   };
 

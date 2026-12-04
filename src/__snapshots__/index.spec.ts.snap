@@ -22,8 +22,8 @@ exports[`e2e > accessibility 2`] = `
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "Table /A << /O /Layout /Placement /Block /BBox [41 170 169 205] >>",
-  "Note /ID (note-6)",
-  "Note /ID (note-7)",
+  "Note /ID (note-0)",
+  "Note /ID (note-1)",
 ]
 `;
 

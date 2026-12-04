@@ -2,7 +2,7 @@ import type * as hast from "hast";
 import type { InlineMath, Math } from "mdast-util-math";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
-import { BLOCK_CLASS } from "../../styles";
+import { BLOCK_CLASS, MATH_ROLE } from "../../styles";
 import { warnOnce } from "../../utils";
 
 type MathNode = InlineMath | Math;
@@ -120,7 +120,7 @@ export const latexPlugin = (): RemarkPdfPlugin => {
         ? {
             type: "element",
             tagName: "img",
-            properties: { src, alt: node.value, role: "math" },
+            properties: { src, alt: node.value, role: MATH_ROLE },
             children: [],
           }
         : undefined;
