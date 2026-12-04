@@ -5,10 +5,15 @@ export interface CodeToImagePluginOptions {
     /**
      * A function to render a "code" node to image data, such as PNG and SVG.
      * Images other than PNG, JPEG and SVG are converted with `toPng` of `image` option, like images in the document.
+     * Return the image with its `alt` text for screen readers to read it.
      * Return `null` to leave the node to other plugins, for example when its language is not the target.
      */
-    render: (node: mdast.Code) => ImageSource | null | undefined | Promise<ImageSource | null | undefined>;
+    render: (node: mdast.Code) => Rendered | null | undefined | Promise<Rendered | null | undefined>;
 }
+type Rendered = ImageSource | {
+    image: ImageSource;
+    alt?: string;
+};
 /**
  * A plugin to render "code" nodes as images, such as diagrams and charts written in their own languages.
  */
