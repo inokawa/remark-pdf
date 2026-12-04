@@ -1,5 +1,32 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`e2e > accessibility 1`] = `
+[
+  "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
+  "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#))))",
+  "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+]
+`;
+
+exports[`e2e > accessibility 2`] = `
+[
+  "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
+  "L /A << /O /List /ListNumbering /Decimal >>",
+  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 199 61 211] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 187 61 199] >>",
+  "L /A << /O /List /ListNumbering /Disc >>",
+  "TH /A << /O /Table /Scope /Column >>",
+  "TH /A << /O /Table /Scope /Column >>",
+  "TH /A << /O /Table /Scope /Column >>",
+  "TH /A << /O /Table /Scope /Column >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [41 170 169 205] >>",
+  "Note /ID (note-6)",
+  "Note /ID (note-7)",
+]
+`;
+
 exports[`e2e > article 4`] = `
 "heading 1
 heading 2
@@ -63,9 +90,9 @@ export $initHighlight;"
 
 exports[`e2e > article 5`] = `
 [
-  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(#) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
+  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
   "Root",
-  "Root(Document(P(#)))",
+  "Root(Document(P(Code(#))))",
 ]
 `;
 
@@ -1118,7 +1145,7 @@ exports[`e2e > math with latexPlugin 2`] = `
 
 exports[`e2e > math with latexPlugin 3`] = `
 [
-  "Root(Document(P(# Figure[L](#) # Figure[C_L](#) #) P(Figure[L = \\frac{1}{2} \\rho v^2 S C_L](#)) P(Figure[i hbar \\frac{partial psi}{partial t} = H psi(x,t)](#)) P(#) P(Figure[\\frac{a+b}{c+d}](#)) P(Figure[\\sqrt[30]{a+\\sqrt{b+c}}](#)) P(Figure[\\sum_{k=1}^{n} k=\\frac{n(n+1)}{2}](#)) P(Figure[ \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
+  "Root(Document(P(# Formula[L](#) # Formula[C_L](#) #) P(Formula[L = \\frac{1}{2} \\rho v^2 S C_L](#)) P(Formula[i hbar \\frac{partial psi}{partial t} = H psi(x,t)](#)) P(#) P(Formula[\\frac{a+b}{c+d}](#)) P(Formula[\\sqrt[30]{a+\\sqrt{b+c}}](#)) P(Formula[\\sum_{k=1}^{n} k=\\frac{n(n+1)}{2}](#)) P(Formula[ \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
 \\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega](#))))",
 ]
@@ -1432,6 +1459,25 @@ AddItem
 ItemAdded
 Info
 Pele v1.13.0"
+`;
+
+exports[`e2e > mermaid 16`] = `
+[
+  "Root(Document(H2(#) P(Figure[Described flowchart](#)) H2(#) P(Figure[Sequence](#))))",
+  "Root(Document(H2(#) H2(#)))",
+  "Root(Document(H2(#) H2(#) P(Figure[My working day](#)) H2(#) P(Figure[A Gantt Diagram](#))))",
+  "Root(Document(H2(#) P(Figure[Pets adopted by volunteers](#)) H2(#) P(Figure[Reach and engagement of campaigns](#))))",
+  "Root(Document(H2(#) H2(#) H2(#) P(Figure[System Context diagram for Internet Banking System](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[History of Social Media Platform](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[Sales Revenue](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[TCP Packet](#)) H2(#) H2(#)))",
+  "Root(Document(H2(#) P(Figure[Restaurant Comparison](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[What makes a good feature](#)) H2(#)))",
+  "Root(Document(H2(#) H2(#) P(Figure[Digit Definition](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[Tea Shop Value Chain](#))))",
+  "Root(Document(H2(#) P(Figure[Incident Response](#)) H2(#)))",
+  "Root(Document(H2(#) H2(#) H2(#)))",
+]
 `;
 
 exports[`e2e > mermaid in a tight list 2`] = `

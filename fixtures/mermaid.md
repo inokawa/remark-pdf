@@ -2,6 +2,8 @@
 
 ```mermaid
 flowchart TD
+    accTitle: Flowchart
+    accDescr: Described flowchart
     A[Christmas] -->|Get money| B(Go shopping)
     B --> C{Let me think}
     C -->|One| D[Laptop]
@@ -13,6 +15,7 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
+    accTitle: Sequence
     participant Alice
     participant Bob
     Alice->>John: Hello John, how are you?

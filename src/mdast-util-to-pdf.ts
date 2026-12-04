@@ -869,6 +869,7 @@ export async function mdastToPdf(
 const STRUCT_TYPES: Readonly<Record<string, string>> = {
   p: "P",
   pre: "P",
+  code: "Code",
   div: "P",
   h1: "H1",
   h2: "H2",
@@ -887,6 +888,10 @@ const STRUCT_TYPES: Readonly<Record<string, string>> = {
   a: "Link",
   img: "Figure",
 };
+
+const isFootnote = (node: TNode): boolean =>
+  node.tagName === "li" &&
+  node.parent?.parent?.attributes["dataFootnotes"] != null;
 
 const textOf = (node: TNode): string =>
   node.type === "text"
@@ -1165,6 +1170,11 @@ const paintPages = (
   // The logical structure, of TRE's tree: an element is made when its first
   // content is painted, which is in reading order.
   const elements = new Map<TNode, PDFKit.PDFStructureElement>();
+  // of the images and the tables that are on one page
+  const bboxes = new Map<
+    TNode,
+    PDFKit.Mixins.StructureElementOptions["bbox"]
+  >();
   const getElement = (node: TNode): PDFKit.PDFStructureElement => {
     const made = elements.get(node);
     if (made) {
@@ -1188,7 +1198,12 @@ const paintPages = (
       return madeWithTable;
     }
     const { tagName } = node;
-    const type = tagName == null ? undefined : STRUCT_TYPES[tagName];
+    const type =
+      tagName == null || isFootnote(node)
+        ? undefined
+        : node.attributes["role"] === "math"
+          ? "Formula"
+          : STRUCT_TYPES[tagName];
     let element: PDFKit.PDFStructureElement;
     if (!container) {
       element = doc.struct("Document");
@@ -1196,9 +1211,20 @@ const paintPages = (
     } else if (type) {
       element = doc.struct(type, {
         alt: node.attributes["alt"],
+        bbox: bboxes.get(node),
+        // pdfkit makes an element with a bbox a block by default
+        placement: tagName === "img" ? "Inline" : undefined,
         // the header cells of a GFM table are the first row
         scope: tagName === "th" ? "Column" : undefined,
       });
+      // how its items are labelled, for which pdfkit has no option; a task
+      // list has its own labels
+      if (type === "L" && !node.classes.includes("contains-task-list")) {
+        element.dictionary.data["A"] = {
+          O: "List",
+          ListNumbering: tagName === "ol" ? "Decimal" : "Disc",
+        };
+      }
       // Tagged PDF has no quote right in a quote, nor a link right in a
       // link: a quote in a quote is in a section of it, and the link of a
       // footnote reference, which may be in a link, in a reference.
@@ -1234,9 +1260,16 @@ const paintPages = (
   const getItem = (node: TNode): PDFKit.PDFStructureElement => {
     let item = items.get(node);
     if (!item) {
-      const list = getElement(node.parent!);
-      item = doc.struct("LI");
-      list.add(item);
+      const list = node.parent!;
+      if (isFootnote(node)) {
+        item = doc.struct("Note");
+        // PDF/UA requires it, and pdfkit has no option for it
+        item.dictionary.data["ID"] = new String(`note-${items.size}`);
+        getElement(list.parent!).add(item);
+      } else {
+        item = doc.struct("LI");
+        getElement(list).add(item);
+      }
       items.set(node, item);
     }
     return item;
@@ -1371,6 +1404,15 @@ const paintPages = (
           if (node && (child.type === "text" || node.attributes["alt"])) {
             // pdfkit marks what a function added to an element paints as
             // its content
+            if (child.type === "image") {
+              const top = child.y - offsetY;
+              bboxes.set(node, [
+                child.x,
+                top,
+                child.x + child.width,
+                top + child.height,
+              ]);
+            }
             (node.type === "text" ? getElement(node) : addLabel(node)).add(() =>
               paintBox(child, offsetY, false),
             );
@@ -1417,13 +1459,21 @@ const paintPages = (
         doc.markContent("Artifact");
         doc.save();
         doc.rect(0, top, doc.page.width, height).clip();
-        for (const { x, y: frameTop, width, height, frame } of frames) {
-          const y = frameTop - offsetY;
+        for (const box of frames) {
+          const { x, width, height, frame, node } = box;
+          const y = box.y - offsetY;
           const {
             background,
             widths: [t, r, b, l],
             colors: [ct, cr, cb, cl],
           } = frame;
+          // a table that continues on the next page has no single box
+          if (
+            node.tagName === "table" &&
+            !pages[i + 1]?.some((slice) => slice.frames.includes(box))
+          ) {
+            bboxes.set(node, [x + l, y, x + width, y + height]);
+          }
           if (background) {
             doc
               .fillColor(...toPdfColor(background))

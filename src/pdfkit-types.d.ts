@@ -27,12 +27,20 @@ declare namespace PDFKit {
   }
 }
 
+declare namespace PDFKit {
+  interface PDFStructureElement {
+    readonly dictionary: { readonly data: Record<string, unknown> };
+  }
+}
+
 declare namespace PDFKit.Mixins {
   interface AnnotationOption {
     structParent?: PDFKit.PDFStructureElement;
   }
   interface StructureElementOptions {
     scope?: "Row" | "Column" | "Both";
+    bbox?: [left: number, top: number, right: number, bottom: number];
+    placement?: "Block" | "Inline";
   }
 }
 
