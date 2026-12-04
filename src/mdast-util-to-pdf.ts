@@ -482,7 +482,17 @@ export async function mdastToPdf(
         if (slug) {
           element.properties["id"] = slug;
         }
-        element.properties["dataTitle"] = titleOf(node);
+        let title = "";
+        visit(node, (n) => {
+          if ("value" in n) {
+            title += n.value;
+          } else if (n.type === "image") {
+            title += n.alt ?? "";
+          } else if (n.type === "break") {
+            title += " ";
+          }
+        });
+        element.properties["dataTitle"] = title.replace(/\s+/g, " ").trim();
         return element;
       },
       // images are keyed by their urls as written, which mdast-util-to-hast
@@ -885,20 +895,6 @@ const textOf = (node: TNode): string =>
       : node.data
     : node.children.map(textOf).join("");
 
-const titleOf = (node: mdast.Heading): string => {
-  const text = (n: mdast.Nodes): string =>
-    "value" in n
-      ? n.value
-      : n.type === "image"
-        ? (n.alt ?? "")
-        : n.type === "break"
-          ? " "
-          : "children" in n
-            ? n.children.map(text).join("")
-            : "";
-  return text(node).replace(/\s+/g, " ").trim();
-};
-
 const dropUnsupported: Handler = (_, node) => {
   warnOnce(`${node.type} node is not supported without plugins.`);
   return undefined;
@@ -938,9 +934,6 @@ const composeHandlers = (
 ): Record<string, Handler> => {
   const composed = { ...handlers };
   for (const type of new Set(layers.flatMap((layer) => Object.keys(layer)))) {
-    const builders = layers.flatMap(
-      (layer) => layer[type as KnownNodeType] ?? [],
-    ) as NodeBuilder<KnownNodeType>[];
     const base =
       handlers[type] ?? (defaultHandlers as Record<string, Handler>)[type];
     composed[type] = (state: State, node, parent) => {
@@ -948,8 +941,10 @@ const composeHandlers = (
         render: (nodes) =>
           state.all({ type: "root", children: nodes as mdast.RootContent[] }),
       };
-      for (const builder of builders) {
-        const result = builder(node as MdastNode<KnownNodeType>, ctx);
+      for (const layer of layers) {
+        const builder = layer[type as KnownNodeType] as
+          NodeBuilder<KnownNodeType> | undefined;
+        const result = builder?.(node, ctx);
         if (result != null) {
           return result;
         }
