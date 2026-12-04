@@ -817,8 +817,9 @@ export async function mdastToPdf(
         resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),
       lineHeight: (font, fontSize) =>
         doc.font(font.name).fontSize(fontSize).currentLineHeight(true),
-      textHeight: (font, fontSize) =>
-        doc.font(font.name).fontSize(fontSize).currentLineHeight(),
+      ascent: (font, fontSize) =>
+        doc.font(font.name).fontSize(fontSize).currentLineHeight() -
+        descentOf(font.name) * fontSize,
       descent: (font, fontSize) => descentOf(font.name) * fontSize,
       textWidth: (text, font, fontSize) =>
         doc.font(font.name).fontSize(fontSize).widthOfString(text),

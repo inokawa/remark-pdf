@@ -127,15 +127,6 @@ interface TextFormat {
   readonly decorations: readonly ("underline" | "line-through")[];
 }
 
-// the height of a text or an image and the part of it below the baseline of
-// its line
-interface Metrics {
-  readonly height: number;
-  readonly descent: number;
-}
-
-const ascentOf = ({ height, descent }: Metrics): number => height - descent;
-
 interface TextBox extends Pick<Rect, "x" | "y"> {
   readonly type: "text";
   readonly text: string;
@@ -174,21 +165,22 @@ type FlowBox = BlockBox | LineBox;
 
 export type Box = FlowBox | LineChild;
 
-interface Marker extends Metrics {
+interface Marker {
   readonly item: TNode;
   readonly text: string;
   readonly format: TextFormat;
   readonly x: number;
+  readonly ascent: number;
+  readonly descent: number;
   readonly lineHeight: number;
 }
 
 interface LayoutOptions {
   readonly isAnchor: (node: TNode) => boolean;
   readonly font: (style: Style) => Font;
-  // with the font's line gap, which textHeight is without
+  // with the font's line gap, which ascent and descent are without
   readonly lineHeight: (font: Font, fontSize: number) => number;
-  readonly textHeight: (font: Font, fontSize: number) => number;
-  // the part of textHeight below the baseline
+  readonly ascent: (font: Font, fontSize: number) => number;
   readonly descent: (font: Font, fontSize: number) => number;
   readonly textWidth: (text: string, font: Font, fontSize: number) => number;
   readonly imageSize: (src: string) => {
@@ -218,10 +210,10 @@ export const layoutBlock = (
     baseline: number,
   ): LineChild[] => {
     const boxes: LineChild[] = leadMarkers.map(
-      ({ item, text, format, x, ...metrics }) => ({
+      ({ item, text, format, x, ascent }) => ({
         type: "text",
         x,
-        y: baseline - ascentOf(metrics),
+        y: baseline - ascent,
         text,
         format,
         node: item,
@@ -320,7 +312,7 @@ export const layoutBlock = (
           color: colorOf(node, "color", style),
           decorations: [],
         };
-        const height = opts.textHeight(font, fontSize);
+        const ascent = opts.ascent(font, fontSize);
         const descent = opts.descent(font, fontSize);
         const lineHeight = opts.lineHeight(font, fontSize);
         for (const { item, text } of marked) {
@@ -329,7 +321,7 @@ export const layoutBlock = (
             text,
             format,
             x: x + left - gap - opts.textWidth(text, font, fontSize),
-            height,
+            ascent,
             descent,
             lineHeight,
           });
@@ -406,6 +398,11 @@ export const layoutBlock = (
                       opts.maxImageHeight / size.height,
                     );
                     const height = size.height * scale;
+                    // at the bottom of its block's text, as CSS's text-bottom
+                    const descent = opts.descent(
+                      opts.font(style),
+                      style.fontSize,
+                    );
                     const { marginLeft = 0, marginRight = 0 } =
                       computedStyleOf(inline);
                     pieces.push({
@@ -417,8 +414,8 @@ export const layoutBlock = (
                       marginLeft,
                       marginRight,
                       height,
-                      // at the bottom of its block's text, as CSS's text-bottom
-                      descent: opts.descent(opts.font(style), style.fontSize),
+                      ascent: height - descent,
+                      descent,
                       lineHeight: height,
                       node: inline,
                       link,
@@ -460,11 +457,11 @@ export const layoutBlock = (
                     }
                     // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
                     const size = script ? fontSize * SCRIPT_SIZE : fontSize;
-                    const height = opts.textHeight(font, size);
+                    const ascent = opts.ascent(font, size);
                     const descent = opts.descent(font, size);
                     const rise =
                       script === "sup"
-                        ? (height - descent) * (1 / SCRIPT_SIZE - 1)
+                        ? ascent * (1 / SCRIPT_SIZE - 1)
                         : script === "sub"
                           ? -fontSize * SUB_DROP
                           : 0;
@@ -474,7 +471,7 @@ export const layoutBlock = (
                       end: start + text.length,
                       font,
                       fontSize: size,
-                      height,
+                      ascent: ascent + rise,
                       descent: descent - rise,
                       lineHeight: opts.lineHeight(font, size),
                       color: colorOf(inline, "color", inlineStyle),
@@ -584,32 +581,20 @@ export const layoutBlock = (
               ) {
                 breakLine(from, paragraph[from - 1] === SOFT_HYPHEN);
               }
-              let at = from;
               if (visibleWidth > contentWidth) {
-                const ends = Array.from(
-                  graphemes.segment(paragraph.slice(from, visibleEnd)),
-                  ({ index, segment }) => from + index + segment.length,
-                );
-                let next = 0;
-                while (at < visibleEnd) {
-                  let cut = at;
-                  while (
-                    next < ends.length &&
-                    widthOf(at, ends[next]!) <= contentWidth
+                for (const { index, segment } of graphemes.segment(
+                  paragraph.slice(from, visibleEnd),
+                )) {
+                  const start = from + index;
+                  if (
+                    start > lineFrom &&
+                    widthOf(lineFrom, start + segment.length) > contentWidth
                   ) {
-                    cut = ends[next++]!;
+                    breakLine(start);
                   }
-                  if (cut === visibleEnd) {
-                    break;
-                  }
-                  if (cut === at) {
-                    cut = ends[next++]!;
-                  }
-                  breakLine(cut);
-                  at = cut;
                 }
               }
-              lineWidth += widthOf(at, to);
+              lineWidth += widthOf(Math.max(from, lineFrom), to);
               if (required) {
                 breakLine(to, false, position);
               }
@@ -653,7 +638,6 @@ export const layoutBlock = (
                 .reverse();
               order.splice(at, reversed.length, ...reversed);
             }
-            const places = new Map(order.map((index, place) => [index, place]));
             // the parts in reading order, each at the visual place of its first
             // character, and the x it is placed at
             const atoms: {
@@ -693,7 +677,7 @@ export const layoutBlock = (
                       piece,
                       text,
                       width: partWidth(piece, text),
-                      place: places.get(start)!,
+                      place: order.indexOf(start),
                       x: 0,
                     });
                   }
@@ -747,7 +731,8 @@ export const layoutBlock = (
               previous = link;
             }
             const placed = [...atoms.map(({ piece }) => piece), ...leadMarkers];
-            const baseline = nextY + Math.max(0, ...placed.map(ascentOf));
+            const baseline =
+              nextY + Math.max(0, ...placed.map((p) => p.ascent));
             const height = Math.max(
               baseline + Math.max(0, ...placed.map((p) => p.descent)) - nextY,
               spanned.length
@@ -758,7 +743,7 @@ export const layoutBlock = (
             );
             const boxes = takeLead(contentX, nextY, baseline);
             for (const { piece, text, added, x: partX } of atoms) {
-              const y = baseline - ascentOf(piece);
+              const y = baseline - piece.ascent;
               boxes.push(
                 piece.type === "image"
                   ? {
@@ -784,7 +769,7 @@ export const layoutBlock = (
               const first = run[0]!;
               const last = run.at(-1)!;
               const metrics = run.map(({ piece }) => piece);
-              const top = baseline - Math.max(...metrics.map(ascentOf));
+              const top = baseline - Math.max(...metrics.map((m) => m.ascent));
               boxes.push({
                 type: "link",
                 link,
@@ -827,7 +812,7 @@ export const layoutBlock = (
         opts.lineHeight(opts.font(style), style.fontSize),
         ...leadMarkers.map((m) => m.lineHeight),
       );
-      const baseline = y + Math.max(...leadMarkers.map(ascentOf));
+      const baseline = y + Math.max(...leadMarkers.map((m) => m.ascent));
       children.unshift({
         type: "line",
         y,
@@ -907,8 +892,8 @@ type Piece = {
   // its range of the paragraph
   readonly start: number;
   readonly end: number;
-  // of the text, or the image; lineHeight adds a font's line gap
-  readonly height: number;
+  // above and below the baseline; lineHeight adds a font's line gap
+  readonly ascent: number;
   readonly descent: number;
   readonly lineHeight: number;
   readonly node: TNode;
@@ -919,6 +904,7 @@ type Piece = {
       readonly type: "image";
       readonly src: string;
       readonly width: number;
+      readonly height: number;
       readonly marginLeft: number;
       readonly marginRight: number;
     }
