@@ -27,6 +27,16 @@ exports[`e2e > accessibility 2`] = `
 ]
 `;
 
+exports[`e2e > accessibility 3`] = `
+[
+  "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation",
+  "QuoteQuote in a quotecode(); ",
+  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a3a",
+  "HeadLink4a5a6a7a8a9a10a11a12a13a14a",
+  "HeadLink15a16aOnepageCellCell1. Footnote2. Footnote",
+]
+`;
+
 exports[`e2e > article 4`] = `
 "heading 1
 heading 2

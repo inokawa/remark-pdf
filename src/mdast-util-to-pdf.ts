@@ -1307,6 +1307,14 @@ const paintPages = (
         if (font.bold) {
           doc.restore();
         }
+        if (box.spaced) {
+          // Tagged PDF separates words by spaces, also where a line ends:
+          // one that takes no room
+          doc.text(" ", box.x + doc.widthOfString(box.text), y, {
+            lineBreak: false,
+            characterSpacing: -doc.widthOfString(" "),
+          });
+        }
         break;
       }
       case "image": {
