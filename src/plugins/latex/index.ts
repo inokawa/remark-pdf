@@ -120,7 +120,7 @@ export const latexPlugin = (): RemarkPdfPlugin => {
         ? {
             type: "element",
             tagName: "img",
-            properties: { src, alt: node.value },
+            properties: { src, alt: node.value, role: "math" },
             children: [],
           }
         : undefined;

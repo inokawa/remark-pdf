@@ -1,4 +1,4 @@
-import { render } from "pele";
+import { parse, render } from "pele";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
 import { codeToImagePlugin } from "../code-to-image";
 
@@ -9,7 +9,8 @@ export const mermaidPlugin = (): RemarkPdfPlugin =>
   codeToImagePlugin({
     render: ({ lang, value }) => {
       if (lang !== "mermaid") return null;
-      let svg = render(value).svg;
+      const diagram = parse(value);
+      let svg = render(diagram).svg;
       // svg-to-pdfkit doesn't read custom properties.
       // They are in tags, so leave texts as they are, which may contain the same characters.
       const tags = /<[^<>]*>/g;
@@ -32,6 +33,13 @@ export const mermaidPlugin = (): RemarkPdfPlugin =>
           ),
         );
       }
-      return new TextEncoder().encode(svg);
+      return {
+        image: new TextEncoder().encode(svg),
+        // the text Mermaid has for screen readers, which not every diagram does
+        alt:
+          ("accDescr" in diagram && diagram.accDescr) ||
+          ("accTitle" in diagram && diagram.accTitle) ||
+          diagram.title,
+      };
     },
   });

@@ -10,12 +10,15 @@ export interface CodeToImagePluginOptions {
   /**
    * A function to render a "code" node to image data, such as PNG and SVG.
    * Images other than PNG, JPEG and SVG are converted with `toPng` of `image` option, like images in the document.
+   * Return the image with its `alt` text for screen readers to read it.
    * Return `null` to leave the node to other plugins, for example when its language is not the target.
    */
   render: (
     node: mdast.Code,
-  ) => ImageSource | null | undefined | Promise<ImageSource | null | undefined>;
+  ) => Rendered | null | undefined | Promise<Rendered | null | undefined>;
 }
+
+type Rendered = ImageSource | { image: ImageSource; alt?: string };
 
 let instanceCount = 0;
 
@@ -31,6 +34,7 @@ export const codeToImagePlugin = ({
     prefix + JSON.stringify([lang, meta, value]);
 
   return async ({ root, images, readImage }) => {
+    const alts = new Map<string, string | undefined>();
     const promises: Promise<void>[] = [];
     visit(root, "code", (node) => {
       const key = keyOf(node);
@@ -42,19 +46,22 @@ export const codeToImagePlugin = ({
       promises.push(
         (async () => {
           const name = `${node.lang ?? ""} code`;
-          let source: ImageSource | null | undefined;
+          let rendered: Rendered | null | undefined;
           try {
-            source = await render(node);
+            rendered = await render(node);
           } catch (e) {
             warnOnce(`Failed to render ${name}: ${e}`);
             return;
           }
-          if (source == null) {
+          if (rendered == null) {
             return;
           }
+          const { image: source, alt } =
+            "image" in rendered ? rendered : { image: rendered };
           const image = await readImage(source, name);
           if (image) {
             images.set(key, image);
+            alts.set(key, alt);
           }
         })(),
       );
@@ -73,7 +80,9 @@ export const codeToImagePlugin = ({
           type: "element",
           tagName: "div",
           properties: { className: [BLOCK_CLASS] },
-          children: ctx.render([{ type: "image", url: key }]),
+          children: ctx.render([
+            { type: "image", url: key, alt: alts.get(key) },
+          ]),
         };
       },
     };

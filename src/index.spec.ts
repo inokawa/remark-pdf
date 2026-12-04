@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import * as fs from "fs/promises";
 import path from "path";
+import { inflateSync } from "node:zlib";
 import { unified } from "unified";
 import markdown from "remark-parse";
 import gfm from "remark-gfm";
@@ -101,6 +102,27 @@ const getPdfStructure = async (buffer: Uint8Array): Promise<string[]> => {
     }),
   );
 };
+
+// The attributes of the structure elements as written, which pdf.js doesn't
+// read all of
+const getPdfAttributes = (buffer: Uint8Array): string[] =>
+  Array.from(
+    Buffer.from(buffer)
+      .toString("latin1")
+      .replace(
+        /stream\r?\n([\s\S]*?)\r?\nendstream/g,
+        (stream, data: string) => {
+          try {
+            return inflateSync(Buffer.from(data, "latin1")).toString("latin1");
+          } catch {
+            return stream;
+          }
+        },
+      )
+      .matchAll(/\/S \/(\w+)\n((?:\/Alt .*\n)?\/(?:A <<[^>]*>>|ID .*))\n/g),
+    ([, type, attributes]) =>
+      `${type} ${attributes!.replace(/\s+/g, " ").replace(/\.\d+/g, "")}`,
+  );
 
 const getPdfOutline = async (buffer: Uint8Array): Promise<string[]> => {
   const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
@@ -328,7 +350,7 @@ describe("e2e", () => {
       "[a[^1]](https://example.com)\n\n[^1]: b",
     );
     expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
-      "Root(Document(P(Link(# Reference(Link(# annotation)) annotation)) L(LI(Lbl(#) LBody(P(#))))))",
+      "Root(Document(P(Link(# Reference(Link(# annotation)) annotation)) Note(Lbl(#) P(#))))",
     ]);
   });
 
@@ -1250,6 +1272,18 @@ describe("e2e", () => {
       expect(await getPdfText(generated)).toBe("");
     });
 
+    it("with alt", async () => {
+      const image = await png();
+      const doc = await processor({
+        plugins: [
+          codeToImagePlugin({ render: ({ value }) => ({ image, alt: value }) }),
+        ],
+      }).process("```diagram\na\n```");
+      expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+        "Root(Document(P(Figure[a](#))))",
+      ]);
+    });
+
     it("falls back to code if it can't be embedded", async () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       try {
@@ -1313,6 +1347,7 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
   it("mermaid in a tight list", async () => {
@@ -1343,6 +1378,9 @@ describe("e2e", () => {
         },
       ],
     }).process(md);
+    const generated = doc.value as Uint8Array;
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(getPdfAttributes(generated)).toMatchSnapshot();
     const validator = await createValidator({
       wasm: await fs.readFile(
         require.resolve("@typfolio/verapdf-wasm/verapdf.wasm"),

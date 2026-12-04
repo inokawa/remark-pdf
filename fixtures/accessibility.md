@@ -25,6 +25,8 @@ code();
 - [x] Done
 -
 
+* Bullets only
+
 ## Tables
 
 | Head | [Link](https://example.com) |
@@ -47,6 +49,10 @@ code();
 | 14   | a                           |
 | 15   | a                           |
 | 16   | a                           |
+
+| One  | page |
+| ---- | ---- |
+| Cell | Cell |
 
 [^heading]: Footnote
 
