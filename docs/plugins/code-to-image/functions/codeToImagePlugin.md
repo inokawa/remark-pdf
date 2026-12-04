@@ -6,7 +6,7 @@
 
 > **codeToImagePlugin**(`__namedParameters`): [`RemarkPdfPlugin`](../../../index/type-aliases/RemarkPdfPlugin.md)
 
-Defined in: [plugins/code-to-image/index.ts:25](https://github.com/inokawa/remark-pdf/blob/5a5fac2f4e3b95fb3de9eee34a754b93df338055/src/plugins/code-to-image/index.ts#L25)
+Defined in: [plugins/code-to-image/index.ts:28](https://github.com/inokawa/remark-pdf/blob/a1b1f129c93bcfede303177682bda44e115c5016/src/plugins/code-to-image/index.ts#L28)
 
 A plugin to render "code" nodes as images, such as diagrams and charts written in their own languages.
 
