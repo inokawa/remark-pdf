@@ -552,7 +552,7 @@ export async function mdastToPdf(
   }) as hast.Root;
 
   const info: PDFKit.DocumentInfo = { Creator: "remark-pdf" };
-  if (title != null) {
+  if (title) {
     info.Title = title;
   }
 
@@ -566,7 +566,7 @@ export async function mdastToPdf(
     },
     layout: orientation,
     info,
-    displayTitle: title != null,
+    displayTitle: !!title,
     compress: true,
     objectStreams: true,
     // https://github.com/foliojs/pdfkit/issues/369#issuecomment-2545904551
