@@ -200,7 +200,16 @@ export const layoutBlock = (
   root: TNode,
   x: number,
   width: number,
-  opts: LayoutOptions,
+  {
+    isAnchor,
+    font: resolveFont,
+    lineHeight: resolveLineHeight,
+    ascent: resolveAscent,
+    descent: resolveDescent,
+    textWidth: resolveTextWidth,
+    imageSize,
+    maxImageHeight,
+  }: LayoutOptions,
 ): BlockBox => {
   // what the first line laid out takes, leaving none: the markers of the
   // items and the anchors of the elements it starts
@@ -265,7 +274,7 @@ export const layoutBlock = (
     width: number,
     style: ComputedStyle,
   ): BlockBox => {
-    if (opts.isAnchor(node)) {
+    if (isAnchor(node)) {
       leadAnchors.push(node);
     }
     const {
@@ -284,7 +293,7 @@ export const layoutBlock = (
     const markers = new Map<TNode, Marker>();
     if (node.tagName === "ul" || node.tagName === "ol") {
       const { fontSize } = style;
-      const font = opts.font(style);
+      const font = resolveFont(style);
       // mdast-util-to-hast gives a list a start only when it isn't 1
       const start = Number(node.attributes["start"] ?? 1);
       // a bullet is set off by half an em, as in LaTeX and Typst, to center it
@@ -305,7 +314,7 @@ export const layoutBlock = (
         left = Math.max(
           left,
           Math.ceil(
-            opts.textWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
+            resolveTextWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
           ),
         );
         const format: TextFormat = {
@@ -314,15 +323,15 @@ export const layoutBlock = (
           color: colorOf(node, "color", style),
           decorations: [],
         };
-        const ascent = opts.ascent(font, fontSize);
-        const descent = opts.descent(font, fontSize);
-        const lineHeight = opts.lineHeight(font, fontSize);
+        const ascent = resolveAscent(font, fontSize);
+        const descent = resolveDescent(font, fontSize);
+        const lineHeight = resolveLineHeight(font, fontSize);
         for (const { item, text } of marked) {
           markers.set(item, {
             item,
             text,
             format,
-            x: x + left - gap - opts.textWidth(text, font, fontSize),
+            x: x + left - gap - resolveTextWidth(text, font, fontSize),
             ascent,
             descent,
             lineHeight,
@@ -392,15 +401,18 @@ export const layoutBlock = (
                 break;
               case "img": {
                 const src = inline.attributes["src"]!;
-                const size = opts.imageSize(src);
+                const size = imageSize(src);
                 const scale = Math.min(
                   1,
                   contentWidth / size.width,
-                  opts.maxImageHeight / size.height,
+                  maxImageHeight / size.height,
                 );
                 const height = size.height * scale;
                 // at the bottom of its block's text, as CSS's text-bottom
-                const descent = opts.descent(opts.font(style), style.fontSize);
+                const descent = resolveDescent(
+                  resolveFont(style),
+                  style.fontSize,
+                );
                 const { marginLeft = 0, marginRight = 0 } =
                   computedStyleOf(inline);
                 pieces.push({
@@ -441,7 +453,7 @@ export const layoutBlock = (
                 if (!fontSize || !text) {
                   return;
                 }
-                const font = opts.font(inlineStyle);
+                const font = resolveFont(inlineStyle);
                 // every ancestor's, as CSS propagates them: TRE passes down
                 // only the nearest
                 // https://github.com/meliorence/react-native-render-html/issues/529
@@ -455,8 +467,8 @@ export const layoutBlock = (
                 }
                 // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
                 const size = script ? fontSize * SCRIPT_SIZE : fontSize;
-                const ascent = opts.ascent(font, size);
-                const descent = opts.descent(font, size);
+                const ascent = resolveAscent(font, size);
+                const descent = resolveDescent(font, size);
                 const rise =
                   script === "sup"
                     ? ascent * (1 / SCRIPT_SIZE - 1)
@@ -471,7 +483,7 @@ export const layoutBlock = (
                   fontSize: size,
                   ascent: ascent + rise,
                   descent: descent - rise,
-                  lineHeight: opts.lineHeight(font, size),
+                  lineHeight: resolveLineHeight(font, size),
                   color: colorOf(inline, "color", inlineStyle),
                   decorations: (["underline", "line-through"] as const).filter(
                     (line) => declared.includes(line),
@@ -520,7 +532,7 @@ export const layoutBlock = (
           const partWidth = (piece: Piece, text: string): number =>
             piece.type === "image"
               ? piece.marginLeft + piece.width + piece.marginRight
-              : opts.textWidth(text, piece.font, piece.fontSize);
+              : resolveTextWidth(text, piece.font, piece.fontSize);
           const widthOf = (from: number, to: number): number =>
             piecesIn(from, to).reduce(
               (acc, { piece, from, to }) =>
@@ -687,7 +699,7 @@ export const layoutBlock = (
             if (hyphenated && tail?.piece.type === "text") {
               const { piece } = tail;
               const hyphenWidth =
-                opts.textWidth(tail.text + "-", piece.font, piece.fontSize) -
+                resolveTextWidth(tail.text + "-", piece.font, piece.fontSize) -
                 tail.width;
               if (extent + hyphenWidth <= contentWidth) {
                 atoms.push({
@@ -734,7 +746,7 @@ export const layoutBlock = (
               baseline + Math.max(0, ...placed.map((p) => p.descent)) - nextY,
               spanned.length
                 ? 0
-                : opts.lineHeight(opts.font(style), style.fontSize),
+                : resolveLineHeight(resolveFont(style), style.fontSize),
               ...spanned.map(({ piece }) => piece.lineHeight),
               ...leadMarkers.map((m) => m.lineHeight),
             );
@@ -808,7 +820,7 @@ export const layoutBlock = (
     // an item without lines is a line of its markers
     if (node.tagName === "li" && leadMarkers.length) {
       const height = Math.max(
-        opts.lineHeight(opts.font(style), style.fontSize),
+        resolveLineHeight(resolveFont(style), style.fontSize),
         ...leadMarkers.map((m) => m.lineHeight),
       );
       const baseline = y + Math.max(...leadMarkers.map((m) => m.ascent));
