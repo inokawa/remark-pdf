@@ -94,9 +94,11 @@ export type Box = FlowBox | LineChild;
 interface LayoutOptions {
     readonly isAnchor: (node: TNode) => boolean;
     readonly font: (style: Style) => Font;
-    readonly lineHeight: (font: Font, fontSize: number) => number;
-    readonly ascent: (font: Font, fontSize: number) => number;
-    readonly descent: (font: Font, fontSize: number) => number;
+    readonly metrics: (font: Font, fontSize: number) => {
+        readonly ascent: number;
+        readonly descent: number;
+        readonly lineHeight: number;
+    };
     readonly textWidth: (text: string, font: Font, fontSize: number) => number;
     readonly imageSize: (src: string) => {
         readonly width: number;
@@ -104,7 +106,7 @@ interface LayoutOptions {
     };
     readonly maxImageHeight: number;
 }
-export declare const layoutBlock: (root: TNode, x: number, width: number, { isAnchor, font: resolveFont, lineHeight: resolveLineHeight, ascent: resolveAscent, descent: resolveDescent, textWidth: resolveTextWidth, imageSize, maxImageHeight, }: LayoutOptions) => BlockBox;
+export declare const layoutBlock: (root: TNode, x: number, width: number, { isAnchor, font: resolveFont, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, maxImageHeight, }: LayoutOptions) => BlockBox;
 interface Slice {
     readonly boxes: readonly FlowBox[];
     readonly frames: readonly FramedBox[];
