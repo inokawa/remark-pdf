@@ -57,11 +57,14 @@ const toPdf = async (text: string, options: PdfOptions) =>
     { type: "application/pdf" },
   );
 
-const SIZES = ["A3", "A4", "A5", "B4", "B5"] as const;
+// A0-A10, B0-B10 and C0-C10
+const SIZES = ["A", "B", "C"].flatMap((s) =>
+  Array.from({ length: 11 }, (_, i) => s + i),
+);
 
 const MARGINS = ["top", "bottom", "left", "right"] as const;
 
-const PROPERTIES = ["title", "lang"] as const;
+const LANGS = ["en", "ja", "zh", "ko", "fr", "de", "es", "ar"] as const;
 
 export default {
   title: "Playground",
@@ -85,17 +88,21 @@ const Controls = ({
         padding: 4,
       }}
     >
-      {PROPERTIES.map((k) => (
-        <React.Fragment key={k}>
-          <label>{k}</label>
-          <input
-            value={o[k] ?? ""}
-            onChange={(e) =>
-              onChange({ ...o, [k]: e.target.value || undefined })
-            }
-          />
-        </React.Fragment>
-      ))}
+      <label>title</label>
+      <input
+        value={o.title ?? ""}
+        onChange={(e) => onChange({ ...o, title: e.target.value || undefined })}
+      />
+      <label>lang</label>
+      <select
+        value={o.lang ?? ""}
+        onChange={(e) => onChange({ ...o, lang: e.target.value || undefined })}
+      >
+        <option value="">(none)</option>
+        {LANGS.map((k) => (
+          <option key={k}>{k}</option>
+        ))}
+      </select>
       <div style={{ gridColumn: "span 2", height: 12 }} />
       <label>size</label>
       <select
