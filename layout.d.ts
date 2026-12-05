@@ -104,7 +104,7 @@ interface LayoutOptions {
     };
     readonly maxImageHeight: number;
 }
-export declare const layoutBlock: (root: TNode, x: number, width: number, opts: LayoutOptions) => BlockBox;
+export declare const layoutBlock: (root: TNode, x: number, width: number, { isAnchor, font: resolveFont, lineHeight: resolveLineHeight, ascent: resolveAscent, descent: resolveDescent, textWidth: resolveTextWidth, imageSize, maxImageHeight, }: LayoutOptions) => BlockBox;
 interface Slice {
     readonly boxes: readonly FlowBox[];
     readonly frames: readonly FramedBox[];
