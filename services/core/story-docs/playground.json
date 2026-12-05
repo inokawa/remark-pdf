@@ -4,7 +4,7 @@
       "id": "playground",
       "name": "Playground",
       "path": "./stories/playground.stories.tsx",
-      "import": "import { MarkdownEditor, Preview } from 'remark-pdf';",
+      "import": "import React from 'react';",
       "stories": {
         "playground--readme": {
           "id": "playground--readme",

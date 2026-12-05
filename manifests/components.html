@@ -626,7 +626,7 @@
 <main>
   <div class="wrap">
     <div class="note ok" style="margin-bottom: 16px;">
-              Using <code>react-component-meta</code>. Generation took <strong>0.0s</strong>.
+              Using <code>react-component-meta</code>. Generation took <strong>0.1s</strong>.
             </div>
     <h2 class="section-title">Components</h2>
     <div class="grid" role="list">
@@ -674,18 +674,12 @@
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (30:0)
-&gt; 30 | export default {
+stories/playground.stories.tsx: (66:0)
+&gt; 66 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-} from &quot;react&quot;;
+import React, { useEffect, useMemo, useRef, useState } from &quot;react&quot;;
 import type { StoryObj } from &quot;@storybook/react-vite&quot;;
 import { unified } from &quot;unified&quot;;
 import markdown from &quot;remark-parse&quot;;
@@ -693,11 +687,15 @@ import gfm from &quot;remark-gfm&quot;;
 import frontmatter from &quot;remark-frontmatter&quot;;
 import math from &quot;remark-math&quot;;
 import { saveAs } from &quot;file-saver&quot;;
-import pdf from &quot;../src&quot;;
+import debounce from &quot;lodash.debounce&quot;;
+import EditorImpl from &quot;react-simple-code-editor&quot;;
+import hljs from &quot;highlight.js/lib/core&quot;;
+import markdownLang from &quot;highlight.js/lib/languages/markdown&quot;;
+import &quot;highlight.js/styles/github.css&quot;;
+import pdf, { type PdfOptions } from &quot;../src&quot;;
 import { latexPlugin } from &quot;../src/plugins/latex&quot;;
 import { shikiPlugin } from &quot;../src/plugins/shiki&quot;;
 import { mermaidPlugin } from &quot;../src/plugins/mermaid&quot;;
-import MarkdownEditor from &quot;./components/editor&quot;;
 // @ts-expect-error no type definition
 import readmeMd from &quot;../README.md?raw&quot;;
 // @ts-expect-error no type definition
@@ -706,106 +704,249 @@ import codeTs from &quot;../src/mdast-util-to-pdf.ts?raw&quot;;
 import latexMd from &quot;../fixtures/latex.md?raw&quot;;
 // @ts-expect-error no type definition
 import mermaidMd from &quot;../fixtures/mermaid.md?raw&quot;;
-import { Preview } from &quot;./components/preview&quot;;
+
+hljs.registerLanguage(&quot;markdown&quot;, markdownLang);
+
+// react-simple-code-editor is CJS with `exports.default`, which Rolldown&#39;s interop gives as the module object
+const Editor = ((EditorImpl as unknown as { default?: typeof EditorImpl })
+  .default ?? EditorImpl) as typeof EditorImpl;
+
+const plugins = [
+  latexPlugin(),
+  mermaidPlugin(),
+  shikiPlugin({ theme: &quot;everforest-dark&quot; }),
+];
+
+const toPdf = async (text: string, options: PdfOptions) =&gt;
+  new Blob(
+    [
+      (
+        await unified()
+          .use(markdown)
+          .use(gfm)
+          .use(frontmatter)
+          .use(math)
+          .use(pdf, {
+            ...options,
+            image: true,
+            plugins,
+            styles: { head1: { fontSize: 24 } },
+          })
+          .process(text)
+      ).value as BlobPart,
+    ],
+    { type: &quot;application/pdf&quot; },
+  );
+
+const SIZES = [&quot;A3&quot;, &quot;A4&quot;, &quot;A5&quot;, &quot;B4&quot;, &quot;B5&quot;] as const;
+
+const MARGINS = [&quot;top&quot;, &quot;bottom&quot;, &quot;left&quot;, &quot;right&quot;] as const;
+
+const PROPERTIES = [&quot;title&quot;, &quot;lang&quot;] as const;
 
 export default {
   title: &quot;Playground&quot;,
 };
 
-const Section = ({
-  title,
-  children,
+const Controls = ({
+  value: o,
+  onChange,
 }: {
-  title: string;
-  children: React.ReactNode;
-}) =&gt; (
-  &lt;div
-    style={{ flex: 1, width: &quot;48vh&quot;, display: &quot;flex&quot;, flexDirection: &quot;column&quot; }}
-  &gt;
-    &lt;h3
+  value: PdfOptions;
+  onChange: (o: PdfOptions) =&gt; void;
+}) =&gt; {
+  const margin = typeof o.margin === &quot;number&quot; ? {} : o.margin;
+  return (
+    &lt;div
       style={{
-        fontFamily: &quot;Nunito Sans, -apple-system, sans-serif&quot;,
-        margin: 0,
-        padding: &quot;2px 5px&quot;,
-        textAlign: &quot;center&quot;,
-        border: &quot;3px solid #ffffff&quot;,
-        backgroundColor: &quot;rgb(246, 249, 252)&quot;,
+        display: &quot;grid&quot;,
+        gridTemplateColumns: &quot;auto 6em&quot;,
+        alignContent: &quot;start&quot;,
+        gap: 4,
+        padding: 4,
       }}
     &gt;
-      {title}
-    &lt;/h3&gt;
-    {children}
-  &lt;/div&gt;
-);
+      {PROPERTIES.map((k) =&gt; (
+        &lt;React.Fragment key={k}&gt;
+          &lt;label&gt;{k}&lt;/label&gt;
+          &lt;input
+            value={o[k] ?? &quot;&quot;}
+            onChange={(e) =&gt;
+              onChange({ ...o, [k]: e.target.value || undefined })
+            }
+          /&gt;
+        &lt;/React.Fragment&gt;
+      ))}
+      &lt;div style={{ gridColumn: &quot;span 2&quot;, height: 12 }} /&gt;
+      &lt;label&gt;size&lt;/label&gt;
+      &lt;select
+        value={o.size ?? &quot;A4&quot;}
+        onChange={(e) =&gt;
+          onChange({ ...o, size: e.target.value as PdfOptions[&quot;size&quot;] })
+        }
+      &gt;
+        {SIZES.map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
+      &lt;/select&gt;
+      &lt;label&gt;orientation&lt;/label&gt;
+      &lt;select
+        value={o.orientation ?? &quot;portrait&quot;}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            orientation: e.target.value as PdfOptions[&quot;orientation&quot;],
+          })
+        }
+      &gt;
+        &lt;option&gt;portrait&lt;/option&gt;
+        &lt;option&gt;landscape&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;margin (pt)&lt;/label&gt;
+      {MARGINS.map((k) =&gt; (
+        &lt;React.Fragment key={k}&gt;
+          &lt;label style={{ paddingLeft: &quot;1em&quot; }}&gt;{k}&lt;/label&gt;
+          &lt;input
+            type=&quot;number&quot;
+            min={0}
+            value={margin?.[k] ?? 40}
+            onChange={(e) =&gt;
+              onChange({
+                ...o,
+                margin: { ...margin, [k]: e.target.valueAsNumber || 0 },
+              })
+            }
+          /&gt;
+        &lt;/React.Fragment&gt;
+      ))}
+      &lt;label&gt;spacing (pt)&lt;/label&gt;
+      &lt;input
+        type=&quot;number&quot;
+        min={0}
+        value={o.spacing ?? 0}
+        onChange={(e) =&gt;
+          onChange({ ...o, spacing: e.target.valueAsNumber || 0 })
+        }
+      /&gt;
+      &lt;label&gt;thematicBreak&lt;/label&gt;
+      &lt;select
+        value={o.thematicBreak ?? &quot;pagebreak&quot;}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            thematicBreak: e.target.value as PdfOptions[&quot;thematicBreak&quot;],
+          })
+        }
+      &gt;
+        &lt;option&gt;pagebreak&lt;/option&gt;
+        &lt;option&gt;line&lt;/option&gt;
+      &lt;/select&gt;
+    &lt;/div&gt;
+  );
+};
 
-const toPdfProcessor = unified()
-  .use(markdown)
-  .use(gfm)
-  .use(frontmatter)
-  .use(math)
-  .use(pdf, {
-    image: true,
-    plugins: [
-      latexPlugin(),
-      mermaidPlugin(),
-      shikiPlugin({ theme: &quot;everforest-dark&quot; }),
-    ],
-    spacing: 4,
-    styles: {
-      head1: {
-        fontSize: 24,
-      },
-    },
-  });
+const MarkdownEditor = ({
+  initialValue,
+  onChange,
+}: {
+  initialValue: string;
+  onChange: (text: string) =&gt; void;
+}) =&gt; {
+  const [code, setCode] = useState(initialValue);
+  return (
+    &lt;div
+      style={{
+        flex: 1,
+        minWidth: 0,
+        overflowY: &quot;auto&quot;,
+        border: &quot;1px solid #767676&quot;,
+      }}
+    &gt;
+      &lt;Editor
+        value={code}
+        onValueChange={(code) =&gt; {
+          setCode(code);
+          onChange(code);
+        }}
+        highlight={(code) =&gt;
+          hljs.highlight(code, { language: &quot;markdown&quot; }).value
+        }
+        style={{ fontFamily: &#39;&quot;Menlo&quot;, &quot;Fira Code&quot;, monospace&#39;, fontSize: 12 }}
+      /&gt;
+    &lt;/div&gt;
+  );
+};
 
-const Component = ({ text }: { text: string }) =&gt; {
-  const [pending, startTransition] = useTransition();
-  const [data, setData] = useState&lt;Blob | null&gt;(null);
-  const makePdf = useCallback((contents: string) =&gt; {
-    startTransition(async () =&gt; {
-      const res = await toPdfProcessor.process(contents);
-      setData(
-        new Blob([res.value as BlobPart], {
-          type: &quot;application/pdf&quot;,
-        }),
-      );
-    });
-  }, []);
+const Preview = ({ data }: { data: Blob }) =&gt; {
+  const url = useMemo(() =&gt; URL.createObjectURL(data), [data]);
+
+  const prev = useRef(url);
   useEffect(() =&gt; {
-    makePdf(text);
+    const prevUrl = prev.current;
+    if (prevUrl !== url) {
+      URL.revokeObjectURL(prevUrl);
+    }
+
+    prev.current = url;
+  }, [url]);
+
+  return &lt;iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} /&gt;;
+};
+
+const Component = ({ text: initialText }: { text: string }) =&gt; {
+  const [text, setText] = useState(initialText);
+  const [options, setOptions] = useState&lt;PdfOptions&gt;({
+    title: &quot;example&quot;,
+    spacing: 4,
+  });
+  const [data, setData] = useState&lt;Blob | null&gt;(null);
+
+  const render = useMemo(
+    () =&gt;
+      debounce(async (text: string, options: PdfOptions) =&gt; {
+        setData(await toPdf(text, options));
+      }, 1000),
+    [],
+  );
+  useEffect(() =&gt; {
+    render(text, options);
+  }, [text, options]);
+  useEffect(() =&gt; {
+    // Render immediately on mount
+    render.flush();
   }, []);
+
   return (
     &lt;div
       style={{
         width: &quot;100vw&quot;,
         height: &quot;100vh&quot;,
         display: &quot;flex&quot;,
-        flexDirection: &quot;row&quot;,
+        flexDirection: &quot;column&quot;,
         fontSize: &quot;10.5pt&quot;,
       }}
     &gt;
-      &lt;div style={{ position: &quot;absolute&quot;, right: 0, top: 0 }}&gt;
+      &lt;div&gt;
         &lt;button
-          disabled={!data}
-          onClick={() =&gt; {
-            if (data) {
-              saveAs(data, &quot;example.pdf&quot;);
-            }
+          disabled={!options.title}
+          onClick={async () =&gt; {
+            saveAs(await toPdf(text, options), `${options.title}.pdf`);
           }}
         &gt;
-          download
+          {&quot;download pdf&quot;}
         &lt;/button&gt;
       &lt;/div&gt;
-      &lt;Section title=&quot;Edit markdown here&quot;&gt;
-        &lt;MarkdownEditor initialValue={text} onChange={makePdf} /&gt;
-      &lt;/Section&gt;
-      &lt;Section title=&quot;Live PDF preview&quot;&gt;
-        {pending || !data ? (
-          &lt;div style={{ textAlign: &quot;center&quot; }}&gt;rendering...&lt;/div&gt;
-        ) : (
-          &lt;Preview data={data} /&gt;
-        )}
-      &lt;/Section&gt;
+      &lt;div style={{ flex: 1, display: &quot;flex&quot;, minHeight: 0 }}&gt;
+        &lt;MarkdownEditor initialValue={initialText} onChange={setText} /&gt;
+        &lt;div style={{ flex: 1, minWidth: 0, display: &quot;flex&quot; }}&gt;
+          {data ? (
+            &lt;Preview data={data} /&gt;
+          ) : (
+            &lt;div style={{ flex: 1, textAlign: &quot;center&quot; }}&gt;rendering...&lt;/div&gt;
+          )}
+        &lt;/div&gt;
+        &lt;Controls value={options} onChange={setOptions} /&gt;
+      &lt;/div&gt;
     &lt;/div&gt;
   );
 };
@@ -846,7 +987,7 @@ export const Mermaid: StoryObj = {
                 <div class="row">
                   <span class="ex-name">Imports</span>
                 </div>
-                <pre><code>import { MarkdownEditor, Preview } from 'remark-pdf';</code></pre>
+                <pre><code>import React from 'react';</code></pre>
               </div>
           
           
@@ -948,18 +1089,12 @@ export const Mermaid: StoryObj = {
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (30:0)
-&gt; 30 | export default {
+stories/playground.stories.tsx: (66:0)
+&gt; 66 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-} from &quot;react&quot;;
+import React, { useEffect, useMemo, useRef, useState } from &quot;react&quot;;
 import type { StoryObj } from &quot;@storybook/react-vite&quot;;
 import { unified } from &quot;unified&quot;;
 import markdown from &quot;remark-parse&quot;;
@@ -967,11 +1102,15 @@ import gfm from &quot;remark-gfm&quot;;
 import frontmatter from &quot;remark-frontmatter&quot;;
 import math from &quot;remark-math&quot;;
 import { saveAs } from &quot;file-saver&quot;;
-import pdf from &quot;../src&quot;;
+import debounce from &quot;lodash.debounce&quot;;
+import EditorImpl from &quot;react-simple-code-editor&quot;;
+import hljs from &quot;highlight.js/lib/core&quot;;
+import markdownLang from &quot;highlight.js/lib/languages/markdown&quot;;
+import &quot;highlight.js/styles/github.css&quot;;
+import pdf, { type PdfOptions } from &quot;../src&quot;;
 import { latexPlugin } from &quot;../src/plugins/latex&quot;;
 import { shikiPlugin } from &quot;../src/plugins/shiki&quot;;
 import { mermaidPlugin } from &quot;../src/plugins/mermaid&quot;;
-import MarkdownEditor from &quot;./components/editor&quot;;
 // @ts-expect-error no type definition
 import readmeMd from &quot;../README.md?raw&quot;;
 // @ts-expect-error no type definition
@@ -980,106 +1119,249 @@ import codeTs from &quot;../src/mdast-util-to-pdf.ts?raw&quot;;
 import latexMd from &quot;../fixtures/latex.md?raw&quot;;
 // @ts-expect-error no type definition
 import mermaidMd from &quot;../fixtures/mermaid.md?raw&quot;;
-import { Preview } from &quot;./components/preview&quot;;
+
+hljs.registerLanguage(&quot;markdown&quot;, markdownLang);
+
+// react-simple-code-editor is CJS with `exports.default`, which Rolldown&#39;s interop gives as the module object
+const Editor = ((EditorImpl as unknown as { default?: typeof EditorImpl })
+  .default ?? EditorImpl) as typeof EditorImpl;
+
+const plugins = [
+  latexPlugin(),
+  mermaidPlugin(),
+  shikiPlugin({ theme: &quot;everforest-dark&quot; }),
+];
+
+const toPdf = async (text: string, options: PdfOptions) =&gt;
+  new Blob(
+    [
+      (
+        await unified()
+          .use(markdown)
+          .use(gfm)
+          .use(frontmatter)
+          .use(math)
+          .use(pdf, {
+            ...options,
+            image: true,
+            plugins,
+            styles: { head1: { fontSize: 24 } },
+          })
+          .process(text)
+      ).value as BlobPart,
+    ],
+    { type: &quot;application/pdf&quot; },
+  );
+
+const SIZES = [&quot;A3&quot;, &quot;A4&quot;, &quot;A5&quot;, &quot;B4&quot;, &quot;B5&quot;] as const;
+
+const MARGINS = [&quot;top&quot;, &quot;bottom&quot;, &quot;left&quot;, &quot;right&quot;] as const;
+
+const PROPERTIES = [&quot;title&quot;, &quot;lang&quot;] as const;
 
 export default {
   title: &quot;Playground&quot;,
 };
 
-const Section = ({
-  title,
-  children,
+const Controls = ({
+  value: o,
+  onChange,
 }: {
-  title: string;
-  children: React.ReactNode;
-}) =&gt; (
-  &lt;div
-    style={{ flex: 1, width: &quot;48vh&quot;, display: &quot;flex&quot;, flexDirection: &quot;column&quot; }}
-  &gt;
-    &lt;h3
+  value: PdfOptions;
+  onChange: (o: PdfOptions) =&gt; void;
+}) =&gt; {
+  const margin = typeof o.margin === &quot;number&quot; ? {} : o.margin;
+  return (
+    &lt;div
       style={{
-        fontFamily: &quot;Nunito Sans, -apple-system, sans-serif&quot;,
-        margin: 0,
-        padding: &quot;2px 5px&quot;,
-        textAlign: &quot;center&quot;,
-        border: &quot;3px solid #ffffff&quot;,
-        backgroundColor: &quot;rgb(246, 249, 252)&quot;,
+        display: &quot;grid&quot;,
+        gridTemplateColumns: &quot;auto 6em&quot;,
+        alignContent: &quot;start&quot;,
+        gap: 4,
+        padding: 4,
       }}
     &gt;
-      {title}
-    &lt;/h3&gt;
-    {children}
-  &lt;/div&gt;
-);
+      {PROPERTIES.map((k) =&gt; (
+        &lt;React.Fragment key={k}&gt;
+          &lt;label&gt;{k}&lt;/label&gt;
+          &lt;input
+            value={o[k] ?? &quot;&quot;}
+            onChange={(e) =&gt;
+              onChange({ ...o, [k]: e.target.value || undefined })
+            }
+          /&gt;
+        &lt;/React.Fragment&gt;
+      ))}
+      &lt;div style={{ gridColumn: &quot;span 2&quot;, height: 12 }} /&gt;
+      &lt;label&gt;size&lt;/label&gt;
+      &lt;select
+        value={o.size ?? &quot;A4&quot;}
+        onChange={(e) =&gt;
+          onChange({ ...o, size: e.target.value as PdfOptions[&quot;size&quot;] })
+        }
+      &gt;
+        {SIZES.map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
+      &lt;/select&gt;
+      &lt;label&gt;orientation&lt;/label&gt;
+      &lt;select
+        value={o.orientation ?? &quot;portrait&quot;}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            orientation: e.target.value as PdfOptions[&quot;orientation&quot;],
+          })
+        }
+      &gt;
+        &lt;option&gt;portrait&lt;/option&gt;
+        &lt;option&gt;landscape&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;margin (pt)&lt;/label&gt;
+      {MARGINS.map((k) =&gt; (
+        &lt;React.Fragment key={k}&gt;
+          &lt;label style={{ paddingLeft: &quot;1em&quot; }}&gt;{k}&lt;/label&gt;
+          &lt;input
+            type=&quot;number&quot;
+            min={0}
+            value={margin?.[k] ?? 40}
+            onChange={(e) =&gt;
+              onChange({
+                ...o,
+                margin: { ...margin, [k]: e.target.valueAsNumber || 0 },
+              })
+            }
+          /&gt;
+        &lt;/React.Fragment&gt;
+      ))}
+      &lt;label&gt;spacing (pt)&lt;/label&gt;
+      &lt;input
+        type=&quot;number&quot;
+        min={0}
+        value={o.spacing ?? 0}
+        onChange={(e) =&gt;
+          onChange({ ...o, spacing: e.target.valueAsNumber || 0 })
+        }
+      /&gt;
+      &lt;label&gt;thematicBreak&lt;/label&gt;
+      &lt;select
+        value={o.thematicBreak ?? &quot;pagebreak&quot;}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            thematicBreak: e.target.value as PdfOptions[&quot;thematicBreak&quot;],
+          })
+        }
+      &gt;
+        &lt;option&gt;pagebreak&lt;/option&gt;
+        &lt;option&gt;line&lt;/option&gt;
+      &lt;/select&gt;
+    &lt;/div&gt;
+  );
+};
 
-const toPdfProcessor = unified()
-  .use(markdown)
-  .use(gfm)
-  .use(frontmatter)
-  .use(math)
-  .use(pdf, {
-    image: true,
-    plugins: [
-      latexPlugin(),
-      mermaidPlugin(),
-      shikiPlugin({ theme: &quot;everforest-dark&quot; }),
-    ],
-    spacing: 4,
-    styles: {
-      head1: {
-        fontSize: 24,
-      },
-    },
-  });
+const MarkdownEditor = ({
+  initialValue,
+  onChange,
+}: {
+  initialValue: string;
+  onChange: (text: string) =&gt; void;
+}) =&gt; {
+  const [code, setCode] = useState(initialValue);
+  return (
+    &lt;div
+      style={{
+        flex: 1,
+        minWidth: 0,
+        overflowY: &quot;auto&quot;,
+        border: &quot;1px solid #767676&quot;,
+      }}
+    &gt;
+      &lt;Editor
+        value={code}
+        onValueChange={(code) =&gt; {
+          setCode(code);
+          onChange(code);
+        }}
+        highlight={(code) =&gt;
+          hljs.highlight(code, { language: &quot;markdown&quot; }).value
+        }
+        style={{ fontFamily: &#39;&quot;Menlo&quot;, &quot;Fira Code&quot;, monospace&#39;, fontSize: 12 }}
+      /&gt;
+    &lt;/div&gt;
+  );
+};
 
-const Component = ({ text }: { text: string }) =&gt; {
-  const [pending, startTransition] = useTransition();
-  const [data, setData] = useState&lt;Blob | null&gt;(null);
-  const makePdf = useCallback((contents: string) =&gt; {
-    startTransition(async () =&gt; {
-      const res = await toPdfProcessor.process(contents);
-      setData(
-        new Blob([res.value as BlobPart], {
-          type: &quot;application/pdf&quot;,
-        }),
-      );
-    });
-  }, []);
+const Preview = ({ data }: { data: Blob }) =&gt; {
+  const url = useMemo(() =&gt; URL.createObjectURL(data), [data]);
+
+  const prev = useRef(url);
   useEffect(() =&gt; {
-    makePdf(text);
+    const prevUrl = prev.current;
+    if (prevUrl !== url) {
+      URL.revokeObjectURL(prevUrl);
+    }
+
+    prev.current = url;
+  }, [url]);
+
+  return &lt;iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} /&gt;;
+};
+
+const Component = ({ text: initialText }: { text: string }) =&gt; {
+  const [text, setText] = useState(initialText);
+  const [options, setOptions] = useState&lt;PdfOptions&gt;({
+    title: &quot;example&quot;,
+    spacing: 4,
+  });
+  const [data, setData] = useState&lt;Blob | null&gt;(null);
+
+  const render = useMemo(
+    () =&gt;
+      debounce(async (text: string, options: PdfOptions) =&gt; {
+        setData(await toPdf(text, options));
+      }, 1000),
+    [],
+  );
+  useEffect(() =&gt; {
+    render(text, options);
+  }, [text, options]);
+  useEffect(() =&gt; {
+    // Render immediately on mount
+    render.flush();
   }, []);
+
   return (
     &lt;div
       style={{
         width: &quot;100vw&quot;,
         height: &quot;100vh&quot;,
         display: &quot;flex&quot;,
-        flexDirection: &quot;row&quot;,
+        flexDirection: &quot;column&quot;,
         fontSize: &quot;10.5pt&quot;,
       }}
     &gt;
-      &lt;div style={{ position: &quot;absolute&quot;, right: 0, top: 0 }}&gt;
+      &lt;div&gt;
         &lt;button
-          disabled={!data}
-          onClick={() =&gt; {
-            if (data) {
-              saveAs(data, &quot;example.pdf&quot;);
-            }
+          disabled={!options.title}
+          onClick={async () =&gt; {
+            saveAs(await toPdf(text, options), `${options.title}.pdf`);
           }}
         &gt;
-          download
+          {&quot;download pdf&quot;}
         &lt;/button&gt;
       &lt;/div&gt;
-      &lt;Section title=&quot;Edit markdown here&quot;&gt;
-        &lt;MarkdownEditor initialValue={text} onChange={makePdf} /&gt;
-      &lt;/Section&gt;
-      &lt;Section title=&quot;Live PDF preview&quot;&gt;
-        {pending || !data ? (
-          &lt;div style={{ textAlign: &quot;center&quot; }}&gt;rendering...&lt;/div&gt;
-        ) : (
-          &lt;Preview data={data} /&gt;
-        )}
-      &lt;/Section&gt;
+      &lt;div style={{ flex: 1, display: &quot;flex&quot;, minHeight: 0 }}&gt;
+        &lt;MarkdownEditor initialValue={initialText} onChange={setText} /&gt;
+        &lt;div style={{ flex: 1, minWidth: 0, display: &quot;flex&quot; }}&gt;
+          {data ? (
+            &lt;Preview data={data} /&gt;
+          ) : (
+            &lt;div style={{ flex: 1, textAlign: &quot;center&quot; }}&gt;rendering...&lt;/div&gt;
+          )}
+        &lt;/div&gt;
+        &lt;Controls value={options} onChange={setOptions} /&gt;
+      &lt;/div&gt;
     &lt;/div&gt;
   );
 };
@@ -1120,7 +1402,7 @@ export const Mermaid: StoryObj = {
                 <div class="row">
                   <span class="ex-name">Imports</span>
                 </div>
-                <pre><code>import { MarkdownEditor, Preview } from 'remark-pdf';</code></pre>
+                <pre><code>import React from 'react';</code></pre>
               </div>
           
           
