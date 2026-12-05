@@ -843,12 +843,15 @@ export async function mdastToPdf(
       // every node inherits a registered font from the base style
       font: ({ fontFamily, fontWeight, fontStyle }) =>
         resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),
-      lineHeight: (font, fontSize) =>
-        doc.font(font.name).fontSize(fontSize).currentLineHeight(true),
-      ascent: (font, fontSize) =>
-        doc.font(font.name).fontSize(fontSize).currentLineHeight() -
-        descentOf(font.name) * fontSize,
-      descent: (font, fontSize) => descentOf(font.name) * fontSize,
+      metrics: (font, fontSize) => {
+        doc.font(font.name).fontSize(fontSize);
+        const descent = descentOf(font.name) * fontSize;
+        return {
+          ascent: doc.currentLineHeight() - descent,
+          descent,
+          lineHeight: doc.currentLineHeight(true),
+        };
+      },
       textWidth: (text, font, fontSize) =>
         doc.font(font.name).fontSize(fontSize).widthOfString(text),
       imageSize: (src) => images.get(src)!,

@@ -180,10 +180,15 @@ interface Marker {
 interface LayoutOptions {
   readonly isAnchor: (node: TNode) => boolean;
   readonly font: (style: Style) => Font;
-  // with the font's line gap, which ascent and descent are without
-  readonly lineHeight: (font: Font, fontSize: number) => number;
-  readonly ascent: (font: Font, fontSize: number) => number;
-  readonly descent: (font: Font, fontSize: number) => number;
+  // lineHeight with the font's line gap, which ascent and descent are without
+  readonly metrics: (
+    font: Font,
+    fontSize: number,
+  ) => {
+    readonly ascent: number;
+    readonly descent: number;
+    readonly lineHeight: number;
+  };
   readonly textWidth: (text: string, font: Font, fontSize: number) => number;
   readonly imageSize: (src: string) => {
     readonly width: number;
@@ -203,9 +208,7 @@ export const layoutBlock = (
   {
     isAnchor,
     font: resolveFont,
-    lineHeight: resolveLineHeight,
-    ascent: resolveAscent,
-    descent: resolveDescent,
+    metrics: resolveMetrics,
     textWidth: resolveTextWidth,
     imageSize,
     maxImageHeight,
@@ -293,11 +296,29 @@ export const layoutBlock = (
       paddingBottom = 0,
       paddingLeft = 0,
     } = style;
+    const pre = whiteSpace === "pre";
     const { tagName, children: childNodes } = node;
     const childStyles = childNodes.map(computedStyleOf);
     const font = resolveFont(style);
-    const descent = resolveDescent(font, fontSize);
-    const lineHeight = resolveLineHeight(font, fontSize);
+    const { ascent, descent, lineHeight } = resolveMetrics(font, fontSize);
+    // the baseline and height of a line of the parts and the lead's markers;
+    // the block's line height if it spans no part
+    const lineOf = (
+      top: number,
+      placed: readonly Piece[],
+      spanned: readonly Piece[],
+    ): { readonly baseline: number; readonly height: number } => {
+      const metrics = [...placed, ...leadMarkers];
+      const baseline = top + Math.max(0, ...metrics.map((m) => m.ascent));
+      return {
+        baseline,
+        height: Math.max(
+          baseline + Math.max(0, ...metrics.map((m) => m.descent)) - top,
+          spanned.length ? 0 : lineHeight,
+          ...[...spanned, ...leadMarkers].map((m) => m.lineHeight),
+        ),
+      };
+    };
     // a list's markers, right-aligned in its left padding widened to fit them;
     // the items with one are counted with all, as CSS does
     let left = borderLeftWidth + paddingLeft;
@@ -332,7 +353,6 @@ export const layoutBlock = (
           color: colorOf(node, "color", style),
           decorations: [],
         };
-        const ascent = resolveAscent(font, fontSize);
         for (const { item, text } of marked) {
           markers.set(item, {
             item,
@@ -385,7 +405,6 @@ export const layoutBlock = (
         if (child.type !== "block") {
           nextY += collapse(pending);
           pending = [];
-          const pre = whiteSpace === "pre";
 
           const pieces: Piece[] = [];
           let paragraph = "";
@@ -470,8 +489,10 @@ export const layoutBlock = (
                 }
                 // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
                 const size = script ? fontSize * SCRIPT_SIZE : fontSize;
-                const ascent = resolveAscent(font, size);
-                const descent = resolveDescent(font, size);
+                const { ascent, descent, lineHeight } = resolveMetrics(
+                  font,
+                  size,
+                );
                 const rise =
                   script === "sup"
                     ? ascent * (1 / SCRIPT_SIZE - 1)
@@ -486,7 +507,7 @@ export const layoutBlock = (
                   fontSize: size,
                   ascent: ascent + rise,
                   descent: descent - rise,
-                  lineHeight: resolveLineHeight(font, size),
+                  lineHeight,
                   color: colorOf(inline, "color", inlineStyle),
                   decorations: (["underline", "line-through"] as const).filter(
                     (line) => declared.includes(line),
@@ -556,7 +577,6 @@ export const layoutBlock = (
           }[] => {
             const lines: ReturnType<typeof breakLines> = [];
             let lineFrom = 0;
-            let lineWidth = 0;
             const breakLine = (
               to: number,
               hyphenated = false,
@@ -573,7 +593,6 @@ export const layoutBlock = (
               }
               lines.push({ from: lineFrom, end, breakEnd, hyphenated });
               lineFrom = breakEnd;
-              lineWidth = 0;
             };
             const breaker = new LineBreaker(paragraph);
             let from = 0;
@@ -588,8 +607,8 @@ export const layoutBlock = (
               const visibleWidth = widthOf(from, visibleEnd);
               if (
                 to > from &&
-                lineWidth + visibleWidth > contentWidth &&
-                from > lineFrom
+                from > lineFrom &&
+                widthOf(lineFrom, visibleEnd) > contentWidth
               ) {
                 breakLine(from, paragraph[from - 1] === SOFT_HYPHEN);
               }
@@ -606,7 +625,6 @@ export const layoutBlock = (
                   }
                 }
               }
-              lineWidth += widthOf(Math.max(from, lineFrom), to);
               if (required) {
                 breakLine(to, false, position);
               }
@@ -626,7 +644,9 @@ export const layoutBlock = (
             const line = piecesIn(lineFrom, end);
             // with the spaces dropped at its end; an empty line of the
             // block's font
-            const spanned = piecesIn(lineFrom, breakEnd);
+            const spanned = piecesIn(lineFrom, breakEnd).map(
+              ({ piece }) => piece,
+            );
             // placed in visual order, painted in reading order, by the
             // embedding levels of the paragraph and UAX #9's rules for a line.
             // pdfkit shapes each word with fontkit, which turns a right-to-left
@@ -742,14 +762,10 @@ export const layoutBlock = (
               }
               previous = link;
             }
-            const placed = [...atoms.map(({ piece }) => piece), ...leadMarkers];
-            const baseline =
-              nextY + Math.max(0, ...placed.map((p) => p.ascent));
-            const height = Math.max(
-              baseline + Math.max(0, ...placed.map((p) => p.descent)) - nextY,
-              spanned.length ? 0 : lineHeight,
-              ...spanned.map(({ piece }) => piece.lineHeight),
-              ...leadMarkers.map((m) => m.lineHeight),
+            const { baseline, height } = lineOf(
+              nextY,
+              atoms.map(({ piece }) => piece),
+              spanned,
             );
             const boxes = takeLead(contentX, nextY, baseline);
             for (const atom of atoms) {
@@ -820,11 +836,7 @@ export const layoutBlock = (
     }
     // an item without lines is a line of its markers
     if (tagName === "li" && leadMarkers.length) {
-      const height = Math.max(
-        lineHeight,
-        ...leadMarkers.map((m) => m.lineHeight),
-      );
-      const baseline = y + Math.max(...leadMarkers.map((m) => m.ascent));
+      const { baseline, height } = lineOf(y, [], []);
       children.unshift({
         type: "line",
         y,
