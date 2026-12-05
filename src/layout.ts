@@ -278,6 +278,12 @@ export const layoutBlock = (
       leadAnchors.push(node);
     }
     const {
+      fontSize,
+      whiteSpace,
+      textAlign,
+      listStyleType,
+      flexDirection,
+      backgroundColor,
       borderTopWidth = 0,
       borderRightWidth = 0,
       borderBottomWidth = 0,
@@ -287,22 +293,25 @@ export const layoutBlock = (
       paddingBottom = 0,
       paddingLeft = 0,
     } = style;
+    const { tagName, children: childNodes } = node;
+    const childStyles = childNodes.map(computedStyleOf);
+    const font = resolveFont(style);
+    const descent = resolveDescent(font, fontSize);
+    const lineHeight = resolveLineHeight(font, fontSize);
     // a list's markers, right-aligned in its left padding widened to fit them;
     // the items with one are counted with all, as CSS does
     let left = borderLeftWidth + paddingLeft;
     const markers = new Map<TNode, Marker>();
-    if (node.tagName === "ul" || node.tagName === "ol") {
-      const { fontSize } = style;
-      const font = resolveFont(style);
+    if (tagName === "ul" || tagName === "ol") {
       // mdast-util-to-hast gives a list a start only when it isn't 1
       const start = Number(node.attributes["start"] ?? 1);
       // a bullet is set off by half an em, as in LaTeX and Typst, to center it
       // about where a number is
-      const decimal = style.listStyleType === "decimal";
+      const decimal = listStyleType === "decimal";
       const gap = decimal ? 0 : fontSize / 2;
       const marked: { readonly item: TNode; readonly text: string }[] = [];
-      node.children.forEach((item, i) => {
-        if (computedStyleOf(item).listStyleType !== "none") {
+      childNodes.forEach((item, i) => {
+        if (childStyles[i]!.listStyleType !== "none") {
           marked.push({
             item,
             text: decimal ? `${start + i}. ` : "\u2022",
@@ -324,8 +333,6 @@ export const layoutBlock = (
           decorations: [],
         };
         const ascent = resolveAscent(font, fontSize);
-        const descent = resolveDescent(font, fontSize);
-        const lineHeight = resolveLineHeight(font, fontSize);
         for (const { item, text } of marked) {
           markers.set(item, {
             item,
@@ -344,17 +351,18 @@ export const layoutBlock = (
     let nextY = y + borderTopWidth + paddingTop;
     const children: FlowBox[] = [];
 
-    const row = style.flexDirection === "row";
+    const row = flexDirection === "row";
     if (row) {
-      const items = node.children;
-      const styles = items.map(computedStyleOf);
       const free =
         contentWidth -
-        styles.reduce((acc, { flexBasis = 0 }) => acc + flexBasis, 0);
-      const grow = styles.reduce((acc, { flexGrow = 0 }) => acc + flexGrow, 0);
+        childStyles.reduce((acc, { flexBasis = 0 }) => acc + flexBasis, 0);
+      const grow = childStyles.reduce(
+        (acc, { flexGrow = 0 }) => acc + flexGrow,
+        0,
+      );
       let nextX = contentX;
-      const boxes = items.map((item, i) => {
-        const itemStyle = styles[i]!;
+      const boxes = childNodes.map((item, i) => {
+        const itemStyle = childStyles[i]!;
         const { flexGrow = 0, flexBasis = 0 } = itemStyle;
         const itemWidth = flexBasis + (grow ? (free * flexGrow) / grow : 0);
         const box = layout(item, nextX, nextY, itemWidth, itemStyle);
@@ -372,12 +380,11 @@ export const layoutBlock = (
       let pending: number[] = [];
       // the child whose top margin the parent has added with this block's
       const first = adjoined(node, style, "Top");
-      node.children.forEach((child) => {
+      childNodes.forEach((child, i) => {
         // TRE wraps the inline content between blocks in one node
         if (child.type !== "block") {
           nextY += collapse(pending);
           pending = [];
-          const { whiteSpace, textAlign } = style;
           const pre = whiteSpace === "pre";
 
           const pieces: Piece[] = [];
@@ -408,11 +415,6 @@ export const layoutBlock = (
                   maxImageHeight / size.height,
                 );
                 const height = size.height * scale;
-                // at the bottom of its block's text, as CSS's text-bottom
-                const descent = resolveDescent(
-                  resolveFont(style),
-                  style.fontSize,
-                );
                 const { marginLeft = 0, marginRight = 0 } =
                   computedStyleOf(inline);
                 pieces.push({
@@ -424,6 +426,7 @@ export const layoutBlock = (
                   marginLeft,
                   marginRight,
                   height,
+                  // at the bottom of its block's text, as CSS's text-bottom
                   ascent: height - descent,
                   descent,
                   lineHeight: height,
@@ -744,9 +747,7 @@ export const layoutBlock = (
               nextY + Math.max(0, ...placed.map((p) => p.ascent));
             const height = Math.max(
               baseline + Math.max(0, ...placed.map((p) => p.descent)) - nextY,
-              spanned.length
-                ? 0
-                : resolveLineHeight(resolveFont(style), style.fontSize),
+              spanned.length ? 0 : lineHeight,
               ...spanned.map(({ piece }) => piece.lineHeight),
               ...leadMarkers.map((m) => m.lineHeight),
             );
@@ -796,7 +797,7 @@ export const layoutBlock = (
           }
           return;
         }
-        const childStyle = computedStyleOf(child);
+        const childStyle = childStyles[i]!;
         if (child !== first) {
           nextY += collapse([
             ...pending,
@@ -818,9 +819,9 @@ export const layoutBlock = (
       }
     }
     // an item without lines is a line of its markers
-    if (node.tagName === "li" && leadMarkers.length) {
+    if (tagName === "li" && leadMarkers.length) {
       const height = Math.max(
-        resolveLineHeight(resolveFont(style), style.fontSize),
+        lineHeight,
         ...leadMarkers.map((m) => m.lineHeight),
       );
       const baseline = y + Math.max(...leadMarkers.map((m) => m.ascent));
@@ -850,15 +851,14 @@ export const layoutBlock = (
       height: nextY - y + borderBottomWidth + paddingBottom,
       children,
       frame:
-        style.backgroundColor ||
+        backgroundColor ||
         borderTopWidth ||
         borderRightWidth ||
         borderBottomWidth ||
         borderLeftWidth
           ? {
               background:
-                style.backgroundColor &&
-                colorOf(node, "backgroundColor", style),
+                backgroundColor && colorOf(node, "backgroundColor", style),
               widths: [
                 borderTopWidth,
                 borderRightWidth,
