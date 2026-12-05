@@ -626,7 +626,7 @@
 <main>
   <div class="wrap">
     <div class="note ok" style="margin-bottom: 16px;">
-              Using <code>react-component-meta</code>. Generation took <strong>0.1s</strong>.
+              Using <code>react-component-meta</code>. Generation took <strong>0.0s</strong>.
             </div>
     <h2 class="section-title">Components</h2>
     <div class="grid" role="list">
@@ -674,8 +674,8 @@
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (66:0)
-&gt; 66 | export default {
+stories/playground.stories.tsx: (69:0)
+&gt; 69 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -738,11 +738,14 @@ const toPdf = async (text: string, options: PdfOptions) =&gt;
     { type: &quot;application/pdf&quot; },
   );
 
-const SIZES = [&quot;A3&quot;, &quot;A4&quot;, &quot;A5&quot;, &quot;B4&quot;, &quot;B5&quot;] as const;
+// A0-A10, B0-B10 and C0-C10
+const SIZES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;].flatMap((s) =&gt;
+  Array.from({ length: 11 }, (_, i) =&gt; s + i),
+);
 
 const MARGINS = [&quot;top&quot;, &quot;bottom&quot;, &quot;left&quot;, &quot;right&quot;] as const;
 
-const PROPERTIES = [&quot;title&quot;, &quot;lang&quot;] as const;
+const LANGS = [&quot;en&quot;, &quot;ja&quot;, &quot;zh&quot;, &quot;ko&quot;, &quot;fr&quot;, &quot;de&quot;, &quot;es&quot;, &quot;ar&quot;] as const;
 
 export default {
   title: &quot;Playground&quot;,
@@ -766,17 +769,21 @@ const Controls = ({
         padding: 4,
       }}
     &gt;
-      {PROPERTIES.map((k) =&gt; (
-        &lt;React.Fragment key={k}&gt;
-          &lt;label&gt;{k}&lt;/label&gt;
-          &lt;input
-            value={o[k] ?? &quot;&quot;}
-            onChange={(e) =&gt;
-              onChange({ ...o, [k]: e.target.value || undefined })
-            }
-          /&gt;
-        &lt;/React.Fragment&gt;
-      ))}
+      &lt;label&gt;title&lt;/label&gt;
+      &lt;input
+        value={o.title ?? &quot;&quot;}
+        onChange={(e) =&gt; onChange({ ...o, title: e.target.value || undefined })}
+      /&gt;
+      &lt;label&gt;lang&lt;/label&gt;
+      &lt;select
+        value={o.lang ?? &quot;&quot;}
+        onChange={(e) =&gt; onChange({ ...o, lang: e.target.value || undefined })}
+      &gt;
+        &lt;option value=&quot;&quot;&gt;(none)&lt;/option&gt;
+        {LANGS.map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
+      &lt;/select&gt;
       &lt;div style={{ gridColumn: &quot;span 2&quot;, height: 12 }} /&gt;
       &lt;label&gt;size&lt;/label&gt;
       &lt;select
@@ -1089,8 +1096,8 @@ export const Mermaid: StoryObj = {
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (66:0)
-&gt; 66 | export default {
+stories/playground.stories.tsx: (69:0)
+&gt; 69 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -1153,11 +1160,14 @@ const toPdf = async (text: string, options: PdfOptions) =&gt;
     { type: &quot;application/pdf&quot; },
   );
 
-const SIZES = [&quot;A3&quot;, &quot;A4&quot;, &quot;A5&quot;, &quot;B4&quot;, &quot;B5&quot;] as const;
+// A0-A10, B0-B10 and C0-C10
+const SIZES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;].flatMap((s) =&gt;
+  Array.from({ length: 11 }, (_, i) =&gt; s + i),
+);
 
 const MARGINS = [&quot;top&quot;, &quot;bottom&quot;, &quot;left&quot;, &quot;right&quot;] as const;
 
-const PROPERTIES = [&quot;title&quot;, &quot;lang&quot;] as const;
+const LANGS = [&quot;en&quot;, &quot;ja&quot;, &quot;zh&quot;, &quot;ko&quot;, &quot;fr&quot;, &quot;de&quot;, &quot;es&quot;, &quot;ar&quot;] as const;
 
 export default {
   title: &quot;Playground&quot;,
@@ -1181,17 +1191,21 @@ const Controls = ({
         padding: 4,
       }}
     &gt;
-      {PROPERTIES.map((k) =&gt; (
-        &lt;React.Fragment key={k}&gt;
-          &lt;label&gt;{k}&lt;/label&gt;
-          &lt;input
-            value={o[k] ?? &quot;&quot;}
-            onChange={(e) =&gt;
-              onChange({ ...o, [k]: e.target.value || undefined })
-            }
-          /&gt;
-        &lt;/React.Fragment&gt;
-      ))}
+      &lt;label&gt;title&lt;/label&gt;
+      &lt;input
+        value={o.title ?? &quot;&quot;}
+        onChange={(e) =&gt; onChange({ ...o, title: e.target.value || undefined })}
+      /&gt;
+      &lt;label&gt;lang&lt;/label&gt;
+      &lt;select
+        value={o.lang ?? &quot;&quot;}
+        onChange={(e) =&gt; onChange({ ...o, lang: e.target.value || undefined })}
+      &gt;
+        &lt;option value=&quot;&quot;&gt;(none)&lt;/option&gt;
+        {LANGS.map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
+      &lt;/select&gt;
       &lt;div style={{ gridColumn: &quot;span 2&quot;, height: 12 }} /&gt;
       &lt;label&gt;size&lt;/label&gt;
       &lt;select
