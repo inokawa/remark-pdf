@@ -604,15 +604,10 @@ export const layoutBlock = (
                 paragraph.slice(from, position).replace(NEWLINES, "").length;
               const visibleEnd =
                 from + paragraph.slice(from, to).trimEnd().length;
-              const visibleWidth = widthOf(from, visibleEnd);
-              if (
-                to > from &&
-                from > lineFrom &&
-                widthOf(lineFrom, visibleEnd) > contentWidth
-              ) {
-                breakLine(from, paragraph[from - 1] === SOFT_HYPHEN);
-              }
-              if (visibleWidth > contentWidth) {
+              if (widthOf(lineFrom, visibleEnd) > contentWidth) {
+                if (to > from && from > lineFrom) {
+                  breakLine(from, paragraph[from - 1] === SOFT_HYPHEN);
+                }
                 for (const { index, segment } of graphemes.segment(
                   paragraph.slice(from, visibleEnd),
                 )) {
