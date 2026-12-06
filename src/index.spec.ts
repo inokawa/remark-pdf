@@ -18,6 +18,7 @@ import {
   type MatchImageSnapshotOptions,
 } from "jest-image-snapshot";
 import * as pdfjsLib from "pdfjs-dist";
+import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import { createValidator, type Flavour } from "@typfolio/verapdf-wasm";
 
 const fixturesDir = path.join(__dirname, "../fixtures");
@@ -907,6 +908,59 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
 
+  it("toc", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "toc.md"));
+    const doc = await processor({
+      toc: { title: "Contents", depth: 4 },
+      pageNumbers: true,
+      // small, for the table of contents to take pages
+      size: "A7",
+    }).process(md);
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfLinks(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(await getPdfOutline(generated)).toMatchSnapshot();
+    // each entry's number is the page its link goes to, as that page's says
+    const pdf = await pdfjsLib.getDocument({ data: generated.slice() }).promise;
+    const numbersOf = async (page: number): Promise<TextItem[]> =>
+      (await (await pdf.getPage(page)).getTextContent()).items.filter(
+        (item): item is TextItem => "str" in item && /^\d+$/.test(item.str),
+      );
+    const entries: (string | undefined)[][] = [];
+    // the pages before the first heading
+    let end = Infinity;
+    for (let i = 1; i < end; i++) {
+      const numbers = await numbersOf(i);
+      // the last link of an entry is on its last line, with the number
+      const links = new Map(
+        (await (await pdf.getPage(i)).getAnnotations()).map(
+          ({ dest, rect }) => [dest, rect],
+        ),
+      );
+      for (const [dest, [, bottom, , top]] of links) {
+        const [ref] = (await pdf.getDestination(dest))!;
+        const page = (await pdf.getPageIndex(ref)) + 1;
+        end = Math.min(end, page);
+        entries.push([
+          numbers.find(
+            ({ transform }) => transform[5] >= bottom && transform[5] < top,
+          )?.str,
+          String(page),
+          (await numbersOf(page)).at(-1)?.str,
+        ]);
+      }
+    }
+    expect(entries).toHaveLength(8);
+    for (const [printed, page, footer] of entries) {
+      expect(printed).toBe(page);
+      expect(footer).toBe(page);
+    }
+  });
+
   it("heading pages", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-pages.md"));
     const doc = await processor().process(md);
@@ -1412,6 +1466,8 @@ describe("e2e", () => {
     const doc = await processor({
       title: "Title",
       lang: "en",
+      toc: true,
+      pageNumbers: true,
       // small, for text and tables to break
       size: "A7",
       // embedded, as the standards require

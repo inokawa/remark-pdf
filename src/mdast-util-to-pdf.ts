@@ -53,11 +53,21 @@ import {
   MATH_ROLE,
   TASK_CHECKBOX_CLASS,
   TEXT_STYLE_CLASS,
+  TOC_CAPTION_ROLE,
+  TOC_ENTRY_CLASS,
+  TOC_NESTED_CLASS,
+  TOC_ENTRY_ROLE,
+  TOC_LINK_CLASS,
+  TOC_PAGE_CLASS,
+  TOC_ROLE,
+  TOC_TEXT_CLASS,
+  TOC_CAPTION_CLASS,
 } from "./styles";
 import {
   layout,
   paginate,
   type Box,
+  type TextBox,
   type Font,
   type Page,
   type Style,
@@ -388,6 +398,17 @@ export interface PdfOptions {
    */
   orientation?: "portrait" | "landscape";
   /**
+   * Print the number of each page at the bottom center, in the default style.
+   * @default false
+   */
+  pageNumbers?: boolean;
+  /**
+   * Put a table of contents at the start, followed by a page break: the
+   * headings down to `depth`, with their page numbers.
+   * @default false
+   */
+  toc?: boolean | { title?: string; depth?: 1 | 2 | 3 | 4 | 5 | 6 };
+  /**
    * Spacing after Paragraphs.
    * @default undefined
    */
@@ -440,6 +461,8 @@ export async function mdastToPdf(
     image,
     plugins = [],
     textStyle = [],
+    pageNumbers = false,
+    toc = false,
   }: PdfOptions = {},
   imageCache: ImageCache,
   file: VFile,
@@ -454,12 +477,12 @@ export async function mdastToPdf(
   visit(root, (node) => {
     switch (node.type) {
       case "heading":
-        // Like GitHub, slug the rendered text
+        // Like GitHub, slug the rendered text; without one, a name no slug has
         slugs.set(
           node,
           slugger.slug(
             toString(node, { includeHtml: false, includeImageAlt: false }),
-          ),
+          ) || `#heading-${slugs.size}`,
         );
         break;
       case "image":
@@ -501,21 +524,7 @@ export async function mdastToPdf(
     handlers: composeHandlers(pluginBuilders, {
       heading: (state, node: mdast.Heading) => {
         const element = defaultHandlers.heading(state, node);
-        const slug = slugs.get(node);
-        if (slug) {
-          element.properties["id"] = slug;
-        }
-        let title = "";
-        visit(node, (n) => {
-          if ("value" in n && n.type !== "html") {
-            title += n.value;
-          } else if (n.type === "image") {
-            title += n.alt ?? "";
-          } else if (n.type === "break") {
-            title += " ";
-          }
-        });
-        element.properties["dataTitle"] = title.replace(/\s+/g, " ").trim();
+        element.properties["id"] = slugs.get(node);
         return element;
       },
       // images are keyed by their urls as written, which mdast-util-to-hast
@@ -553,15 +562,9 @@ export async function mdastToPdf(
       },
       math: (_, node: Math) => toRawBlock(fallBackToText(node)),
       inlineMath: (_, node: InlineMath) => fallBackToText(node),
-      // an empty block where pages break
       thematicBreak: (state, node: mdast.ThematicBreak) =>
         thematicBreak === "pagebreak"
-          ? {
-              type: "element",
-              tagName: "div",
-              properties: { dataPageBreak: true },
-              children: [],
-            }
+          ? toPageBreak()
           : defaultHandlers.thematicBreak(state, node),
       yaml: dropUnsupported,
       toml: dropUnsupported,
@@ -578,7 +581,6 @@ export async function mdastToPdf(
       return isNote ? SKIP : CONTINUE;
     });
   }
-
   // Markdown splits html into a node per tag, with markdown between them: what
   // is between tags becomes the content of the element open there.
   visit(hastRoot, "raw", (_, __, parent) => {
@@ -638,6 +640,55 @@ export async function mdastToPdf(
     parser.end();
     return 0;
   });
+
+  // The headings as printed, titled by their text, and a table of contents of
+  // them, nested as the outline is
+  const { title: caption, depth = 3 } = typeof toc === "object" ? toc : {};
+  const entries: hast.ElementContent[] = [];
+  const levels: { level: number; children: hast.ElementContent[] }[] = [];
+  visit(hastRoot, "element", (element) => {
+    const { tagName, properties } = element;
+    if (DROPPED_CONTENT.includes(tagName)) {
+      return SKIP;
+    }
+    // markdown's, which have ids
+    if (properties["id"] == null || !/^h[1-6]$/.test(tagName)) {
+      return;
+    }
+    const title = titleOf(element).replace(/\s+/g, " ").trim();
+    properties["dataTitle"] = title;
+    const level = Number(tagName.slice(1));
+    if (toc && title && level <= depth) {
+      while ((levels.at(-1)?.level ?? 0) >= level) {
+        levels.pop();
+      }
+      const children: hast.ElementContent[] = [];
+      (levels.at(-1)?.children ?? entries).push(
+        toTocEntry(String(properties["id"]), title, children),
+      );
+      levels.push({ level, children });
+    }
+    return;
+  });
+  if (entries.length) {
+    if (caption) {
+      entries.unshift({
+        type: "element",
+        tagName: "p",
+        properties: { className: [TOC_CAPTION_CLASS], role: TOC_CAPTION_ROLE },
+        children: [{ type: "text", value: caption }],
+      });
+    }
+    hastRoot.children.unshift(
+      {
+        type: "element",
+        tagName: "nav",
+        properties: { role: TOC_ROLE },
+        children: entries,
+      },
+      toPageBreak(),
+    );
+  }
 
   const info: PDFKit.DocumentInfo = { Creator: "remark-pdf" };
   if (title) {
@@ -778,20 +829,17 @@ export async function mdastToPdf(
     paddingLeft: 2,
   };
   const blockSpacing: Style = { marginBottom: spacing };
+  // the first font, unless the default style has one registered
+  const rootStyle = {
+    fontFamily: defaultFontName,
+    ...toStyle({ ...defaultStyle, fontSize: baseFontSize, color: baseColor }),
+  };
   const tree = new TRenderEngine({
     // TRE's types of styles come from a package that package.json overrides
     // with an empty one: the styles are typed as remark-pdf's own
     stylesConfig: {
       enableUserAgentStyles: false,
-      // the first font, unless the default style has one registered
-      baseStyle: {
-        fontFamily: defaultFontName,
-        ...toStyle({
-          ...defaultStyle,
-          fontSize: baseFontSize,
-          color: baseColor,
-        }),
-      },
+      baseStyle: rootStyle,
       tagsStyles: {
         p: blockSpacing,
         em: { fontStyle: "italic" },
@@ -850,6 +898,22 @@ export async function mdastToPdf(
         },
         // from mdast-util-to-hast; a task's checkbox replaces its bullet
         "task-list-item": { listStyleType: "none" },
+        // a table of contents, as printed ones: titles, indented by level,
+        // and their page numbers at the right
+        [TOC_CAPTION_CLASS]: {
+          ...toStyle({ fontSize: baseFontSize * 1.5, bold: true }),
+          marginBottom: baseFontSize,
+        },
+        [TOC_ENTRY_CLASS]: {
+          flexDirection: "row",
+          // the number on the last line of its title
+          alignItems: "flex-end",
+          marginBottom: baseFontSize / 4,
+        },
+        [TOC_NESTED_CLASS]: { paddingLeft: baseFontSize },
+        [TOC_TEXT_CLASS]: { flexGrow: 1 },
+        [TOC_LINK_CLASS]: toStyle({ color: baseColor, underline: false }),
+        [TOC_PAGE_CLASS]: { flexBasis: baseFontSize * 3, textAlign: "right" },
         ...Object.fromEntries(
           textStyle.map(([, s], i): [string, Style] => [
             TEXT_STYLE_CLASS(i),
@@ -896,8 +960,48 @@ export async function mdastToPdf(
       italic: italic && face !== family.italic && face !== family.bolditalic,
     };
   };
+  // every node inherits a registered font from the base style
+  const fontOf = ({ fontFamily, fontWeight, fontStyle }: Style): Font =>
+    resolveFont(
+      fontFamily!,
+      fontWeight === "bold" || Number(fontWeight) >= 600,
+      fontStyle === "italic",
+    );
+  const metrics = (font: Font, fontSize: number) => {
+    doc.font(font.name).fontSize(fontSize);
+    const descent = descentOf(font.name) * fontSize;
+    return {
+      ascent: doc.currentLineHeight() - descent,
+      descent,
+      lineHeight: doc.currentLineHeight(true),
+    };
+  };
+  const textWidth = (text: string, font: Font, fontSize: number): number =>
+    doc.font(font.name).fontSize(fontSize).widthOfString(text);
 
   const { width, height, margins } = doc.page;
+  // the number of a page, centered in the bottom margin
+  let toPageNumber: ((page: number) => TextBox) | undefined;
+  if (pageNumbers) {
+    const font = fontOf(rootStyle);
+    const { ascent, descent } = metrics(font, baseFontSize);
+    const top = height - (margins.bottom + ascent + descent) / 2;
+    toPageNumber = (page) => {
+      const text = String(page);
+      return {
+        type: "text",
+        x: (width - textWidth(text, font, baseFontSize)) / 2,
+        y: top,
+        text,
+        format: {
+          font,
+          fontSize: baseFontSize,
+          color: baseColor,
+          decorations: [],
+        },
+      };
+    };
+  }
   const contentHeight = height - margins.top - margins.bottom;
 
   const flow = layout(
@@ -908,38 +1012,68 @@ export async function mdastToPdf(
       // the elements links and the outline go to
       isAnchor: (node) =>
         !!(node.attributes["dataId"] || node.attributes["dataTitle"]),
-      // every node inherits a registered font from the base style
-      font: ({ fontFamily, fontWeight, fontStyle }) =>
-        resolveFont(
-          fontFamily!,
-          fontWeight === "bold" || Number(fontWeight) >= 600,
-          fontStyle === "italic",
-        ),
-      metrics: (font, fontSize) => {
-        doc.font(font.name).fontSize(fontSize);
-        const descent = descentOf(font.name) * fontSize;
-        return {
-          ascent: doc.currentLineHeight() - descent,
-          descent,
-          lineHeight: doc.currentLineHeight(true),
-        };
-      },
-      textWidth: (text, font, fontSize) =>
-        doc.font(font.name).fontSize(fontSize).widthOfString(text),
+      font: fontOf,
+      metrics,
+      textWidth,
       imageSize: (src) => images.get(src)!,
       maxImageHeight: contentHeight,
     },
   );
 
+  const pages = paginate(
+    flow,
+    contentHeight,
+    margins.top,
+    (node) => node.attributes["dataPageBreak"] != null,
+    (node) => node.tagName != null && /^h[1-6]$/.test(node.tagName),
+  );
+  // the table of contents' page numbers, in place of their placeholders
+  const pageTexts = new Map<TextBox, Pick<TextBox, "text" | "x">>();
+  if (toc) {
+    const pageOfId = new Map<string, number>();
+    const placeholders: { box: TextBox; id: string }[] = [];
+    const collect = (box: Box, page: number): void => {
+      if (box.type === "anchor") {
+        const id = box.node.attributes["dataId"];
+        if (id != null) {
+          pageOfId.set(id, page);
+        }
+      } else if (box.type === "text") {
+        const id = box.node?.parent?.attributes["dataPageOf"];
+        if (id != null) {
+          placeholders.push({ box, id });
+        }
+      } else if (box.type === "block" || box.type === "line") {
+        for (const child of box.children) {
+          collect(child, page);
+        }
+      }
+    };
+    pages.forEach((slices, i) => {
+      for (const { boxes } of slices) {
+        for (const box of boxes) {
+          collect(box, i + 1);
+        }
+      }
+    });
+    for (const { box, id } of placeholders) {
+      const { font, fontSize } = box.format;
+      // right-aligned as the placeholder
+      const text = String(pageOfId.get(id) ?? "");
+      pageTexts.set(box, {
+        text,
+        x:
+          box.x +
+          textWidth(box.text, font, fontSize) -
+          textWidth(text, font, fontSize),
+      });
+    }
+  }
   paintPages(
     doc,
-    paginate(
-      flow,
-      contentHeight,
-      margins.top,
-      (node) => node.attributes["dataPageBreak"] != null,
-      (node) => node.tagName != null && /^h[1-6]$/.test(node.tagName),
-    ),
+    pages,
+    toPageNumber,
+    pageTexts,
     images,
     // the first font of an svg text's font-family list that is in fonts, or
     // else the default font, which svg-to-pdfkit would replace with a
@@ -965,14 +1099,15 @@ export async function mdastToPdf(
 const HTML_STYLES =
   /(?<![\w-])(color|background-color|font-weight|font-style|text-decoration|text-align)\s*:[^;]*/gi;
 
+// those whose content TRE drops
+const DROPPED_CONTENT: readonly string[] = ["script", "style", "svg"];
+
 // the elements TRE lays out, and those it has to drop the content of
 const HTML_ELEMENTS: ReadonlyMap<string, string> = new Map([
   ...Object.values(defaultHTMLElementModels)
     .filter((model) => model.contentModel !== HTMLContentModel.none)
     .map(({ tagName }): [string, string] => [tagName, tagName]),
-  ["script", "script"],
-  ["style", "style"],
-  ["svg", "svg"],
+  ...DROPPED_CONTENT.map((tagName): [string, string] => [tagName, tagName]),
   // the blocks TRE has no model for, and the inline element it has a block for
   ["details", "div"],
   ["summary", "div"],
@@ -1018,6 +1153,9 @@ const STRUCTURE: Readonly<
   [FOOTNOTE_ROLE]: { type: "Note" },
   // it may be in a link, which can't have a link right in it
   [FOOTNOTE_REFERENCE_ROLE]: { type: "Reference" },
+  [TOC_ROLE]: { type: "TOC" },
+  [TOC_CAPTION_ROLE]: { type: "Caption" },
+  [TOC_ENTRY_ROLE]: { type: "TOCI" },
 };
 
 // by its role, or else its tag as HTML gives each a role
@@ -1032,6 +1170,20 @@ const textOf = (node: TNode): string =>
       ? (node.attributes["alt"] ?? "")
       : node.data
     : node.children.map(textOf).join("");
+
+// as printed: images by their alt, breaks as spaces, without footnote numbers
+const titleOf = (node: hast.ElementContent): string =>
+  node.type === "text"
+    ? node.value
+    : node.type !== "element" ||
+        DROPPED_CONTENT.includes(node.tagName) ||
+        node.properties["dataFootnoteRef"] != null
+      ? ""
+      : node.tagName === "img"
+        ? String(node.properties["alt"] ?? "")
+        : node.tagName === "br"
+          ? " "
+          : node.children.map(titleOf).join("");
 
 const dropUnsupported: Handler = (_, node) => {
   warnOnce(`${node.type} node is not supported without plugins.`);
@@ -1057,6 +1209,62 @@ const altText = (
   state.patch(node, text);
   return text;
 };
+
+// laid out with a placeholder, which the page number replaces
+const PAGE_PLACEHOLDER = "0000";
+
+// with the entries nested in it
+const toTocEntry = (
+  slug: string,
+  title: string,
+  nested: hast.ElementContent[],
+): hast.Element => ({
+  type: "element",
+  tagName: "div",
+  properties: { role: TOC_ENTRY_ROLE },
+  children: [
+    {
+      type: "element",
+      tagName: "div",
+      properties: { className: [TOC_ENTRY_CLASS], role: "none" },
+      children: [
+        {
+          type: "element",
+          tagName: "div",
+          properties: { className: [TOC_TEXT_CLASS] },
+          children: [
+            {
+              type: "element",
+              tagName: "a",
+              properties: { href: "#" + slug, className: [TOC_LINK_CLASS] },
+              children: [{ type: "text", value: title }],
+            },
+          ],
+        },
+        {
+          type: "element",
+          tagName: "div",
+          properties: { className: [TOC_PAGE_CLASS], dataPageOf: slug },
+          children: [{ type: "text", value: PAGE_PLACEHOLDER }],
+        },
+      ],
+    },
+    {
+      type: "element",
+      tagName: "div",
+      properties: { className: [TOC_NESTED_CLASS], role: TOC_ROLE },
+      children: nested,
+    },
+  ],
+});
+
+// an empty block where pages break
+const toPageBreak = (): hast.Element => ({
+  type: "element",
+  tagName: "div",
+  properties: { dataPageBreak: true },
+  children: [],
+});
 
 // fallback text that is a block: not a p, which a tight list item unwraps
 const toRawBlock = (text: hast.Text): hast.Element => ({
@@ -1272,6 +1480,9 @@ const toDom = (
 const paintPages = (
   doc: PDFKit.PDFDocument,
   pages: readonly Page[],
+  toPageNumber: ((page: number) => TextBox) | undefined,
+  // the text and x some text boxes are painted with in place of their own
+  pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
   svgFont: (families: string, bold: boolean, italic: boolean) => Font,
 ): void => {
@@ -1401,9 +1612,10 @@ const paintPages = (
           doc.strokeColor(...toPdfColor(color)).lineWidth(fontSize / 30);
         }
         doc.font(font.name).fontSize(fontSize);
+        const { text, x } = pageTexts.get(box) ?? box;
         // no wrapping nor page breaking by pdfkit; decorations as pdfkit
         // places them, in the color of the text
-        doc.text(box.text, box.x, y, {
+        doc.text(text, x, y, {
           lineBreak: false,
           underline: decorations.includes("underline"),
           strike: decorations.includes("line-through"),
@@ -1619,6 +1831,11 @@ const paintPages = (
       if (repeated) {
         doc.endMarkedContent();
       }
+    }
+    if (toPageNumber) {
+      doc.markContent("Artifact", { type: "Pagination", attached: ["Bottom"] });
+      paintBox(toPageNumber(i + 1), 0, false);
+      doc.endMarkedContent();
     }
   });
 };
