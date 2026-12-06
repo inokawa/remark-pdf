@@ -137,7 +137,7 @@ export interface PdfOptions {
      */
     textStyle?: TextStyleMatcher[];
     /**
-     * Embed images of `image` / `imageReference` nodes. `png`, `jpg` and `svg` are supported.
+     * Embed images of `image` / `imageReference` nodes and of html. `png`, `jpg` and `svg` are supported.
      * Images are not embedded if not set.
      */
     image?: boolean | ImageOptions;
