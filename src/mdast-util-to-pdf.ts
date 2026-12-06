@@ -1460,7 +1460,7 @@ const toDom = (
               child === parent.children.findLast((c) => c.type === "element")
             ) {
               // no gap after a list ending an item; TRE has no :last-child
-              attrs["style"] = "margin-bottom: 0";
+              attrs["style"] = `margin-bottom: 0;${attrs["style"] ?? ""}`;
             }
             break;
         }
