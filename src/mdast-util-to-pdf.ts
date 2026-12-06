@@ -55,7 +55,7 @@ import {
   TEXT_STYLE_CLASS,
 } from "./styles";
 import {
-  layoutBlock,
+  layout,
   paginate,
   type Box,
   type Font,
@@ -900,7 +900,7 @@ export async function mdastToPdf(
   const { width, height, margins } = doc.page;
   const contentHeight = height - margins.top - margins.bottom;
 
-  const layout = layoutBlock(
+  const flow = layout(
     tree,
     margins.left,
     width - margins.left - margins.right,
@@ -934,7 +934,7 @@ export async function mdastToPdf(
   paintPages(
     doc,
     paginate(
-      layout,
+      flow,
       contentHeight,
       margins.top,
       (node) => node.attributes["dataPageBreak"] != null,

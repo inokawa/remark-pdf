@@ -201,7 +201,7 @@ interface LayoutOptions {
 const SCRIPT_SIZE = 0.7;
 const SUB_DROP = 1 / 6;
 
-export const layoutBlock = (
+export const layout = (
   root: TNode,
   x: number,
   width: number,
@@ -240,37 +240,7 @@ export const layoutBlock = (
     leadAnchors = [];
     return boxes;
   };
-  // the first or last child whose margin collapses with the block's, as in
-  // CSS: no border or padding between them, and not the root nor a flex row
-  // or its item, which lay out their children on their own
-  const adjoined = (
-    node: TNode,
-    style: ComputedStyle,
-    side: Side,
-  ): TNode | undefined => {
-    const child = side === "Top" ? node.children[0] : node.children.at(-1);
-    return node.parent &&
-      child?.type === "block" &&
-      !style[`border${side}Width`] &&
-      !style[`padding${side}`] &&
-      style.flexDirection !== "row" &&
-      computedStyleOf(node.parent).flexDirection !== "row"
-      ? child
-      : undefined;
-  };
-  // a block's margin with those of the children it collapses with
-  const marginsAt = (
-    node: TNode,
-    style: ComputedStyle,
-    side: Side,
-  ): number[] => {
-    const own = style[`margin${side}`] ?? 0;
-    const child = adjoined(node, style, side);
-    return child
-      ? [own, ...marginsAt(child, computedStyleOf(child), side)]
-      : [own];
-  };
-  const layout = (
+  const layoutBlock = (
     node: TNode,
     x: number,
     y: number,
@@ -385,7 +355,7 @@ export const layoutBlock = (
         const itemStyle = childStyles[i]!;
         const { flexGrow = 0, flexBasis = 0 } = itemStyle;
         const itemWidth = flexBasis + (grow ? (free * flexGrow) / grow : 0);
-        const box = layout(item, nextX, nextY, itemWidth, itemStyle);
+        const box = layoutBlock(item, nextX, nextY, itemWidth, itemStyle);
         nextX += itemWidth;
         return box;
       });
@@ -843,7 +813,13 @@ export const layoutBlock = (
         if (marker) {
           leadMarkers.push(marker);
         }
-        const box = layout(child, contentX, nextY, contentWidth, childStyle);
+        const box = layoutBlock(
+          child,
+          contentX,
+          nextY,
+          contentWidth,
+          childStyle,
+        );
         children.push(box);
         nextY = box.y + box.height;
         pending = marginsAt(child, childStyle, "Bottom");
@@ -908,7 +884,7 @@ export const layoutBlock = (
       node,
     };
   };
-  return layout(root, x, 0, width, computedStyleOf(root));
+  return layoutBlock(root, x, 0, width, computedStyleOf(root));
 };
 
 type Side = "Top" | "Bottom";
@@ -916,6 +892,34 @@ type Side = "Top" | "Bottom";
 // the largest positive margin and the most negative one, as CSS collapses them
 const collapse = (margins: readonly number[]): number =>
   Math.max(0, ...margins) + Math.min(0, ...margins);
+
+// the first or last child whose margin collapses with the block's, as in
+// CSS: no border or padding between them, and not the root nor a flex row
+// or its item, which lay out their children on their own
+const adjoined = (
+  node: TNode,
+  style: ComputedStyle,
+  side: Side,
+): TNode | undefined => {
+  const child = side === "Top" ? node.children[0] : node.children.at(-1);
+  return node.parent &&
+    child?.type === "block" &&
+    !style[`border${side}Width`] &&
+    !style[`padding${side}`] &&
+    style.flexDirection !== "row" &&
+    computedStyleOf(node.parent).flexDirection !== "row"
+    ? child
+    : undefined;
+};
+
+// a block's margin with those of the children it collapses with
+const marginsAt = (node: TNode, style: ComputedStyle, side: Side): number[] => {
+  const own = style[`margin${side}`] ?? 0;
+  const child = adjoined(node, style, side);
+  return child
+    ? [own, ...marginsAt(child, computedStyleOf(child), side)]
+    : [own];
+};
 
 const SOFT_HYPHEN = "\u00ad";
 
