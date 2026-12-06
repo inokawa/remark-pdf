@@ -10,6 +10,7 @@ export interface Style {
     textDecorationLine?: "none" | "underline" | "line-through" | "underline line-through";
     listStyleType?: "disc" | "decimal" | "none" | (string & {});
     flexDirection?: "row" | "column" | "row-reverse" | "column-reverse";
+    alignItems?: "flex-end";
     flexGrow?: number;
     flexBasis?: number;
     marginTop?: number;
@@ -44,7 +45,6 @@ interface Frame {
 }
 interface BlockBox extends Rect {
     readonly type: "block";
-    height: number;
     readonly children: readonly FlowBox[];
     readonly frame?: Frame;
     readonly row: boolean;
@@ -64,7 +64,7 @@ interface TextFormat {
     readonly color: string;
     readonly decorations: readonly ("underline" | "line-through")[];
 }
-interface TextBox extends Pick<Rect, "x" | "y"> {
+export interface TextBox extends Pick<Rect, "x" | "y"> {
     readonly type: "text";
     readonly text: string;
     readonly format: TextFormat;

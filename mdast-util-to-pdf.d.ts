@@ -115,6 +115,20 @@ export interface PdfOptions {
      */
     orientation?: "portrait" | "landscape";
     /**
+     * Print the number of each page at the bottom center, in the default style.
+     * @default false
+     */
+    pageNumbers?: boolean;
+    /**
+     * Put a table of contents at the start, followed by a page break: the
+     * headings down to `depth`, with their page numbers.
+     * @default false
+     */
+    toc?: boolean | {
+        title?: string;
+        depth?: 1 | 2 | 3 | 4 | 5 | 6;
+    };
+    /**
      * Spacing after Paragraphs.
      * @default undefined
      */
@@ -146,5 +160,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(root: mdast.Root, { title, lang, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, }: PdfOptions | undefined, imageCache: ImageCache, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, lang, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, imageCache: ImageCache, file: VFile): Promise<Uint8Array>;
 export {};

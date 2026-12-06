@@ -759,6 +759,7 @@ const Controls = ({
   onChange: (o: PdfOptions) =&gt; void;
 }) =&gt; {
   const margin = typeof o.margin === &quot;number&quot; ? {} : o.margin;
+  const toc = typeof o.toc === &quot;object&quot; ? o.toc : undefined;
   return (
     &lt;div
       style={{
@@ -847,6 +848,53 @@ const Controls = ({
       &gt;
         &lt;option&gt;pagebreak&lt;/option&gt;
         &lt;option&gt;line&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;
+        &lt;input
+          type=&quot;checkbox&quot;
+          checked={!!o.pageNumbers}
+          onChange={(e) =&gt; onChange({ ...o, pageNumbers: e.target.checked })}
+        /&gt;
+        pageNumbers
+      &lt;/label&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;
+        &lt;input
+          type=&quot;checkbox&quot;
+          checked={!!toc}
+          onChange={(e) =&gt;
+            onChange({ ...o, toc: e.target.checked ? {} : undefined })
+          }
+        /&gt;
+        toc
+      &lt;/label&gt;
+      &lt;label style={{ paddingLeft: &quot;1em&quot; }}&gt;title&lt;/label&gt;
+      &lt;input
+        disabled={!toc}
+        value={toc?.title ?? &quot;&quot;}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            toc: { ...toc, title: e.target.value || undefined },
+          })
+        }
+      /&gt;
+      &lt;label style={{ paddingLeft: &quot;1em&quot; }}&gt;depth&lt;/label&gt;
+      &lt;select
+        disabled={!toc}
+        value={toc?.depth ?? 3}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            toc: {
+              ...toc,
+              depth: Number(e.target.value) as NonNullable&lt;typeof toc&gt;[&quot;depth&quot;],
+            },
+          })
+        }
+      &gt;
+        {[1, 2, 3, 4, 5, 6].map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
       &lt;/select&gt;
     &lt;/div&gt;
   );
@@ -1244,6 +1292,7 @@ const Controls = ({
   onChange: (o: PdfOptions) =&gt; void;
 }) =&gt; {
   const margin = typeof o.margin === &quot;number&quot; ? {} : o.margin;
+  const toc = typeof o.toc === &quot;object&quot; ? o.toc : undefined;
   return (
     &lt;div
       style={{
@@ -1332,6 +1381,53 @@ const Controls = ({
       &gt;
         &lt;option&gt;pagebreak&lt;/option&gt;
         &lt;option&gt;line&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;
+        &lt;input
+          type=&quot;checkbox&quot;
+          checked={!!o.pageNumbers}
+          onChange={(e) =&gt; onChange({ ...o, pageNumbers: e.target.checked })}
+        /&gt;
+        pageNumbers
+      &lt;/label&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;
+        &lt;input
+          type=&quot;checkbox&quot;
+          checked={!!toc}
+          onChange={(e) =&gt;
+            onChange({ ...o, toc: e.target.checked ? {} : undefined })
+          }
+        /&gt;
+        toc
+      &lt;/label&gt;
+      &lt;label style={{ paddingLeft: &quot;1em&quot; }}&gt;title&lt;/label&gt;
+      &lt;input
+        disabled={!toc}
+        value={toc?.title ?? &quot;&quot;}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            toc: { ...toc, title: e.target.value || undefined },
+          })
+        }
+      /&gt;
+      &lt;label style={{ paddingLeft: &quot;1em&quot; }}&gt;depth&lt;/label&gt;
+      &lt;select
+        disabled={!toc}
+        value={toc?.depth ?? 3}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            toc: {
+              ...toc,
+              depth: Number(e.target.value) as NonNullable&lt;typeof toc&gt;[&quot;depth&quot;],
+            },
+          })
+        }
+      &gt;
+        {[1, 2, 3, 4, 5, 6].map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
       &lt;/select&gt;
     &lt;/div&gt;
   );
