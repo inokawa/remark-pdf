@@ -8,7 +8,7 @@
 - Works in any environment (e.g. browser, Node.js, CLI).
 - Generates [accessible PDFs](#accessibility): Tagged PDF that screen readers can read, with bookmarks from headings, and optionally PDF/UA and PDF/A.
 - Supports configuration of page layout, fonts and styles, and optionally adds a TOC and page numbers.
-- Has its own plugin system. You can fully customize markdown to PDF transformation.
+- Has its own [plugin system](#plugins). You can fully customize markdown to PDF transformation.
 
 ### Supported [mdast](https://github.com/syntax-tree/mdast) nodes
 
