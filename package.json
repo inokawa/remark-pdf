@@ -1,7 +1,7 @@
 {
   "name": "remark-pdf",
   "version": "0.4.5",
-  "description": "remark plugin to compile markdown to pdf.",
+  "description": "remark plugin to compile markdown to PDF.",
   "main": "lib/index.cjs",
   "module": "lib/index.js",
   "types": "lib/index.d.ts",

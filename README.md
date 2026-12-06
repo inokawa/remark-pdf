@@ -2,17 +2,17 @@
 
 ![npm](https://img.shields.io/npm/v/remark-pdf) ![npm](https://img.shields.io/npm/dw/remark-pdf) ![check](https://github.com/inokawa/remark-pdf/workflows/check/badge.svg) ![demo](https://github.com/inokawa/remark-pdf/workflows/demo/badge.svg)
 
-> [remark](https://github.com/remarkjs/remark) plugin to compile markdown to pdf.
+> [remark](https://github.com/remarkjs/remark) plugin to compile markdown to PDF.
 
 - Uses [pdfkit](https://github.com/foliojs/pdfkit) for compilation, to avoid issues with puppeteer or headless chromium.
 - Works in any environment (e.g. browser, Node.js, CLI).
 - Generates accessible PDF ([Tagged PDF](https://en.wikipedia.org/wiki/PDF#Logical_structure_and_accessibility) for screen readers, bookmarks from headings).
-- Supports configuration of page layout, fonts and styles.
-- Has own plugin system. You can fully customize markdown to PDF transformation.
+- Supports configuration of page layout, fonts and styles, and optionally adds a TOC and page numbers.
+- Has its own plugin system. You can fully customize markdown to PDF transformation.
 
 ### Supported [mdast](https://github.com/syntax-tree/mdast) nodes
 
-Currently, some of the default styles may not be nice. If you have some feature requests or improvements, please create a [issue](https://github.com/inokawa/remark-pdf/issues) or [PR](https://github.com/inokawa/remark-pdf/pulls).
+Currently, some of the default styles may not be nice. If you have some feature requests or improvements, please create an [issue](https://github.com/inokawa/remark-pdf/issues) or [PR](https://github.com/inokawa/remark-pdf/pulls).
 
 - [x] paragraph
 - [x] heading
