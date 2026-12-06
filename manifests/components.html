@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/1 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">1/1 info</a><span class="filter-pill ok" aria-disabled="true">4 stories ok</span></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/1 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">1/1 info</a><span class="filter-pill ok" aria-disabled="true">5 stories ok</span></div>
   </div>
 </header>
 <main>
@@ -648,7 +648,7 @@
       <div class="badges">
         <label for="c-0-playground-err" class="badge err as-toggle">API error</label>
         <label for="c-0-playground-info" class="badge info as-toggle">1 info</label>
-        <label for="c-0-playground-stories" class="badge ok as-toggle">4 stories</label>
+        <label for="c-0-playground-stories" class="badge ok as-toggle">5 stories</label>
         
         
       </div>
@@ -679,7 +679,7 @@ stories/playground.stories.tsx: (69:0)
      | ^
 
 ./stories/playground.stories.tsx:
-import React, { useEffect, useMemo, useRef, useState } from &quot;react&quot;;
+import React, { useEffect, useMemo, useState } from &quot;react&quot;;
 import type { StoryObj } from &quot;@storybook/react-vite&quot;;
 import { unified } from &quot;unified&quot;;
 import markdown from &quot;remark-parse&quot;;
@@ -886,16 +886,7 @@ const MarkdownEditor = ({
 
 const Preview = ({ data }: { data: Blob }) =&gt; {
   const url = useMemo(() =&gt; URL.createObjectURL(data), [data]);
-
-  const prev = useRef(url);
-  useEffect(() =&gt; {
-    const prevUrl = prev.current;
-    if (prevUrl !== url) {
-      URL.revokeObjectURL(prevUrl);
-    }
-
-    prev.current = url;
-  }, [url]);
+  useEffect(() =&gt; () =&gt; URL.revokeObjectURL(url), [url]);
 
   return &lt;iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} /&gt;;
 };
@@ -973,6 +964,39 @@ export const Latex: StoryObj = {
 export const Mermaid: StoryObj = {
   render: () =&gt; &lt;Component text={mermaidMd} /&gt;,
 };
+
+export const Html: StoryObj = {
+  render: () =&gt; {
+    const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
+    const [html, setHtml] = useState(&quot;&quot;);
+    useEffect(() =&gt; {
+      (async () =&gt; {
+        const res = await fetch(url);
+        if (res.ok) {
+          const h = await res.text();
+          const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
+          const serializer = new XMLSerializer();
+          setHtml(
+            [...dom.body.childNodes]
+              .map((t) =&gt; serializer.serializeToString(t))
+              .join(&quot;\n&quot;),
+          );
+        } else {
+          setHtml(`${res.status}: ${res.statusText}`);
+        }
+      })();
+    }, []);
+    return html ? (
+      &lt;Component
+        text={`${url}
+
+${html}`}
+      /&gt;
+    ) : (
+      &lt;div&gt;loading...&lt;/div&gt;
+    );
+  },
+};
 </code></pre></div>
     </div>
         </div>
@@ -1036,6 +1060,45 @@ export const Mermaid: StoryObj = {
               
               
               <pre><code>const Mermaid = () =&gt; &lt;Component text={mermaidMd} /&gt;;</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Html</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const Html = () =&gt; {
+  const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
+  const [html, setHtml] = useState(&quot;&quot;);
+  useEffect(() =&gt; {
+    (async () =&gt; {
+      const res = await fetch(url);
+      if (res.ok) {
+        const h = await res.text();
+        const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
+        const serializer = new XMLSerializer();
+        setHtml(
+          [...dom.body.childNodes]
+            .map((t) =&gt; serializer.serializeToString(t))
+            .join(&quot;\n&quot;),
+        );
+      } else {
+        setHtml(`${res.status}: ${res.statusText}`);
+      }
+    })();
+  }, []);
+  return html ? (
+    &lt;Component
+      text={`${url}
+
+${html}`}
+    /&gt;
+  ) : (
+    &lt;div&gt;loading...&lt;/div&gt;
+  );
+};</code></pre>
               
             </div>
         </div>
@@ -1070,7 +1133,7 @@ export const Mermaid: StoryObj = {
       <div class="badges">
         <label for="c-error-0-playground-err" class="badge err as-toggle">API error</label>
         <label for="c-error-0-playground-info" class="badge info as-toggle">1 info</label>
-        <label for="c-error-0-playground-stories" class="badge ok as-toggle">4 stories</label>
+        <label for="c-error-0-playground-stories" class="badge ok as-toggle">5 stories</label>
         
         
       </div>
@@ -1101,7 +1164,7 @@ stories/playground.stories.tsx: (69:0)
      | ^
 
 ./stories/playground.stories.tsx:
-import React, { useEffect, useMemo, useRef, useState } from &quot;react&quot;;
+import React, { useEffect, useMemo, useState } from &quot;react&quot;;
 import type { StoryObj } from &quot;@storybook/react-vite&quot;;
 import { unified } from &quot;unified&quot;;
 import markdown from &quot;remark-parse&quot;;
@@ -1308,16 +1371,7 @@ const MarkdownEditor = ({
 
 const Preview = ({ data }: { data: Blob }) =&gt; {
   const url = useMemo(() =&gt; URL.createObjectURL(data), [data]);
-
-  const prev = useRef(url);
-  useEffect(() =&gt; {
-    const prevUrl = prev.current;
-    if (prevUrl !== url) {
-      URL.revokeObjectURL(prevUrl);
-    }
-
-    prev.current = url;
-  }, [url]);
+  useEffect(() =&gt; () =&gt; URL.revokeObjectURL(url), [url]);
 
   return &lt;iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} /&gt;;
 };
@@ -1395,6 +1449,39 @@ export const Latex: StoryObj = {
 export const Mermaid: StoryObj = {
   render: () =&gt; &lt;Component text={mermaidMd} /&gt;,
 };
+
+export const Html: StoryObj = {
+  render: () =&gt; {
+    const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
+    const [html, setHtml] = useState(&quot;&quot;);
+    useEffect(() =&gt; {
+      (async () =&gt; {
+        const res = await fetch(url);
+        if (res.ok) {
+          const h = await res.text();
+          const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
+          const serializer = new XMLSerializer();
+          setHtml(
+            [...dom.body.childNodes]
+              .map((t) =&gt; serializer.serializeToString(t))
+              .join(&quot;\n&quot;),
+          );
+        } else {
+          setHtml(`${res.status}: ${res.statusText}`);
+        }
+      })();
+    }, []);
+    return html ? (
+      &lt;Component
+        text={`${url}
+
+${html}`}
+      /&gt;
+    ) : (
+      &lt;div&gt;loading...&lt;/div&gt;
+    );
+  },
+};
 </code></pre></div>
     </div>
         </div>
@@ -1458,6 +1545,45 @@ export const Mermaid: StoryObj = {
               
               
               <pre><code>const Mermaid = () =&gt; &lt;Component text={mermaidMd} /&gt;;</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Html</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const Html = () =&gt; {
+  const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
+  const [html, setHtml] = useState(&quot;&quot;);
+  useEffect(() =&gt; {
+    (async () =&gt; {
+      const res = await fetch(url);
+      if (res.ok) {
+        const h = await res.text();
+        const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
+        const serializer = new XMLSerializer();
+        setHtml(
+          [...dom.body.childNodes]
+            .map((t) =&gt; serializer.serializeToString(t))
+            .join(&quot;\n&quot;),
+        );
+      } else {
+        setHtml(`${res.status}: ${res.statusText}`);
+      }
+    })();
+  }, []);
+  return html ? (
+    &lt;Component
+      text={`${url}
+
+${html}`}
+    /&gt;
+  ) : (
+    &lt;div&gt;loading...&lt;/div&gt;
+  );
+};</code></pre>
               
             </div>
         </div>
