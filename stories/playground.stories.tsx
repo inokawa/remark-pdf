@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { StoryObj } from "@storybook/react-vite";
 import { unified } from "unified";
 import markdown from "remark-parse";
@@ -205,16 +205,7 @@ const MarkdownEditor = ({
 
 const Preview = ({ data }: { data: Blob }) => {
   const url = useMemo(() => URL.createObjectURL(data), [data]);
-
-  const prev = useRef(url);
-  useEffect(() => {
-    const prevUrl = prev.current;
-    if (prevUrl !== url) {
-      URL.revokeObjectURL(prevUrl);
-    }
-
-    prev.current = url;
-  }, [url]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
   return <iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} />;
 };
@@ -291,4 +282,37 @@ export const Latex: StoryObj = {
 
 export const Mermaid: StoryObj = {
   render: () => <Component text={mermaidMd} />,
+};
+
+export const Html: StoryObj = {
+  render: () => {
+    const url = "https://en.wikipedia.org/w/rest.php/v1/page/HTML/html";
+    const [html, setHtml] = useState("");
+    useEffect(() => {
+      (async () => {
+        const res = await fetch(url);
+        if (res.ok) {
+          const h = await res.text();
+          const dom = new DOMParser().parseFromString(h, "text/html");
+          const serializer = new XMLSerializer();
+          setHtml(
+            [...dom.body.childNodes]
+              .map((t) => serializer.serializeToString(t))
+              .join("\n"),
+          );
+        } else {
+          setHtml(`${res.status}: ${res.statusText}`);
+        }
+      })();
+    }, []);
+    return html ? (
+      <Component
+        text={`${url}
+
+${html}`}
+      />
+    ) : (
+      <div>loading...</div>
+    );
+  },
 };
