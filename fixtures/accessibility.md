@@ -57,3 +57,12 @@ code();
 [^heading]: Footnote
 
 [^link]: Footnote
+
+<table>
+  <tr><td>a</td><td></td></tr>
+  <tr><td>b</td><td>c</td></tr>
+</table>
+
+<p role="math">Role</p>
+
+<details><summary>Summary</summary>Details</details>

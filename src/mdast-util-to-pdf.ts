@@ -26,7 +26,9 @@ import {
   type Handler,
   type State,
 } from "mdast-util-to-hast";
+import { Parser } from "htmlparser2";
 import {
+  defaultHTMLElementModels,
   Document,
   Element,
   HTMLContentModel,
@@ -406,7 +408,7 @@ export interface PdfOptions {
    */
   textStyle?: TextStyleMatcher[];
   /**
-   * Embed images of `image` / `imageReference` nodes. `png`, `jpg` and `svg` are supported.
+   * Embed images of `image` / `imageReference` nodes and of html. `png`, `jpg` and `svg` are supported.
    * Images are not embedded if not set.
    */
   image?: boolean | ImageOptions;
@@ -466,6 +468,15 @@ export async function mdastToPdf(
       case "imageReference":
         urls.add(definition(node.identifier)!.url);
         break;
+      case "html":
+        new Parser({
+          onopentag: (name, { src }) => {
+            if (name === "img" && src) {
+              urls.add(src);
+            }
+          },
+        }).end(node.value);
+        break;
     }
   });
 
@@ -486,6 +497,7 @@ export async function mdastToPdf(
     imageOptions && loadImages(urls, images, imageCache, file, imageOptions),
   ]);
   const hastRoot = toHast(root, {
+    allowDangerousHtml: true,
     handlers: composeHandlers(pluginBuilders, {
       heading: (state, node: mdast.Heading) => {
         const element = defaultHandlers.heading(state, node);
@@ -495,7 +507,7 @@ export async function mdastToPdf(
         }
         let title = "";
         visit(node, (n) => {
-          if ("value" in n) {
+          if ("value" in n && n.type !== "html") {
             title += n.value;
           } else if (n.type === "image") {
             title += n.alt ?? "";
@@ -539,17 +551,6 @@ export async function mdastToPdf(
         element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
         return element;
       },
-      html: (_, node: mdast.Html, parent) => {
-        switch (parent?.type) {
-          case "root":
-          case "blockquote":
-          case "listItem":
-          case "footnoteDefinition":
-            return toRawBlock(fallBackToText(node));
-          default:
-            return fallBackToText(node);
-        }
-      },
       math: (_, node: Math) => toRawBlock(fallBackToText(node)),
       inlineMath: (_, node: InlineMath) => fallBackToText(node),
       // an empty block where pages break
@@ -577,6 +578,66 @@ export async function mdastToPdf(
       return isNote ? SKIP : CONTINUE;
     });
   }
+
+  // Markdown splits html into a node per tag, with markdown between them: what
+  // is between tags becomes the content of the element open there.
+  visit(hastRoot, "raw", (_, __, parent) => {
+    const container = parent as hast.Element;
+    const { children } = container;
+    container.children = [];
+    const stack = [container];
+    const append = (child: hast.ElementContent): void => {
+      stack.at(-1)!.children.push(child);
+    };
+    // the tables whose first row, which has their top edge, has ended
+    const continued = new Set<hast.Element | undefined>();
+    const tableOf = () => stack.findLast((e) => e.tagName === "table");
+    const parser = new Parser({
+      onopentag(name, { class: _, id, role, align, style, ...properties }) {
+        stack.push({
+          type: "element",
+          tagName: HTML_ELEMENTS.get(name) ?? "span",
+          properties: {
+            ...properties,
+            align: align || (name === "center" ? name : undefined),
+            className:
+              name === "code" && !stack.some((e) => e.tagName === "pre")
+                ? [INLINE_CODE_CLASS]
+                : undefined,
+            style:
+              (name === "td" || name === "th"
+                ? `border-top-width: ${continued.has(tableOf()) ? 0 : 1}px;`
+                : "") + (style?.match(HTML_STYLES)?.join(";") ?? ""),
+          },
+          children: [],
+        });
+      },
+      ontext(value) {
+        append({ type: "text", value });
+      },
+      onclosetag(name) {
+        const element = stack.pop()!;
+        if (name === "tr") {
+          continued.add(tableOf());
+        }
+        const { src, alt = "" } = element.properties;
+        append(
+          name === "img" && !images.get(String(src))
+            ? { type: "text", value: String(alt) }
+            : element,
+        );
+      },
+    });
+    for (const child of children) {
+      if (child.type === "raw") {
+        parser.write(child.value);
+      } else {
+        append(child);
+      }
+    }
+    parser.end();
+    return 0;
+  });
 
   const info: PDFKit.DocumentInfo = { Creator: "remark-pdf" };
   if (title) {
@@ -771,6 +832,13 @@ export async function mdastToPdf(
           paddingLeft: baseFontSize * 2,
           ...blockSpacing,
         },
+        // the decorations of html
+        b: { fontWeight: "bold" },
+        i: { fontStyle: "italic" },
+        s: { textDecorationLine: "line-through" },
+        strike: { textDecorationLine: "line-through" },
+        u: { textDecorationLine: "underline" },
+        ins: { textDecorationLine: "underline" },
       } satisfies Record<string, Style>,
       classesStyles: {
         [BLOCK_CLASS]: blockSpacing,
@@ -842,7 +910,11 @@ export async function mdastToPdf(
         !!(node.attributes["dataId"] || node.attributes["dataTitle"]),
       // every node inherits a registered font from the base style
       font: ({ fontFamily, fontWeight, fontStyle }) =>
-        resolveFont(fontFamily!, fontWeight === "bold", fontStyle === "italic"),
+        resolveFont(
+          fontFamily!,
+          fontWeight === "bold" || Number(fontWeight) >= 600,
+          fontStyle === "italic",
+        ),
       metrics: (font, fontSize) => {
         doc.font(font.name).fontSize(fontSize);
         const descent = descentOf(font.name) * fontSize;
@@ -888,6 +960,25 @@ export async function mdastToPdf(
   doc.end();
   return bytes;
 }
+
+// the styles of html that are read
+const HTML_STYLES =
+  /(?<![\w-])(color|background-color|font-weight|font-style|text-decoration|text-align)\s*:[^;]*/gi;
+
+// the elements TRE lays out, and those it has to drop the content of
+const HTML_ELEMENTS: ReadonlyMap<string, string> = new Map([
+  ...Object.values(defaultHTMLElementModels)
+    .filter((model) => model.contentModel !== HTMLContentModel.none)
+    .map(({ tagName }): [string, string] => [tagName, tagName]),
+  ["script", "script"],
+  ["style", "style"],
+  ["svg", "svg"],
+  // the blocks TRE has no model for, and the inline element it has a block for
+  ["details", "div"],
+  ["summary", "div"],
+  ["center", "div"],
+  ["picture", "span"],
+]);
 
 const STRUCTURE: Readonly<
   Record<
@@ -947,7 +1038,7 @@ const dropUnsupported: Handler = (_, node) => {
   return undefined;
 };
 
-const fallBackToText = (node: mdast.Html | Math | InlineMath): hast.Text => {
+const fallBackToText = (node: Math | InlineMath): hast.Text => {
   warnOnce(
     `${node.type} node is not supported without plugins, falling back to text.`,
   );
@@ -1129,6 +1220,10 @@ const toDom = (
             attrs[key === "id" ? "dataId" : key] = String(value);
           }
         }
+        const { align } = properties;
+        if (typeof align === "string") {
+          attrs["style"] = `text-align: ${align};${attrs["style"] ?? ""}`;
+        }
         switch (tagName) {
           // a task's checkbox as an image: TRE has no model for input
           // https://github.com/meliorence/react-native-render-html/issues/609
@@ -1150,13 +1245,6 @@ const toDom = (
               ),
             );
             return;
-          case "td":
-          case "th": {
-            if (typeof properties["align"] === "string") {
-              attrs["style"] = `text-align: ${properties["align"]}`;
-            }
-            break;
-          }
           case "ul":
           case "ol":
             if (
@@ -1257,7 +1345,10 @@ const paintPages = (
     // the rows and cells without content too, which a table has to have
     if (type === "Table") {
       for (const section of node.children) {
-        for (const row of section.children) {
+        // html's rows may be right in it
+        for (const row of section.tagName === "tr"
+          ? [section]
+          : section.children) {
           row.children.forEach(getElement);
         }
       }

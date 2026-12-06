@@ -772,6 +772,20 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
 
+  it("html", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "html.md"));
+    const doc = await processor({
+      styles: { inlineCode: { color: "red" } },
+    }).process(md);
+    const generated = doc.value as Uint8Array;
+    for await (const page of await pdfToImage(Buffer.from(generated))) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfOutline(generated)).toMatchSnapshot();
+    expect(await getPdfLinks(generated)).toMatchSnapshot();
+  });
+
   it("tag", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "tag.md"));
     const doc = await processor().process(md);

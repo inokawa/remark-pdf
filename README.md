@@ -30,7 +30,7 @@ Currently, some of the default styles may not be nice. If you have some feature 
 - [x] link / linkReference (links to headings like `[text](#heading-text)` are resolved by [github-slugger](https://github.com/Flet/github-slugger))
 - [x] footnoteReference / footnoteDefinition
 - [x] image / imageReference (requires [`image` option](#image))
-- [ ] html
+- [x] html
 - [x] code
 - [x] math / inlineMath ([remark-math](https://github.com/remarkjs/remark-math) and [plugin](#math))
 

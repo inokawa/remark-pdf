@@ -6,7 +6,7 @@ exports[`e2e > accessibility 1`] = `
   "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#))))",
   "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
   "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
 ]
 `;
 
@@ -22,6 +22,7 @@ exports[`e2e > accessibility 2`] = `
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "Table /A << /O /Layout /Placement /Block /BBox [41 170 169 205] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [41 135 169 170] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
@@ -33,7 +34,7 @@ exports[`e2e > accessibility 3`] = `
   "QuoteQuote in a quotecode(); ",
   "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a3a",
   "HeadLink4a5a6a7a8a9a10a11a12a13a14a",
-  "HeadLink15a16aOnepageCellCell1. Footnote2. Footnote",
+  "HeadLink15a16aOnepageCellCellabcRoleSummaryDetails1. Footnote2. Footnote",
 ]
 `;
 
@@ -309,9 +310,7 @@ Add as many paragraphs as you like.
 13. Label with an accent.
 14. Label in Japanese.
 15. Html.
-<div>
-a
-</div>"
+a"
 `;
 
 exports[`e2e > footnotes 3`] = `
@@ -551,6 +550,80 @@ exports[`e2e > heading pages 5`] = `
 ]
 `;
 
+exports[`e2e > html 3`] = `
+"HTML
+Heading 1
+Heading 2
+Markdown heading
+Go to markdown heading.
+centered underline
+Multiline block with inline.
+a b
+c d
+Inline bold, nested span, x2, H2O and exi.
+Break
+line and link.
+Whitespace inside tags.
+Self-closing non-void tag.
+Strong italic and link bold.
+Unclosed tag and stray tag.
+Mixed with markdown content.
+quoted html
+• listed html
+• item bold
+a b
+c d
+e
+Sized
+.
+Not loaded alt text, linked .
+Markdown inside a centered block
+Press Ctrl + C, inserted, struck, strike, code, marked & small.
+code in pre
+indented
+3. three
+4. four
+Styled red, bold, italic, decorated and not styled.
+right on yellow
+Caption
+head
+row
+row
+header cell
+header cell
+nested after nested
+Anchor, link to it and class.
+Summary
+Content of details
+Summary
+Content of details
+centered
+centered
+Picture in a link.
+custom content"
+`;
+
+exports[`e2e > html 4`] = `
+[
+  "HTML -> page 1, left 40, top 802, expanded",
+  "  Markdown heading -> page 1, left 40, top 720",
+]
+`;
+
+exports[`e2e > html 5`] = `
+[
+  [
+    "#markdown-heading -> page 1, top 720",
+    "https://github.com/inokawa/remark-pdf",
+    "https://github.com/inokawa/remark-pdf",
+  ],
+  [
+    "https://github.com/inokawa/remark-pdf",
+    "https://github.com/inokawa/remark-pdf",
+  ],
+]
+`;
+
 exports[`e2e > image 2`] = `"This is ."`;
 
 exports[`e2e > images set by plugins at urls html encodes 2`] = `"a b"`;
@@ -736,7 +809,7 @@ Section One
 Section One
 Section One
 Hello, world!
-<b>Foo</b>
+Foo
 Bar
 Top
 Unreferenced"
@@ -751,8 +824,8 @@ exports[`e2e > link heading 3`] = `
     "#section-one-1 -> page 1, top 568",
     "#hello-world -> page 1, top 518",
     "#foo -> page 1, top 491",
-    "#-bar -> page 1, top 466",
-    "#top -> page 1, top 391",
+    "#-bar -> page 1, top 465",
+    "#top -> page 1, top 390",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -805,16 +878,12 @@ exports[`e2e > list spacing 2`] = `
 • b
 • c
 d
-• <div>
-a
-</div>
+• a
 • b
 • a
 b
 • c
-<div>
 d
-</div>
 e
 f
 • a
@@ -1960,11 +2029,8 @@ bbb bbb bbb bbb bbb bbb"
 `;
 
 exports[`e2e > tag 2`] = `
-"<div>
-<span>This is <b>html</b></span> inside <u>docx</u>.
-</div>
-<table><tr><td>aaaaa</td></tr></table>
-<!--comment-->
+"This is html inside docx.
+aaaaa
 mailto:foobarbaz
 aaaaaa"
 `;

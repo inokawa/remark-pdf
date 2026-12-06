@@ -427,7 +427,31 @@ export const layoutBlock = (
                 break;
               case "img": {
                 const src = inline.attributes["src"]!;
-                const size = imageSize(src);
+                const natural = imageSize(src);
+                // html's size: in CSS px, which are 0.75pt, or a percentage of
+                // the width, a height having none as its block's is auto
+                const [, attrWidth, percent] =
+                  inline.attributes["width"]?.match(DIMENSION) ?? [];
+                const [, attrHeight, auto] =
+                  inline.attributes["height"]?.match(DIMENSION) ?? [];
+                const givenWidth =
+                  attrWidth == null
+                    ? undefined
+                    : Number(attrWidth) * (percent ? contentWidth / 100 : 0.75);
+                const givenHeight =
+                  attrHeight == null || auto
+                    ? undefined
+                    : Number(attrHeight) * 0.75;
+                // one given scales the other as the image, both stretch it
+                const ratio = natural.width / natural.height;
+                const size = {
+                  width: givenWidth ?? (givenHeight ?? natural.height) * ratio,
+                  height: givenHeight ?? (givenWidth ?? natural.width) / ratio,
+                };
+                // as HTML's 0 is not for the reader
+                if (!size.width || !size.height) {
+                  return;
+                }
                 const scale = Math.min(
                   1,
                   contentWidth / size.width,
@@ -896,6 +920,11 @@ const collapse = (margins: readonly number[]): number =>
 const SOFT_HYPHEN = "\u00ad";
 
 const NEWLINES = /[\r\n\u2028\u2029]+$/;
+
+// HTML's rules for parsing dimension values: a number, a percentage if "%"
+// follows, ignoring anything else after it
+// https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-dimension-values
+const DIMENSION = /^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%)?/;
 
 const bidi = bidiFactory();
 
