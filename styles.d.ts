@@ -14,3 +14,4 @@ export declare const FOOTNOTE_REFERENCE_ROLE = "pdf-noteref";
 export declare const TOC_ROLE = "pdf-toc";
 export declare const TOC_CAPTION_ROLE = "pdf-toc-caption";
 export declare const TOC_ENTRY_ROLE = "pdf-toc-entry";
+export declare const TASK_LIST_ROLE = "pdf-task-list";
