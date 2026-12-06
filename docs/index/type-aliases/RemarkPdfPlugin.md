@@ -6,7 +6,7 @@
 
 > **RemarkPdfPlugin** = (`ctx`) => `Promise`\<`NodeBuilders`\>
 
-Defined in: [mdast-util-to-pdf.ts:181](https://github.com/inokawa/remark-pdf/blob/998a13da57cab9c2559877e37ccdabf58d758b7d/src/mdast-util-to-pdf.ts#L181)
+Defined in: [mdast-util-to-pdf.ts:181](https://github.com/inokawa/remark-pdf/blob/868fa85639c9ae7e305f8170560747180201453a/src/mdast-util-to-pdf.ts#L181)
 
 ## Parameters
 
