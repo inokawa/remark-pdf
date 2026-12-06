@@ -54,6 +54,28 @@ code();
 | ---- | ---- |
 | Cell | Cell |
 
+## Math
+
+Inline $E = mc^2$ and a block:
+
+$$
+\frac{a}{b}
+$$
+
+## Diagrams
+
+```mermaid
+graph LR
+  accTitle: Diagram
+  accDescr: A goes to B
+  A --> B
+```
+
+```mermaid
+graph LR
+  C --> D
+```
+
 [^heading]: Footnote
 
 [^link]: Footnote

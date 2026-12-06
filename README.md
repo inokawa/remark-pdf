@@ -6,7 +6,7 @@
 
 - Uses [pdfkit](https://github.com/foliojs/pdfkit) for compilation, to avoid issues with puppeteer or headless chromium.
 - Works in any environment (e.g. browser, Node.js, CLI).
-- Generates accessible PDF ([Tagged PDF](https://en.wikipedia.org/wiki/PDF#Logical_structure_and_accessibility) for screen readers, bookmarks from headings).
+- Generates [accessible PDFs](#accessibility): Tagged PDF that screen readers can read, with bookmarks from headings, and optionally PDF/UA and PDF/A.
 - Supports configuration of page layout, fonts and styles, and optionally adds a TOC and page numbers.
 - Has its own plugin system. You can fully customize markdown to PDF transformation.
 
@@ -286,6 +286,55 @@ const processor = unified()
     ],
   });
 ```
+
+## Accessibility
+
+PDFs are accessible by default.
+
+- Screen readers can read the structure of the document: headings, lists, tables, links, footnotes, code and images ([Tagged PDF](https://en.wikipedia.org/wiki/PDF#Logical_structure_and_accessibility)).
+- Headings become bookmarks.
+
+What only you can tell:
+
+| Set                                | Why                                              |
+| ---------------------------------- | ------------------------------------------------ |
+| `lang`, e.g. `"en"`                | Screen readers choose the voice by it.           |
+| `title`                            | Shown and read instead of the file name.         |
+| Alt text, `![alt text](image.png)` | Images without it are skipped by screen readers. |
+
+### PDF/UA and PDF/A
+
+Set `standards` only if you are asked for a PDF in one of these standards.
+
+| You are asked for                                                                                     | Set                                                        |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| An accessible PDF ([PDF/UA](https://en.wikipedia.org/wiki/PDF/UA))                                    | `standards: ["PDF/UA-1"]`, `title`, `lang` and `fonts`     |
+| A PDF for long-term archiving ([PDF/A](https://en.wikipedia.org/wiki/PDF/A)), e.g. to submit a thesis | `standards: ["PDF/A-2a"]` (or `"PDF/A-3a"`) and `fonts`    |
+| Both                                                                                                  | `standards: ["PDF/A-2a", "PDF/UA-1"]` and all of the above |
+
+```javascript
+import { unified } from "unified";
+import markdown from "remark-parse";
+import pdf from "remark-pdf";
+import * as fs from "fs";
+
+const processor = unified()
+  .use(markdown)
+  .use(pdf, {
+    standards: ["PDF/A-2a", "PDF/UA-1"],
+    title: "Title of the document",
+    lang: "en",
+    fonts: [
+      { name: "Noto Sans", normal: fs.readFileSync("/path/to/NotoSans.ttf") },
+    ],
+  });
+```
+
+`fonts` have to be [custom fonts](#custom-fonts): the standards require fonts to be inside the PDF, which the default Helvetica can't be.
+
+A missing or wrong option is an error. Headings that don't start at h1 or skip levels are warned about in the console, and the PDF isn't marked as PDF/UA.
+
+A PDF marked as a standard isn't checked for everything, such as whether the fonts have every character or whether alt texts describe their images. Check it with [veraPDF](https://verapdf.org/) or [PAC](https://pac.pdf-accessibility.org/) if you have to prove it.
 
 ## Documentation
 

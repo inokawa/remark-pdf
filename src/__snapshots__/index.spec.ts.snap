@@ -1,42 +1,63 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`e2e > accessibility 1`] = `
+exports[`e2e > accessibility > Tagged PDF without options 1`] = `
 [
-  "Root(Document(TOC(TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
-  "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
+  "Root(Document(TOC(TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Span(#) # Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
   "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#))))",
-  "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) H2(#) P(# Formula[E = mc^2](#) #) P(Formula[\\frac{a}{b}](#))))",
+  "Root(Document(H2(#) P(Figure[A goes to B](#)) Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Note(Lbl(#) P(#))))",
+  "Root(Document(Note(Lbl(#) P(#))))",
 ]
 `;
 
-exports[`e2e > accessibility 2`] = `
+exports[`e2e > accessibility > Tagged PDF without options 2`] = `
 [
+  "Span /A << /O /Layout /TextDecorationType /LineThrough >>",
   "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
   "L /A << /O /List /ListNumbering /Decimal >>",
-  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 199 61 211] >>",
-  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 187 61 199] >>",
+  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 192 61 204] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 178 61 190] >>",
   "L /A << /O /List /ListNumbering /Disc >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 170 169 205] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 135 169 170] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [41 123 169 162] >>",
+  "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 86 124 98] >>",
+  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 45 111 70] >>",
+  "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 184 160 232] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [41 97 169 136] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
 `;
 
-exports[`e2e > accessibility 3`] = `
+exports[`e2e > accessibility > Tagged PDF without options 3`] = `
 [
-  "Heading2Text2Lists4Tables41",
+  "Heading2Text2Lists4Tables4Math6Diagrams71",
   "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation2",
   "QuoteQuote in a quotecode(); 3",
-  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a3a4",
-  "HeadLink4a5a6a7a8a9a10a11a12a13a14a5",
-  "HeadLink15a16aOnepageCellCellabcRoleSummaryDetails1. Footnote2. Footnote6",
+  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a4",
+  "HeadLink3a4a5a6a7a8a9a10a11a12a5",
+  "HeadLink13a14a15a16aOnepageCellCellMathInline  and a block:6",
+  "DiagramsABCDabcRoleSummaryDetails1. Footnote7",
+  "2. Footnote8",
+]
+`;
+
+exports[`e2e > accessibility > Tagged PDF without options 4`] = `
+[
+  "The PDF/UA version and conformance level of a file shall be specified using the PDF/UA Identification extension schema",
+  "The Metadata stream in the document's catalog dictionary shall contain a dc:title entry, where dc is the recommended prefix for the Dublin Core metadata schema as defined in the XMP specification, which clearly identifies the document",
+  "The document catalog dictionary shall include a ViewerPreferences dictionary containing a DisplayDocTitle key, whose value shall be true",
+  "Natural language in the Outline entries shall be determined",
+  "Natural language for text in Alt attribute shall be determined",
+  "Natural language in the Contents entry for annotations shall be determined",
+  "Natural language for text in page content shall be determined",
+  "The font programs for all fonts used for rendering within a conforming file shall be embedded within that file, as defined in ISO 32000-1:2008, 9.9",
 ]
 `;
 
@@ -103,7 +124,7 @@ export $initHighlight;"
 
 exports[`e2e > article 5`] = `
 [
-  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
+  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Span(#) Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
   "Root",
   "Root(Document(P(Code(#))))",
 ]
