@@ -17,7 +17,6 @@ import TimesBoldItalic from "pdfkit/standard-fonts/TimesBoldItalic";
 import TimesItalic from "pdfkit/standard-fonts/TimesItalic";
 import TimesRoman from "pdfkit/standard-fonts/TimesRoman";
 import ZapfDingbats from "pdfkit/standard-fonts/ZapfDingbats";
-// @ts-expect-error
 import SVGtoPDF from "svg-to-pdfkit";
 import type * as hast from "hast";
 import {
@@ -1197,13 +1196,45 @@ const HTML_ELEMENTS: ReadonlyMap<string, string> = new Map([
   ["picture", "span"],
 ]);
 
+// the standard structure types of PDF it makes, of ISO 32000-1 14.8.4
+// https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=591
+type StructureType =
+  | "Document"
+  | "P"
+  | "Code"
+  | "H1"
+  | "H2"
+  | "H3"
+  | "H4"
+  | "H5"
+  | "H6"
+  | "BlockQuote"
+  | "Sect"
+  | "L"
+  | "LI"
+  | "Lbl"
+  | "LBody"
+  | "Table"
+  | "TR"
+  | "TH"
+  | "TD"
+  | "Span"
+  | "Link"
+  | "Figure"
+  | "Formula"
+  | "Note"
+  | "Reference"
+  | "TOC"
+  | "TOCI"
+  | "Caption";
+
 const STRUCTURE: Readonly<
   Record<
     string,
     {
-      readonly type: string;
+      readonly type: StructureType;
       // the element it is wrapped in
-      readonly group?: string;
+      readonly group?: StructureType;
       // its attributes, for which pdfkit has no options
       readonly attributes?: Readonly<Record<string, string>>;
       readonly scope?: "Column";
@@ -1667,7 +1698,7 @@ const paintPages = (
     // Tagged PDF has no quote right in a quote
     const type =
       node.tagName === "blockquote" && node.parent!.tagName === "blockquote"
-        ? "Sect"
+        ? ("Sect" satisfies StructureType)
         : structureOf(node)?.group;
     if (!group && type) {
       group = doc.struct(type);
@@ -1681,7 +1712,7 @@ const paintPages = (
     while (node.tagName !== "li") {
       node = node.parent!;
     }
-    const label = doc.struct("Lbl");
+    const label = doc.struct("Lbl" satisfies StructureType);
     (getGroup(node) ?? getElement(node)).add(label);
     return label;
   };
@@ -1746,12 +1777,7 @@ const paintPages = (
               /\spreserveAspectRatio\s*=\s*["']([^"']*)["']/.exec(
                 svgTag,
               )?.[1] || "xMidYMid meet",
-            fontCallback: (
-              families: string,
-              bold: boolean,
-              italic: boolean,
-              faux: { fauxBold: boolean; fauxItalic: boolean },
-            ) => {
+            fontCallback: (families, bold, italic, faux) => {
               const font = svgFont(families, bold, italic);
               faux.fauxBold = font.bold;
               faux.fauxItalic = font.italic;
