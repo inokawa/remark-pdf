@@ -17,3 +17,4 @@ export const FOOTNOTE_REFERENCE_ROLE = "pdf-noteref";
 export const TOC_ROLE = "pdf-toc";
 export const TOC_CAPTION_ROLE = "pdf-toc-caption";
 export const TOC_ENTRY_ROLE = "pdf-toc-entry";
+export const TASK_LIST_ROLE = "pdf-task-list";

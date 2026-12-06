@@ -56,6 +56,7 @@ import {
   TOC_ENTRY_CLASS,
   TOC_NESTED_CLASS,
   TOC_ENTRY_ROLE,
+  TASK_LIST_ROLE,
   TOC_LINK_CLASS,
   TOC_PAGE_CLASS,
   TOC_ROLE,
@@ -590,6 +591,14 @@ export async function mdastToPdf(
         element.properties["className"] = [INLINE_CODE_CLASS];
         return element;
       },
+      // its checkboxes label its items
+      list: (state, node: mdast.List) => {
+        const element = defaultHandlers.list(state, node);
+        if (node.children.some((item) => item.checked != null)) {
+          element.properties["role"] = TASK_LIST_ROLE;
+        }
+        return element;
+      },
       footnoteReference: (state, node: mdast.FootnoteReference) => {
         const element = defaultHandlers.footnoteReference(state, node);
         element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
@@ -686,7 +695,7 @@ export async function mdastToPdf(
     if (DROPPED_CONTENT.includes(tagName)) {
       return SKIP;
     }
-    const level = headingLevel(tagName);
+    const level = headingLevel(STRUCTURE[tagName]?.type);
     // markdown's, which have ids
     if (properties["id"] == null || !level) {
       return;
@@ -1060,7 +1069,7 @@ export async function mdastToPdf(
     contentHeight,
     margins.top,
     (node) => node.attributes["dataPageBreak"] != null,
-    (node) => headingLevel(node.tagName) > 0,
+    (node) => headingLevel(structureOf(node)?.type) > 0,
   );
   // the table of contents' page numbers, in place of their placeholders
   const pageTexts = new Map<TextBox, Pick<TextBox, "text" | "x">>();
@@ -1238,6 +1247,8 @@ const STRUCTURE: Readonly<
       // its attributes, for which pdfkit has no options
       readonly attributes?: Readonly<Record<string, string>>;
       readonly scope?: "Column";
+      // pdfkit makes an element with a bbox a block by default
+      readonly placement?: "Inline";
     }
   >
 > = {
@@ -1266,14 +1277,16 @@ const STRUCTURE: Readonly<
     attributes: { O: "Layout", TextDecorationType: "LineThrough" },
   },
   a: { type: "Link" },
-  img: { type: "Figure" },
-  [MATH_ROLE]: { type: "Formula" },
+  img: { type: "Figure", placement: "Inline" },
+  // of an image
+  [MATH_ROLE]: { type: "Formula", placement: "Inline" },
   [FOOTNOTE_ROLE]: { type: "Note" },
   // it may be in a link, which can't have a link right in it
   [FOOTNOTE_REFERENCE_ROLE]: { type: "Reference" },
   [TOC_ROLE]: { type: "TOC" },
   [TOC_CAPTION_ROLE]: { type: "Caption" },
   [TOC_ENTRY_ROLE]: { type: "TOCI" },
+  [TASK_LIST_ROLE]: { type: "L" },
 };
 
 // by its role, or else its tag as HTML gives each a role
@@ -1283,8 +1296,10 @@ const structureOf = (node: TNode): (typeof STRUCTURE)[string] | undefined => {
 };
 
 // 0 for an element that isn't a heading
-const headingLevel = (tagName: string | null): number =>
-  tagName && /^h[1-6]$/.test(tagName) ? Number(tagName[1]) : 0;
+const headingLevel = (type: StructureType | undefined): number =>
+  (["H1", "H2", "H3", "H4", "H5", "H6"] satisfies StructureType[]).findIndex(
+    (heading) => heading === type,
+  ) + 1;
 
 const textOf = (node: TNode): string =>
   node.type === "text"
@@ -1643,7 +1658,7 @@ const paintPages = (
     const structure = structureOf(node);
     const container =
       node.attributes["class"] === TASK_CHECKBOX_CLASS
-        ? addLabel(node)
+        ? addLabel(itemOf(node))
         : parent && (getGroup(node) ?? getElement(parent));
     // looked up after its container, as a table makes its cells too
     const made = elements.get(node);
@@ -1654,20 +1669,19 @@ const paintPages = (
       return container!;
     }
     const { type } = structure;
-    const level = headingLevel(node.tagName);
+    const level = headingLevel(type);
     if (level) {
       headings.push(level);
     }
     const element = doc.struct(type, {
       alt: node.attributes["alt"],
       bbox: bboxes.get(node),
-      // pdfkit makes an element with a bbox a block by default
-      placement: node.tagName === "img" ? "Inline" : undefined,
+      placement: structure.placement,
       scope: structure.scope,
     });
     elements.set(node, element);
     // a task list has its own labels
-    if (structure.attributes && !node.classes.includes("contains-task-list")) {
+    if (structure.attributes) {
       element.dictionary.data["A"] = structure.attributes;
     }
     if (type === "Note") {
@@ -1683,7 +1697,7 @@ const paintPages = (
     if (type === "Table") {
       for (const section of node.children) {
         // html's rows may be right in it
-        for (const row of section.tagName === "tr"
+        for (const row of structureOf(section)?.type === "TR"
           ? [section]
           : section.children) {
           row.children.forEach(getElement);
@@ -1696,10 +1710,12 @@ const paintPages = (
   const getGroup = (node: TNode): PDFKit.PDFStructureElement | undefined => {
     let group = groups.get(node);
     // Tagged PDF has no quote right in a quote
+    const structure = structureOf(node);
     const type =
-      node.tagName === "blockquote" && node.parent!.tagName === "blockquote"
+      structure?.type === "BlockQuote" &&
+      structureOf(node.parent!)?.type === "BlockQuote"
         ? ("Sect" satisfies StructureType)
-        : structureOf(node)?.group;
+        : structure?.group;
     if (!group && type) {
       group = doc.struct(type);
       getElement(node.parent!).add(group);
@@ -1707,15 +1723,15 @@ const paintPages = (
     }
     return group;
   };
-  // a marker, or the checkbox of a task, which is in its content
-  const addLabel = (node: TNode): PDFKit.PDFStructureElement => {
-    while (node.tagName !== "li") {
-      node = node.parent!;
-    }
+  // a marker, or the checkbox of a task, of an item
+  const addLabel = (item: TNode): PDFKit.PDFStructureElement => {
     const label = doc.struct("Lbl" satisfies StructureType);
-    (getGroup(node) ?? getElement(node)).add(label);
+    (getGroup(item) ?? getElement(item)).add(label);
     return label;
   };
+  // the item a checkbox is in the content of
+  const itemOf = (node: TNode): TNode =>
+    structureOf(node)?.type === "LBody" ? node : itemOf(node.parent!);
 
   // `repeated`: painted again, which isn't content of the document
   const paintBox = (box: Box, offsetY: number, repeated: boolean): void => {
@@ -1801,7 +1817,7 @@ const paintPages = (
           doc.addNamedDestination(id, "XYZ", box.x, y, null);
         }
         if (title) {
-          const level = headingLevel(box.node.tagName);
+          const level = headingLevel(structureOf(box.node)?.type);
           while ((outline.at(-1)?.level ?? 0) >= level) {
             outline.pop();
           }
@@ -1913,7 +1929,7 @@ const paintPages = (
           } = frame;
           // a table that continues on the next page has no single box
           if (
-            node.tagName === "table" &&
+            structureOf(node)?.type === "Table" &&
             !pages[i + 1]?.some((slice) => slice.frames.includes(box))
           ) {
             bboxes.set(node, [x + l, y, x + width, y + height]);
