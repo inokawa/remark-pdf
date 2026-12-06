@@ -4,7 +4,7 @@
 
 # Interface: ShikiPluginOptions
 
-Defined in: [plugins/shiki/index.ts:12](https://github.com/inokawa/remark-pdf/blob/a1b1f129c93bcfede303177682bda44e115c5016/src/plugins/shiki/index.ts#L12)
+Defined in: [plugins/shiki/index.ts:12](https://github.com/inokawa/remark-pdf/blob/174977208adcf1ab12f194a47eae56549bb9e6d2/src/plugins/shiki/index.ts#L12)
 
 ## Properties
 
@@ -12,6 +12,6 @@ Defined in: [plugins/shiki/index.ts:12](https://github.com/inokawa/remark-pdf/bl
 
 > **theme**: `BundledTheme`
 
-Defined in: [plugins/shiki/index.ts:16](https://github.com/inokawa/remark-pdf/blob/a1b1f129c93bcfede303177682bda44e115c5016/src/plugins/shiki/index.ts#L16)
+Defined in: [plugins/shiki/index.ts:16](https://github.com/inokawa/remark-pdf/blob/174977208adcf1ab12f194a47eae56549bb9e6d2/src/plugins/shiki/index.ts#L16)
 
 https://shiki.style/themes
