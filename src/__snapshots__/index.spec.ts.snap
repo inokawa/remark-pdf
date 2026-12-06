@@ -2,6 +2,7 @@
 
 exports[`e2e > accessibility 1`] = `
 [
+  "Root(Document(TOC(TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
   "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
   "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#))))",
   "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
@@ -30,11 +31,12 @@ exports[`e2e > accessibility 2`] = `
 
 exports[`e2e > accessibility 3`] = `
 [
-  "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation",
-  "QuoteQuote in a quotecode(); ",
-  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a3a",
-  "HeadLink4a5a6a7a8a9a10a11a12a13a14a",
-  "HeadLink15a16aOnepageCellCellabcRoleSummaryDetails1. Footnote2. Footnote",
+  "Heading2Text2Lists4Tables41",
+  "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation2",
+  "QuoteQuote in a quotecode(); 3",
+  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a3a4",
+  "HeadLink4a5a6a7a8a9a10a11a12a13a14a5",
+  "HeadLink15a16aOnepageCellCellabcRoleSummaryDetails1. Footnote2. Footnote6",
 ]
 `;
 
@@ -2059,4 +2061,128 @@ A bold emoji: , an emphatic one: , a deleted one: , in inline code:
 • inline code emoji:
 not checked: &
 checked: & _qõõ _•"
+`;
+
+exports[`e2e > toc 8`] = `
+"Contents
+Logo 3
+Introduction and
+overview 3
+Background 4
+!!! 4
+Method 5
+1
+Data with a
+long title that
+wraps at the
+end of the
+line in the
+table of
+contents,
+which puts
+its page
+number on
+its last line 5
+Results 7
+In a note 7
+2
+Introduction
+and
+overview
+Lorem ipsum dolor sit
+amet.1
+3
+Background
+Lorem ipsum dolor sit
+amet.
+!!!
+Lorem ipsum dolor sit
+amet.
+4
+Method
+Data with a long
+title that wraps
+at the end of
+the line in the
+table of
+contents, which
+puts its page
+5
+number on its
+last line
+Lorem ipsum dolor sit
+amet.
+Not in the table of
+contents
+6
+Results1
+Lorem ipsum dolor sit
+amet.
+1. In a note
+Lorem ipsum dolor
+sit amet.
+7"
+`;
+
+exports[`e2e > toc 9`] = `
+[
+  [
+    "##heading-0 -> page 3, top 258",
+    "#introductionand-overview -> page 3, top 183",
+    "#introductionand-overview -> page 3, top 183",
+    "#background -> page 4, top 258",
+    "#-1 -> page 4, top 204",
+    "#method -> page 5, top 258",
+  ],
+  [
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#results -> page 7, top 258",
+    "#in-a-note -> page 7, top 202",
+  ],
+  [
+    "#user-content-fn-used -> page 7, top 202",
+  ],
+  [],
+  [],
+  [],
+  [
+    "#user-content-fn-used -> page 7, top 202",
+  ],
+]
+`;
+
+exports[`e2e > toc 10`] = `
+[
+  "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation # annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(TOC(TOCI(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation)) P(#)))))) TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(H1(Figure[Logo](#)) H1(#) P(# Reference(Link(# annotation)))))",
+  "Root(Document(H2(#) P(#) H2(#) P(#)))",
+  "Root(Document(H2(#) H4(#)))",
+  "Root(Document(H4(#) P(#) H5(#)))",
+  "Root(Document(H1(# Reference(Link(# annotation))) P(#) Note(Lbl(#) H2(#) P(#))))",
+]
+`;
+
+exports[`e2e > toc 11`] = `
+[
+  "Logo -> page 3, left 40, top 258",
+  "Introduction and overview -> page 3, left 40, top 183, expanded",
+  "  Background -> page 4, left 40, top 258",
+  "  !!! -> page 4, left 40, top 204",
+  "  Method -> page 5, left 40, top 258, expanded",
+  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 5, left 40, top 232, expanded",
+  "      Not in the table of contents -> page 6, left 40, top 188",
+  "Results -> page 7, left 40, top 258, expanded",
+  "  In a note -> page 7, left 64, top 202",
+]
 `;

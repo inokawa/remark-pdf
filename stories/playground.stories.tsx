@@ -78,6 +78,7 @@ const Controls = ({
   onChange: (o: PdfOptions) => void;
 }) => {
   const margin = typeof o.margin === "number" ? {} : o.margin;
+  const toc = typeof o.toc === "object" ? o.toc : undefined;
   return (
     <div
       style={{
@@ -166,6 +167,53 @@ const Controls = ({
       >
         <option>pagebreak</option>
         <option>line</option>
+      </select>
+      <label style={{ gridColumn: "span 2" }}>
+        <input
+          type="checkbox"
+          checked={!!o.pageNumbers}
+          onChange={(e) => onChange({ ...o, pageNumbers: e.target.checked })}
+        />
+        pageNumbers
+      </label>
+      <label style={{ gridColumn: "span 2" }}>
+        <input
+          type="checkbox"
+          checked={!!toc}
+          onChange={(e) =>
+            onChange({ ...o, toc: e.target.checked ? {} : undefined })
+          }
+        />
+        toc
+      </label>
+      <label style={{ paddingLeft: "1em" }}>title</label>
+      <input
+        disabled={!toc}
+        value={toc?.title ?? ""}
+        onChange={(e) =>
+          onChange({
+            ...o,
+            toc: { ...toc, title: e.target.value || undefined },
+          })
+        }
+      />
+      <label style={{ paddingLeft: "1em" }}>depth</label>
+      <select
+        disabled={!toc}
+        value={toc?.depth ?? 3}
+        onChange={(e) =>
+          onChange({
+            ...o,
+            toc: {
+              ...toc,
+              depth: Number(e.target.value) as NonNullable<typeof toc>["depth"],
+            },
+          })
+        }
+      >
+        {[1, 2, 3, 4, 5, 6].map((k) => (
+          <option key={k}>{k}</option>
+        ))}
       </select>
     </div>
   );

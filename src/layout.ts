@@ -26,6 +26,7 @@ export interface Style {
     "none" | "underline" | "line-through" | "underline line-through";
   listStyleType?: "disc" | "decimal" | "none" | (string & {});
   flexDirection?: "row" | "column" | "row-reverse" | "column-reverse";
+  alignItems?: "flex-end";
   flexGrow?: number;
   flexBasis?: number;
   marginTop?: number;
@@ -103,8 +104,6 @@ interface Frame {
 
 interface BlockBox extends Rect {
   readonly type: "block";
-  // a row stretches its items to its height
-  height: number;
   readonly children: readonly FlowBox[];
   readonly frame?: Frame;
   readonly row: boolean;
@@ -127,7 +126,7 @@ interface TextFormat {
   readonly decorations: readonly ("underline" | "line-through")[];
 }
 
-interface TextBox extends Pick<Rect, "x" | "y"> {
+export interface TextBox extends Pick<Rect, "x" | "y"> {
   readonly type: "text";
   readonly text: string;
   readonly format: TextFormat;
@@ -256,6 +255,7 @@ export const layout = (
       textAlign,
       listStyleType,
       flexDirection,
+      alignItems,
       backgroundColor,
       borderTopWidth = 0,
       borderRightWidth = 0,
@@ -360,10 +360,14 @@ export const layout = (
         return box;
       });
       const height = boxes.reduce((acc, b) => Math.max(acc, b.height), 0);
-      for (const b of boxes) {
-        b.height = height;
-      }
-      children.push(...boxes);
+      // a row stretches its items to its height, or puts them at its bottom
+      children.push(
+        ...boxes.map((b) =>
+          alignItems === "flex-end"
+            ? lower(b, height - b.height)
+            : { ...b, height },
+        ),
+      );
       nextY += height;
     } else {
       // the margins between the last box and the next, which collapse
@@ -886,6 +890,21 @@ export const layout = (
   };
   return layoutBlock(root, x, 0, width, computedStyleOf(root));
 };
+
+// a box and all it holds, moved down by dy
+const lower = (box: BlockBox, dy: number): BlockBox => ({
+  ...box,
+  y: box.y + dy,
+  children: box.children.map((child) =>
+    child.type === "block"
+      ? lower(child, dy)
+      : {
+          ...child,
+          y: child.y + dy,
+          children: child.children.map((c) => ({ ...c, y: c.y + dy })),
+        },
+  ),
+});
 
 type Side = "Top" | "Bottom";
 
