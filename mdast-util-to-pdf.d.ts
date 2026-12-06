@@ -79,6 +79,9 @@ export interface ImageOptions {
      */
     toPng?: ToPngFn;
 }
+declare const PDF_A_STANDARDS: readonly ["PDF/A-2a", "PDF/A-3a"];
+type PdfAStandard = (typeof PDF_A_STANDARDS)[number];
+export type PdfStandard = PdfAStandard | "PDF/UA-1";
 export interface PdfOptions {
     /**
      * Title of the document.
@@ -88,6 +91,12 @@ export interface PdfOptions {
      * Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
      */
     lang?: string;
+    /**
+     * Standards to declare the document conforms to, one of PDF/A at most.
+     * They require all `fonts` to be custom fonts, and PDF/UA-1 requires `title` and `lang`.
+     * PDF/UA-1 isn't declared, with a warning, for headings that don't start at h1 or skip levels.
+     */
+    standards?: PdfStandard[];
     /**
      * Standard fonts or provided custom fonts.
      * @default "Helvetica"
@@ -160,5 +169,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(root: mdast.Root, { title, lang, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, imageCache: ImageCache, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, imageCache: ImageCache, file: VFile): Promise<Uint8Array>;
 export {};

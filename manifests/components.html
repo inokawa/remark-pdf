@@ -674,8 +674,8 @@
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (69:0)
-&gt; 69 | export default {
+stories/playground.stories.tsx: (78:0)
+&gt; 78 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -745,6 +745,15 @@ const SIZES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;].flatMap((s) =&gt;
 
 const MARGINS = [&quot;top&quot;, &quot;bottom&quot;, &quot;left&quot;, &quot;right&quot;] as const;
 
+// the standard fonts for text, which aren&#39;t embedded
+const STANDARD_FONTS = [&quot;Helvetica&quot;, &quot;Times&quot;, &quot;Courier&quot;] as const;
+
+const STANDARDS: NonNullable&lt;PdfOptions[&quot;standards&quot;]&gt; = [
+  &quot;PDF/A-2a&quot;,
+  &quot;PDF/A-3a&quot;,
+  &quot;PDF/UA-1&quot;,
+];
+
 const LANGS = [&quot;en&quot;, &quot;ja&quot;, &quot;zh&quot;, &quot;ko&quot;, &quot;fr&quot;, &quot;de&quot;, &quot;es&quot;, &quot;ar&quot;] as const;
 
 export default {
@@ -760,6 +769,7 @@ const Controls = ({
 }) =&gt; {
   const margin = typeof o.margin === &quot;number&quot; ? {} : o.margin;
   const toc = typeof o.toc === &quot;object&quot; ? o.toc : undefined;
+  const font = o.fonts?.[0];
   return (
     &lt;div
       style={{
@@ -785,6 +795,57 @@ const Controls = ({
           &lt;option key={k}&gt;{k}&lt;/option&gt;
         ))}
       &lt;/select&gt;
+      &lt;label&gt;font&lt;/label&gt;
+      &lt;select
+        value={typeof font === &quot;object&quot; ? &quot;&quot; : (font ?? &quot;Helvetica&quot;)}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            fonts: [e.target.value as (typeof STANDARD_FONTS)[number]],
+          })
+        }
+      &gt;
+        {typeof font === &quot;object&quot; &amp;&amp; &lt;option value=&quot;&quot;&gt;{font.name}&lt;/option&gt;}
+        {STANDARD_FONTS.map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
+      &lt;/select&gt;
+      {/* a custom font, which is embedded as the standards require */}
+      &lt;input
+        type=&quot;file&quot;
+        accept=&quot;.ttf,.otf&quot;
+        style={{ gridColumn: &quot;span 2&quot; }}
+        onChange={async (e) =&gt; {
+          const input = e.target;
+          const file = input.files?.[0];
+          // so that the same file can be chosen again
+          input.value = &quot;&quot;;
+          if (file) {
+            onChange({
+              ...o,
+              fonts: [{ name: file.name, normal: await file.arrayBuffer() }],
+            });
+          }
+        }}
+      /&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;standards&lt;/label&gt;
+      {STANDARDS.map((k) =&gt; (
+        &lt;label key={k} style={{ gridColumn: &quot;span 2&quot;, paddingLeft: &quot;1em&quot; }}&gt;
+          &lt;input
+            type=&quot;checkbox&quot;
+            checked={!!o.standards?.includes(k)}
+            onChange={(e) =&gt;
+              onChange({
+                ...o,
+                standards: e.target.checked
+                  ? [...(o.standards ?? []), k]
+                  : o.standards?.filter((s) =&gt; s !== k),
+              })
+            }
+          /&gt;
+          {k}
+        &lt;/label&gt;
+      ))}
       &lt;div style={{ gridColumn: &quot;span 2&quot;, height: 12 }} /&gt;
       &lt;label&gt;size&lt;/label&gt;
       &lt;select
@@ -946,11 +1007,17 @@ const Component = ({ text: initialText }: { text: string }) =&gt; {
     spacing: 4,
   });
   const [data, setData] = useState&lt;Blob | null&gt;(null);
+  const [error, setError] = useState&lt;unknown&gt;(null);
 
   const render = useMemo(
     () =&gt;
       debounce(async (text: string, options: PdfOptions) =&gt; {
-        setData(await toPdf(text, options));
+        try {
+          setData(await toPdf(text, options));
+          setError(null);
+        } catch (e) {
+          setError(e);
+        }
       }, 1000),
     [],
   );
@@ -985,7 +1052,9 @@ const Component = ({ text: initialText }: { text: string }) =&gt; {
       &lt;div style={{ flex: 1, display: &quot;flex&quot;, minHeight: 0 }}&gt;
         &lt;MarkdownEditor initialValue={initialText} onChange={setText} /&gt;
         &lt;div style={{ flex: 1, minWidth: 0, display: &quot;flex&quot; }}&gt;
-          {data ? (
+          {error ? (
+            &lt;div style={{ flex: 1, color: &quot;red&quot; }}&gt;{String(error)}&lt;/div&gt;
+          ) : data ? (
             &lt;Preview data={data} /&gt;
           ) : (
             &lt;div style={{ flex: 1, textAlign: &quot;center&quot; }}&gt;rendering...&lt;/div&gt;
@@ -1207,8 +1276,8 @@ ${html}`}
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (69:0)
-&gt; 69 | export default {
+stories/playground.stories.tsx: (78:0)
+&gt; 78 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -1278,6 +1347,15 @@ const SIZES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;].flatMap((s) =&gt;
 
 const MARGINS = [&quot;top&quot;, &quot;bottom&quot;, &quot;left&quot;, &quot;right&quot;] as const;
 
+// the standard fonts for text, which aren&#39;t embedded
+const STANDARD_FONTS = [&quot;Helvetica&quot;, &quot;Times&quot;, &quot;Courier&quot;] as const;
+
+const STANDARDS: NonNullable&lt;PdfOptions[&quot;standards&quot;]&gt; = [
+  &quot;PDF/A-2a&quot;,
+  &quot;PDF/A-3a&quot;,
+  &quot;PDF/UA-1&quot;,
+];
+
 const LANGS = [&quot;en&quot;, &quot;ja&quot;, &quot;zh&quot;, &quot;ko&quot;, &quot;fr&quot;, &quot;de&quot;, &quot;es&quot;, &quot;ar&quot;] as const;
 
 export default {
@@ -1293,6 +1371,7 @@ const Controls = ({
 }) =&gt; {
   const margin = typeof o.margin === &quot;number&quot; ? {} : o.margin;
   const toc = typeof o.toc === &quot;object&quot; ? o.toc : undefined;
+  const font = o.fonts?.[0];
   return (
     &lt;div
       style={{
@@ -1318,6 +1397,57 @@ const Controls = ({
           &lt;option key={k}&gt;{k}&lt;/option&gt;
         ))}
       &lt;/select&gt;
+      &lt;label&gt;font&lt;/label&gt;
+      &lt;select
+        value={typeof font === &quot;object&quot; ? &quot;&quot; : (font ?? &quot;Helvetica&quot;)}
+        onChange={(e) =&gt;
+          onChange({
+            ...o,
+            fonts: [e.target.value as (typeof STANDARD_FONTS)[number]],
+          })
+        }
+      &gt;
+        {typeof font === &quot;object&quot; &amp;&amp; &lt;option value=&quot;&quot;&gt;{font.name}&lt;/option&gt;}
+        {STANDARD_FONTS.map((k) =&gt; (
+          &lt;option key={k}&gt;{k}&lt;/option&gt;
+        ))}
+      &lt;/select&gt;
+      {/* a custom font, which is embedded as the standards require */}
+      &lt;input
+        type=&quot;file&quot;
+        accept=&quot;.ttf,.otf&quot;
+        style={{ gridColumn: &quot;span 2&quot; }}
+        onChange={async (e) =&gt; {
+          const input = e.target;
+          const file = input.files?.[0];
+          // so that the same file can be chosen again
+          input.value = &quot;&quot;;
+          if (file) {
+            onChange({
+              ...o,
+              fonts: [{ name: file.name, normal: await file.arrayBuffer() }],
+            });
+          }
+        }}
+      /&gt;
+      &lt;label style={{ gridColumn: &quot;span 2&quot; }}&gt;standards&lt;/label&gt;
+      {STANDARDS.map((k) =&gt; (
+        &lt;label key={k} style={{ gridColumn: &quot;span 2&quot;, paddingLeft: &quot;1em&quot; }}&gt;
+          &lt;input
+            type=&quot;checkbox&quot;
+            checked={!!o.standards?.includes(k)}
+            onChange={(e) =&gt;
+              onChange({
+                ...o,
+                standards: e.target.checked
+                  ? [...(o.standards ?? []), k]
+                  : o.standards?.filter((s) =&gt; s !== k),
+              })
+            }
+          /&gt;
+          {k}
+        &lt;/label&gt;
+      ))}
       &lt;div style={{ gridColumn: &quot;span 2&quot;, height: 12 }} /&gt;
       &lt;label&gt;size&lt;/label&gt;
       &lt;select
@@ -1479,11 +1609,17 @@ const Component = ({ text: initialText }: { text: string }) =&gt; {
     spacing: 4,
   });
   const [data, setData] = useState&lt;Blob | null&gt;(null);
+  const [error, setError] = useState&lt;unknown&gt;(null);
 
   const render = useMemo(
     () =&gt;
       debounce(async (text: string, options: PdfOptions) =&gt; {
-        setData(await toPdf(text, options));
+        try {
+          setData(await toPdf(text, options));
+          setError(null);
+        } catch (e) {
+          setError(e);
+        }
       }, 1000),
     [],
   );
@@ -1518,7 +1654,9 @@ const Component = ({ text: initialText }: { text: string }) =&gt; {
       &lt;div style={{ flex: 1, display: &quot;flex&quot;, minHeight: 0 }}&gt;
         &lt;MarkdownEditor initialValue={initialText} onChange={setText} /&gt;
         &lt;div style={{ flex: 1, minWidth: 0, display: &quot;flex&quot; }}&gt;
-          {data ? (
+          {error ? (
+            &lt;div style={{ flex: 1, color: &quot;red&quot; }}&gt;{String(error)}&lt;/div&gt;
+          ) : data ? (
             &lt;Preview data={data} /&gt;
           ) : (
             &lt;div style={{ flex: 1, textAlign: &quot;center&quot; }}&gt;rendering...&lt;/div&gt;
