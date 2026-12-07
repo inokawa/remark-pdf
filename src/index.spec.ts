@@ -709,23 +709,6 @@ describe("e2e", () => {
     }
   });
 
-  it("image cached across runs", async () => {
-    const urls: string[] = [];
-    const p = processor({
-      image: {
-        load: async (url) => {
-          urls.push(url);
-          return dummyImage();
-        },
-      },
-    });
-    await p.process({ path: "/a/input.md", value: "![a](a.png)" });
-    await p.process({ path: "/a/input.md", value: "![a](a.png)" });
-    // relative urls of other directories may be other images
-    await p.process({ path: "/b/input.md", value: "![a](a.png)" });
-    expect(urls).toEqual(["a.png", "a.png"]);
-  });
-
   it("list-bullet", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-bullet.md"));
     const doc = await processor().process(md);

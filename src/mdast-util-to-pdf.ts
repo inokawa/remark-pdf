@@ -217,13 +217,6 @@ export interface ImageOptions {
   toPng?: ToPngFn;
 }
 
-/**
- * @internal
- */
-export type ImageCache = Map<string, PdfImageData>;
-
-const MAX_CACHE_SIZE = 100;
-
 // the natural size of an image is in CSS px, which is 1/96 in
 const PX_TO_PT = 72 / 96;
 
@@ -292,7 +285,6 @@ const readImage = async (
 const loadImages = async (
   urls: ReadonlySet<string>,
   images: Map<string, PdfImageData | null>,
-  cache: ImageCache,
   file: VFile,
   { load = loadWithFetch, toPng }: ImageOptions,
 ): Promise<void> => {
@@ -301,36 +293,23 @@ const loadImages = async (
       if (images.has(url)) {
         return;
       }
-      // Relative urls may point to different images from other files
-      const key = `${file.dirname}\0${url}`;
-      let image = cache.get(key);
-      if (!image) {
-        let data: ArrayBuffer;
-        try {
-          data = toArrayBuffer(await load(url, file));
-        } catch (e) {
-          warnOnce(`Failed to load image: ${url} ${e}`);
-          return;
-        }
-        image = await readImage(data, toPng, url);
-        if (!image) {
-          return;
-        }
+      let data: ArrayBuffer;
+      try {
+        data = toArrayBuffer(await load(url, file));
+      } catch (e) {
+        warnOnce(`Failed to load image: ${url} ${e}`);
+        return;
       }
-      cache.set(key, image);
+      const image = await readImage(data, toPng, url);
+      if (!image) {
+        return;
+      }
       // Plugins may have set this url while loading.
       if (!images.has(url)) {
         images.set(url, image);
       }
     }),
   );
-
-  for (const key of cache.keys()) {
-    if (cache.size <= MAX_CACHE_SIZE) {
-      break;
-    }
-    cache.delete(key);
-  }
 };
 
 const PDF_A_STANDARDS = ["PDF/A-2a", "PDF/A-3a"] as const;
@@ -477,7 +456,6 @@ export async function mdastToPdf(
     pageNumbers = false,
     toc = false,
   }: PdfOptions = {},
-  imageCache: ImageCache,
   file: VFile,
 ): Promise<Uint8Array> {
   const pdfUA = standards.includes("PDF/UA-1");
@@ -553,7 +531,7 @@ export async function mdastToPdf(
       ),
     ),
     // Images set by plugins take precedence.
-    imageOptions && loadImages(urls, images, imageCache, file, imageOptions),
+    imageOptions && loadImages(urls, images, file, imageOptions),
   ]);
   const hastRoot = toHast(root, {
     allowDangerousHtml: true,
