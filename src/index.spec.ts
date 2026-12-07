@@ -877,6 +877,32 @@ describe("e2e", () => {
     }
   });
 
+  it("images in svg only of data URIs", async () => {
+    const png = path.join(fixturesDir, "images/img.png");
+    const data = (await fs.readFile(png)).toString("base64");
+    const doc = await processor({
+      plugins: [
+        async ({ images }) => {
+          images.set("a.svg", {
+            type: "svg",
+            data: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><image href="${png}" width="50" height="50"/><image href="data:image/png;base64,${data}" width="50" height="50"/></svg>`,
+            width: 100,
+            height: 100,
+          });
+          return {};
+        },
+      ],
+    }).process("![a](a.svg)");
+    const pdfDoc = await pdfjsLib.getDocument({
+      data: (doc.value as Uint8Array).slice(),
+    }).promise;
+    const { fnArray } = await (await pdfDoc.getPage(1)).getOperatorList();
+    // not the file at the path
+    expect(
+      fnArray.filter((fn) => fn === pdfjsLib.OPS.paintImageXObject),
+    ).toHaveLength(1);
+  });
+
   it("images set by plugins at urls html encodes", async () => {
     // keyed by the url of the markdown, which hast percent-encodes
     const doc = await processor({

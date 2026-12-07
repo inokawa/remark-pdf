@@ -70,6 +70,8 @@ declare module "svg-to-pdfkit" {
         italic: boolean,
         faux: { fauxBold: boolean; fauxItalic: boolean },
       ) => string;
+      // the source of an image element, which pdfkit opens
+      imageCallback?: (link: string) => string | Uint8Array;
     },
   ): void;
   export = SVGtoPDF;
