@@ -39,27 +39,30 @@ const loadMathJax = async () => {
   // The glyphs out of the font's default ranges (\mathbb, \mathcal, …) are
   // loaded on demand.
   mathjax.asyncLoad ??= (name: string) => import(/* @vite-ignore */ name);
-  const doc = mathjax.document("", {
-    InputJax: new TeX({
-      packages: [
-        "base",
-        "ams",
-        "boldsymbol",
-        "newcommand",
-        "textmacros",
-        "unicode",
-      ],
-    }),
-    OutputJax: new SVG({
-      // paths of glyphs in each svg, as it is drawn on its own
-      fontCache: "none",
-      font: new MathJaxNewcmFont(),
-      // one svg for each math, which the layout places as a box; MathJax
-      // splits in-line math at its breakpoints otherwise
-      linebreaks: { inline: false },
-    }),
+  const svg = new SVG({
+    // paths of glyphs in each svg, as it is drawn on its own
+    fontCache: "none",
+    font: new MathJaxNewcmFont(),
+    // one svg for each math, which the layout places as a box; MathJax
+    // splits in-line math at its breakpoints otherwise
+    linebreaks: { inline: false },
   });
-  return { adaptor, doc };
+  // TeX keeps the macros math defines
+  const createDocument = () =>
+    mathjax.document("", {
+      InputJax: new TeX({
+        packages: [
+          "base",
+          "ams",
+          "boldsymbol",
+          "newcommand",
+          "textmacros",
+          "unicode",
+        ],
+      }),
+      OutputJax: svg,
+    });
+  return { adaptor, createDocument };
 };
 
 /**
@@ -75,7 +78,8 @@ export const latexPlugin = (): RemarkPdfPlugin => {
     prefix + (type === "math" ? "$$" : "$") + value;
 
   return async ({ root, images, readImage }) => {
-    const { adaptor, doc } = await (mathJax ??= loadMathJax());
+    const { adaptor, createDocument } = await (mathJax ??= loadMathJax());
+    const doc = createDocument();
 
     const nodes: MathNode[] = [];
     visit(root, (node) => {
