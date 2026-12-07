@@ -10,31 +10,25 @@ export const mermaidPlugin = (): RemarkPdfPlugin =>
     render: ({ lang, value }) => {
       if (lang !== "mermaid") return null;
       const diagram = parse(value);
-      let svg = render(diagram).svg;
+      const svg = render(diagram).svg;
       // svg-to-pdfkit doesn't read custom properties.
-      // They are in tags, so leave texts as they are, which may contain the same characters.
-      const tags = /<[^<>]*>/g;
-      const properties = new Map(
-        Array.from(
-          svg
-            .match(tags)!
-            .join("")
-            .matchAll(/(--[\w-]+):([^;"]+)/g),
-          (m) => [m[1]!, m[2]!],
-        ),
-      );
-      for (let prev = ""; prev !== svg;) {
-        prev = svg;
-        svg = svg.replace(tags, (tag) =>
-          tag.replace(
-            /var\((--[\w-]+)(?:,([^()]*))?\)/g,
-            (m, name: string, fallback?: string) =>
-              properties.get(name) ?? fallback ?? m,
-          ),
+      const properties = new Map<string, string>();
+      const substitute = (text: string) =>
+        text.replace(
+          /var\((--[\w-]+)(?:,([^()]*))?\)/g,
+          (m, name: string, fallback?: string) =>
+            properties.get(name) ?? fallback ?? m,
         );
+      // They are declared in style attributes, whereas other attributes may have texts of the diagram.
+      // Values refer only to the properties before them, so they can't refer to themselves.
+      for (const [, style] of svg.matchAll(/\sstyle="([^"]*)"/g)) {
+        for (const [, name, value] of style!.matchAll(/(--[\w-]+):([^;]*)/g)) {
+          properties.set(name!, substitute(value!));
+        }
       }
       return {
-        image: new TextEncoder().encode(svg),
+        // They are in tags, so leave texts as they are, which may contain the same characters.
+        image: new TextEncoder().encode(svg.replace(/<[^<>]*>/g, substitute)),
         // the text Mermaid has for screen readers, which not every diagram does
         alt:
           ("accDescr" in diagram && diagram.accDescr) ||
