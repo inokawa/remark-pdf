@@ -1799,6 +1799,12 @@ const paintPages = (
               faux.fauxItalic = font.italic;
               return font.name;
             },
+            // pdfkit reads a path from the file system: only images the svg
+            // has in it, as pdfkit matches data URIs
+            imageCallback: (link) => {
+              const uri = link.replace(/\s+/g, "");
+              return /^data:.+?;base64,/.test(uri) ? uri : new Uint8Array();
+            },
           });
         } else {
           doc.image(toDataUri(data.data), box.x, y, {
