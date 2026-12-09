@@ -1953,6 +1953,8 @@ const paintPages = (
           strokeSide(l, cl, x + l / 2, y, x + l / 2, y + height);
         }
         doc.restore();
+        // decorations take the fill color pdfkit set last, which restore keeps
+        fill = undefined;
         doc.endMarkedContent();
       }
       if (repeated) {
