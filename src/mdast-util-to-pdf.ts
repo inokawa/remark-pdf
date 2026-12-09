@@ -1782,8 +1782,7 @@ const paintPages = (
               faux.fauxItalic = font.italic;
               return font.name;
             },
-            // pdfkit reads a path from the file system: only images the svg
-            // has in it, as pdfkit matches data URIs
+            // only data URIs, in the form pdfkit matches: pdfkit reads any other link as a file path, without the image `load` option
             imageCallback: (link) => {
               const uri = link.replace(/\s+/g, "");
               if (/^data:.+?;base64,/.test(uri)) {
