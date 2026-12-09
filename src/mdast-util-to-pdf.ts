@@ -224,6 +224,9 @@ const PX_TO_PT = 72 / 96;
 const CHECKBOX = "\0checkbox\0";
 const CHECKED_CHECKBOX = "\0checkbox\0checked";
 
+const checkboxSvg = (checked: boolean, color: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${checked ? '<path d="M4.5 8.2 7 10.8 11.8 5.2" stroke-width="1.6"/>' : ""}</svg>`;
+
 const readImage = async (
   data: ArrayBuffer,
   toPng: ToPngFn | undefined,
@@ -806,17 +809,19 @@ export async function mdastToPdf(
       );
     }
   }
-  const toCheckbox = (mark: string): PdfImageData => ({
+
+  images.set(CHECKBOX, {
     type: "svg",
     width: baseFontSize,
     height: baseFontSize,
-    data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${baseColor}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${mark}</svg>`,
+    data: checkboxSvg(false, baseColor),
   });
-  images.set(CHECKBOX, toCheckbox(""));
-  images.set(
-    CHECKED_CHECKBOX,
-    toCheckbox('<path d="M4.5 8.2 7 10.8 11.8 5.2" stroke-width="1.6"/>'),
-  );
+  images.set(CHECKED_CHECKBOX, {
+    type: "svg",
+    width: baseFontSize,
+    height: baseFontSize,
+    data: checkboxSvg(true, baseColor),
+  });
   const toStyle = (option: Readonly<Partial<TextStyle>>): Style => {
     const css: Style = {};
     // a font not registered is inherited from the parent
