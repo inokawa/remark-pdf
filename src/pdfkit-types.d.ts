@@ -51,28 +51,3 @@ declare module "fontkit" {
     readonly descent: number;
   };
 }
-
-// svg-to-pdfkit has no types
-declare module "svg-to-pdfkit" {
-  function SVGtoPDF(
-    doc: PDFKit.PDFDocument,
-    svg: string,
-    x: number,
-    y: number,
-    options?: {
-      width?: number;
-      height?: number;
-      preserveAspectRatio?: string;
-      // the name of the font to use, and whether to synthesize its faces
-      fontCallback?: (
-        family: string,
-        bold: boolean,
-        italic: boolean,
-        faux: { fauxBold: boolean; fauxItalic: boolean },
-      ) => string;
-      // the source of an image element, which pdfkit opens
-      imageCallback?: (link: string) => string | Uint8Array;
-    },
-  ): void;
-  export = SVGtoPDF;
-}

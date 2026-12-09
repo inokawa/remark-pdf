@@ -17,7 +17,7 @@ import TimesBoldItalic from "pdfkit/standard-fonts/TimesBoldItalic";
 import TimesItalic from "pdfkit/standard-fonts/TimesItalic";
 import TimesRoman from "pdfkit/standard-fonts/TimesRoman";
 import ZapfDingbats from "pdfkit/standard-fonts/ZapfDingbats";
-import SVGtoPDF from "svg-to-pdfkit";
+import SVGtoPDF from "@pdfmake/svg-to-pdfkit";
 import type * as hast from "hast";
 import {
   defaultHandlers,
@@ -1781,7 +1781,11 @@ const paintPages = (
             // has in it, as pdfkit matches data URIs
             imageCallback: (link) => {
               const uri = link.replace(/\s+/g, "");
-              return /^data:.+?;base64,/.test(uri) ? uri : new Uint8Array();
+              if (/^data:.+?;base64,/.test(uri)) {
+                return uri;
+              }
+              // pdfkit opens bytes too, though its types take only a string
+              return new Uint8Array() as unknown as string;
             },
           });
         } else {
