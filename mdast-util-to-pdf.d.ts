@@ -59,6 +59,7 @@ export type NodeBuilders = {
 };
 export type RemarkPdfPlugin = (ctx: Readonly<{
     root: mdast.Root;
+    file: VFile;
     images: Map<string, PdfImageData | null>;
     readImage: (data: ArrayBuffer | Uint8Array, name: string) => Promise<PdfImageData | undefined>;
 }>) => Promise<NodeBuilders>;

@@ -674,8 +674,8 @@
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (78:0)
-&gt; 78 | export default {
+stories/playground.stories.tsx: (76:0)
+&gt; 76 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -717,26 +717,24 @@ const plugins = [
   shikiPlugin({ theme: &quot;everforest-dark&quot; }),
 ];
 
-const toPdf = async (text: string, options: PdfOptions) =&gt;
-  new Blob(
-    [
-      (
-        await unified()
-          .use(markdown)
-          .use(gfm)
-          .use(frontmatter)
-          .use(math)
-          .use(pdf, {
-            ...options,
-            image: true,
-            plugins,
-            styles: { head1: { fontSize: 24 } },
-          })
-          .process(text)
-      ).value as BlobPart,
-    ],
-    { type: &quot;application/pdf&quot; },
-  );
+const toPdf = async (text: string, options: PdfOptions) =&gt; {
+  const doc = await unified()
+    .use(markdown)
+    .use(gfm)
+    .use(frontmatter)
+    .use(math)
+    .use(pdf, {
+      ...options,
+      image: true,
+      plugins,
+      styles: { head1: { fontSize: 24 } },
+    })
+    .process(text);
+  for (const message of doc.messages) {
+    console.warn(String(message));
+  }
+  return new Blob([doc.value as BlobPart], { type: &quot;application/pdf&quot; });
+};
 
 // A0-A10, B0-B10 and C0-C10
 const SIZES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;].flatMap((s) =&gt;
@@ -1283,8 +1281,8 @@ ${html}`}
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (78:0)
-&gt; 78 | export default {
+stories/playground.stories.tsx: (76:0)
+&gt; 76 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -1326,26 +1324,24 @@ const plugins = [
   shikiPlugin({ theme: &quot;everforest-dark&quot; }),
 ];
 
-const toPdf = async (text: string, options: PdfOptions) =&gt;
-  new Blob(
-    [
-      (
-        await unified()
-          .use(markdown)
-          .use(gfm)
-          .use(frontmatter)
-          .use(math)
-          .use(pdf, {
-            ...options,
-            image: true,
-            plugins,
-            styles: { head1: { fontSize: 24 } },
-          })
-          .process(text)
-      ).value as BlobPart,
-    ],
-    { type: &quot;application/pdf&quot; },
-  );
+const toPdf = async (text: string, options: PdfOptions) =&gt; {
+  const doc = await unified()
+    .use(markdown)
+    .use(gfm)
+    .use(frontmatter)
+    .use(math)
+    .use(pdf, {
+      ...options,
+      image: true,
+      plugins,
+      styles: { head1: { fontSize: 24 } },
+    })
+    .process(text);
+  for (const message of doc.messages) {
+    console.warn(String(message));
+  }
+  return new Blob([doc.value as BlobPart], { type: &quot;application/pdf&quot; });
+};
 
 // A0-A10, B0-B10 and C0-C10
 const SIZES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;].flatMap((s) =&gt;
