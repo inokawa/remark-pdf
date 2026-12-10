@@ -7,8 +7,8 @@ import {
   type Highlighter,
 } from "shiki";
 import { visit } from "unist-util-visit";
-import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
-import { warn } from "../../utils";
+import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
+import { warn } from "../../utils.js";
 
 export interface ShikiPluginOptions {
   /**

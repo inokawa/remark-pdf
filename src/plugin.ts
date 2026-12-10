@@ -1,5 +1,5 @@
 import type { Plugin, Transformer } from "unified";
-import { mdastToPdf, type PdfOptions } from "./mdast-util-to-pdf";
+import { mdastToPdf, type PdfOptions } from "./mdast-util-to-pdf.js";
 
 import type { Root } from "mdast";
 

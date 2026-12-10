@@ -7,18 +7,18 @@ import markdown from "remark-parse";
 import gfm from "remark-gfm";
 import frontmatter from "remark-frontmatter";
 import math from "remark-math";
-import pdf, { type PdfOptions } from "./plugin";
-import { latexPlugin } from "./plugins/latex";
-import { shikiPlugin } from "./plugins/shiki";
-import { mermaidPlugin } from "./plugins/mermaid";
-import { codeToImagePlugin } from "./plugins/code-to-image";
+import pdf, { type PdfOptions } from "./plugin.js";
+import { latexPlugin } from "./plugins/latex/index.js";
+import { shikiPlugin } from "./plugins/shiki/index.js";
+import { mermaidPlugin } from "./plugins/mermaid/index.js";
+import { codeToImagePlugin } from "./plugins/code-to-image/index.js";
 import { pdf as pdfToImage } from "pdf-to-img";
 import {
   toMatchImageSnapshot,
   type MatchImageSnapshotOptions,
 } from "jest-image-snapshot";
 import * as pdfjsLib from "pdfjs-dist";
-import type { TextItem } from "pdfjs-dist/types/src/display/api";
+import type { TextItem } from "pdfjs-dist/types/src/display/api.js";
 import { createValidator } from "@typfolio/verapdf-wasm";
 
 const fixturesDir = path.join(__dirname, "../fixtures");
