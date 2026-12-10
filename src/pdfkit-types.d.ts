@@ -34,6 +34,10 @@ declare namespace PDFKit {
 }
 
 declare namespace PDFKit.Mixins {
+  interface TextOptions {
+    decorationThickness?: number;
+    underlineOffset?: number;
+  }
   interface AnnotationOption {
     structParent?: PDFKit.PDFStructureElement;
   }
@@ -49,5 +53,7 @@ declare module "fontkit" {
   export function create(data: Uint8Array): {
     readonly unitsPerEm: number;
     readonly descent: number;
+    readonly underlinePosition: number;
+    readonly underlineThickness: number;
   };
 }
