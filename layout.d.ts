@@ -69,7 +69,7 @@ export interface TextBox extends Pick<Rect, "x" | "y"> {
     readonly text: string;
     readonly format: TextFormat;
     readonly node?: TNode;
-    readonly spaced?: boolean;
+    readonly spaceX?: number;
     readonly stretch?: number;
 }
 interface ImageBox extends Rect {
@@ -77,7 +77,7 @@ interface ImageBox extends Rect {
     readonly src: string;
     readonly node: TNode;
 }
-interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
+interface AnchorBox extends Pick<Rect, "x" | "y"> {
     readonly type: "anchor";
     readonly node: TNode;
 }
