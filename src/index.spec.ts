@@ -431,17 +431,23 @@ describe("e2e", () => {
   });
 
   it("metadata", async () => {
-    const doc = await processor({ title: "Title", lang: "ja" }).process("a");
+    const doc = await processor({
+      title: "Title",
+      author: "Author",
+      lang: "ja",
+    }).process("a");
     const pdf = await pdfjsLib.getDocument({ data: doc.value as Uint8Array })
       .promise;
     const { info, metadata } = await pdf.getMetadata();
     expect(info).toMatchObject({
       Title: "Title",
+      Author: "Author",
       Language: "ja",
       Creator: "remark-pdf",
       Producer: "PDFKit",
     });
     expect(metadata?.get("xmp:creatortool")).toBe("remark-pdf");
+    expect(metadata?.get("dc:creator")).toEqual(["Author"]);
     expect(await pdf.getViewerPreferences()).toEqual(
       new Map([["DisplayDocTitle", true]]),
     );
@@ -1635,6 +1641,7 @@ describe("e2e", () => {
     it("PDF/A-2a, PDF/A-3a and PDF/UA-1 with standards", async () => {
       const options: PdfOptions = {
         title: "Title",
+        author: "Author",
         lang: "en",
         fonts: [
           {

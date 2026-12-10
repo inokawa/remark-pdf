@@ -312,6 +312,10 @@ Set `standards` only if you are asked for a PDF in one of these standards.
 | A PDF for long-term archiving ([PDF/A](https://en.wikipedia.org/wiki/PDF/A)), e.g. to submit a thesis | `standards: ["PDF/A-2a"]` (or `"PDF/A-3a"`) and `fonts`    |
 | Both                                                                                                  | `standards: ["PDF/A-2a", "PDF/UA-1"]` and all of the above |
 
+For PDF/A-2b or 2u, set `"PDF/A-2a"`, which meets them too (and `"PDF/A-3a"` for 3b or 3u).
+
+If you are asked for the author in the metadata, set `author`.
+
 ```javascript
 import { unified } from "unified";
 import markdown from "remark-parse";
