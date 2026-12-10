@@ -36,26 +36,24 @@ const plugins = [
   shikiPlugin({ theme: "everforest-dark" }),
 ];
 
-const toPdf = async (text: string, options: PdfOptions) =>
-  new Blob(
-    [
-      (
-        await unified()
-          .use(markdown)
-          .use(gfm)
-          .use(frontmatter)
-          .use(math)
-          .use(pdf, {
-            ...options,
-            image: true,
-            plugins,
-            styles: { head1: { fontSize: 24 } },
-          })
-          .process(text)
-      ).value as BlobPart,
-    ],
-    { type: "application/pdf" },
-  );
+const toPdf = async (text: string, options: PdfOptions) => {
+  const doc = await unified()
+    .use(markdown)
+    .use(gfm)
+    .use(frontmatter)
+    .use(math)
+    .use(pdf, {
+      ...options,
+      image: true,
+      plugins,
+      styles: { head1: { fontSize: 24 } },
+    })
+    .process(text);
+  for (const message of doc.messages) {
+    console.warn(String(message));
+  }
+  return new Blob([doc.value as BlobPart], { type: "application/pdf" });
+};
 
 // A0-A10, B0-B10 and C0-C10
 const SIZES = ["A", "B", "C"].flatMap((s) =>

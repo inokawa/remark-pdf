@@ -18,21 +18,21 @@ Currently, some of the default styles may not be nice. If you have some feature 
 - [x] heading
 - [x] thematicBreak
 - [x] blockquote
-- [x] list / listItem
-- [x] table / tableRow / tableCell
+- [x] list / listItem (task lists require [remark-gfm](https://github.com/remarkjs/remark-gfm))
+- [x] table / tableRow / tableCell (requires [remark-gfm](https://github.com/remarkjs/remark-gfm))
 - [x] definition
 - [x] text
 - [x] emphasis
 - [x] strong
-- [x] delete
+- [x] delete (requires [remark-gfm](https://github.com/remarkjs/remark-gfm))
 - [x] inlineCode
 - [x] break
 - [x] link / linkReference (links to headings like `[text](#heading-text)` are resolved by [github-slugger](https://github.com/Flet/github-slugger))
-- [x] footnoteReference / footnoteDefinition
+- [x] footnoteReference / footnoteDefinition (requires [remark-gfm](https://github.com/remarkjs/remark-gfm))
 - [x] image / imageReference (requires [`image` option](#image))
 - [x] html
 - [x] code
-- [x] math / inlineMath ([remark-math](https://github.com/remarkjs/remark-math) and [plugin](#math))
+- [x] math / inlineMath (requires [remark-math](https://github.com/remarkjs/remark-math) and [plugin](#math))
 
 ## Demo
 
@@ -45,6 +45,8 @@ npm install remark-pdf
 ```
 
 ## Usage
+
+The result is a `Uint8Array` in [`file.value`](https://github.com/unifiedjs/unified#processorprocessfile-done). Warnings are reported in [`file.messages`](https://github.com/vfile/vfile#filemessages).
 
 ### Browser
 
@@ -336,7 +338,7 @@ const processor = unified()
 
 `fonts` have to be [custom fonts](#custom-fonts): the standards require fonts to be inside the PDF, which the default Helvetica can't be.
 
-A missing or wrong option is an error. Headings that don't start at h1 or skip levels are warned about in the console, and the PDF isn't marked as PDF/UA.
+A missing or wrong option is an error. Headings that don't start at h1 or skip levels are reported in the [messages of the file](https://github.com/vfile/vfile#filemessages), and the PDF isn't marked as PDF/UA.
 
 A PDF marked as a standard isn't checked for everything, such as whether the fonts have every character or whether alt texts describe their images. Check it with [veraPDF](https://verapdf.org/) or [PAC](https://pac.pdf-accessibility.org/) if you have to prove it.
 

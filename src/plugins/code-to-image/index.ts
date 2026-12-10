@@ -1,8 +1,8 @@
 import type * as mdast from "mdast";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
+import { warn } from "../../utils";
 import { BLOCK_CLASS } from "../../styles";
-import { warnOnce } from "../../utils";
 
 type ImageSource = ArrayBuffer | Uint8Array;
 
@@ -33,7 +33,7 @@ export const codeToImagePlugin = ({
   const keyOf = ({ lang, meta, value }: mdast.Code): string =>
     prefix + JSON.stringify([lang, meta, value]);
 
-  return async ({ root, images, readImage }) => {
+  return async ({ root, file, images, readImage }) => {
     const alts = new Map<string, string | undefined>();
     const promises: Promise<void>[] = [];
     visit(root, "code", (node) => {
@@ -50,7 +50,7 @@ export const codeToImagePlugin = ({
           try {
             rendered = await render(node);
           } catch (e) {
-            warnOnce(`Failed to render ${name}: ${e}`);
+            warn(file, `Failed to render ${name}: ${e}`, node);
             return;
           }
           if (rendered == null) {

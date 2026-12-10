@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import * as fs from "fs/promises";
 import path from "path";
 import { inflateSync } from "node:zlib";
@@ -417,17 +417,13 @@ describe("e2e", () => {
 
   it("images without alt", async () => {
     // decoration, which isn't in the structure, with a warning in case it isn't
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const doc = await processor().process("![](img.png)");
     const generated = doc.value as Uint8Array;
     expect(await getPdfStructure(generated)).toEqual(["Root"]);
     expect(await getPdfMarkedContents(generated)).toEqual(["Artifact"]);
-    expect(warn.mock.calls).toEqual([
-      [
-        "Images without alt text are skipped by screen readers, as decoration: 1",
-      ],
+    expect(doc.messages.map(String)).toEqual([
+      "1:1: Images without alt text are skipped by screen readers, as decoration: 1",
     ]);
-    warn.mockRestore();
   });
 
   it("metadata", async () => {
@@ -472,9 +468,7 @@ describe("e2e", () => {
       path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
     );
     const fonts = [{ name: "ipa", normal: font }];
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const declare = async (md: string, options: PdfOptions) => {
-      warn.mockClear();
       const doc = await processor(options).process(md);
       const pdf = await pdfjsLib.getDocument({
         data: (doc.value as Uint8Array).slice(),
@@ -484,7 +478,7 @@ describe("e2e", () => {
         declared: ["pdfaid:part", "pdfaid:conformance", "pdfuaid:part"].map(
           (name) => metadata?.get(name) ?? null,
         ),
-        warned: warn.mock.calls.map(([m]) => m),
+        warned: doc.messages.map((m) => m.reason),
       };
     };
     expect(await declare("# a", { fonts })).toEqual({
@@ -540,7 +534,6 @@ describe("e2e", () => {
         "Images without alt text are skipped by screen readers, as decoration: 2",
       ],
     });
-    warn.mockRestore();
   });
 
   it("PDF/A and PDF/UA without the options they require", async () => {
@@ -633,6 +626,9 @@ describe("e2e", () => {
     }).process(`a ![image](missing.png) b`);
     // the description of the image is kept
     expect(await getPdfText(doc.value as Uint8Array)).toBe("a image b");
+    expect(doc.messages.map(String)).toEqual([
+      "1:3-1:24: Failed to load image: missing.png Error: 404",
+    ]);
   });
 
   it("image not enabled", async () => {
@@ -649,6 +645,21 @@ describe("e2e", () => {
       image: { load: async () => new Uint8Array([1, 2, 3]) },
     }).process("![a](a.png) b");
     expect(await getPdfText(doc.value as Uint8Array)).toBe("a b");
+    expect(doc.messages).toHaveLength(1);
+  });
+
+  it("nodes not supported without plugins", async () => {
+    // printed as text or dropped, reported at each node
+    const doc = await processor().process("---\na: 1\n---\n\n$a$ $b$");
+    expect(await getPdfText(doc.value as Uint8Array)).toBe("a b");
+    expect(doc.messages.map(String)).toEqual([
+      "1:1-3:4: yaml node is not supported without plugins.",
+      "5:1-5:4: inlineMath node is not supported without plugins, falling back to text.",
+      "5:5-5:8: inlineMath node is not supported without plugins, falling back to text.",
+    ]);
+    expect(new Set(doc.messages.map((m) => m.source))).toEqual(
+      new Set(["remark-pdf"]),
+    );
   });
 
   it("image loaded with file", async () => {
@@ -1402,15 +1413,13 @@ describe("e2e", () => {
   it("code with shiki", async () => {
     // the theme's background on every page a block spans, and a language
     // shiki doesn't know as plain code
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const md = await fs.readFile(path.join(fixturesDir, "code.md"));
     const doc = await processor({
       plugins: [shikiPlugin({ theme: "dark-plus" })],
     }).process(md);
-    expect(warn.mock.calls.map(([m]) => m)).toEqual([
+    expect(doc.messages.map((m) => m.reason)).toEqual([
       expect.stringContaining("`unknown`"),
     ]);
-    warn.mockRestore();
     const generated = doc.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
@@ -1530,27 +1539,21 @@ describe("e2e", () => {
     });
 
     it("falls back to code if it can't be embedded", async () => {
-      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-      try {
-        for (const render of [
-          // gif without toPng
-          () => gif,
-          () => {
-            throw new Error("syntax error");
-          },
-          () => new TextEncoder().encode("not an image"),
-        ]) {
-          warn.mockClear();
-          const doc = await processor({
-            plugins: [codeToImagePlugin({ render })],
-          }).process("```diagram\na -> b\n```");
-          expect(warn).toHaveBeenCalledOnce();
-          const generated = doc.value as Uint8Array;
-          expect(countImages(generated)).toBe(0);
-          expect(await getPdfText(generated)).toBe("a -> b");
-        }
-      } finally {
-        warn.mockRestore();
+      for (const render of [
+        // gif without toPng
+        () => gif,
+        () => {
+          throw new Error("syntax error");
+        },
+        () => new TextEncoder().encode("not an image"),
+      ]) {
+        const doc = await processor({
+          plugins: [codeToImagePlugin({ render })],
+        }).process("```diagram\na -> b\n```");
+        expect(doc.messages).toHaveLength(1);
+        const generated = doc.value as Uint8Array;
+        expect(countImages(generated)).toBe(0);
+        expect(await getPdfText(generated)).toBe("a -> b");
       }
     });
 

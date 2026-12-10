@@ -1,4 +1,5 @@
 import type * as hast from "hast";
+import type * as mdast from "mdast";
 import {
   createHighlighter,
   type BundledLanguage,
@@ -7,7 +8,7 @@ import {
 } from "shiki";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
-import { warnOnce } from "../../utils";
+import { warn } from "../../utils";
 
 export interface ShikiPluginOptions {
   /**
@@ -22,11 +23,11 @@ export interface ShikiPluginOptions {
 export const shikiPlugin = ({ theme }: ShikiPluginOptions): RemarkPdfPlugin => {
   let highlighter: Promise<Highlighter> | undefined;
 
-  return async ({ root }) => {
-    const langs = new Set<string>();
-    visit(root, "code", ({ lang }) => {
-      if (lang) {
-        langs.add(lang);
+  return async ({ root, file }) => {
+    const langs = new Map<string, mdast.Code>();
+    visit(root, "code", (node) => {
+      if (node.lang) {
+        langs.set(node.lang, node);
       }
     });
     const loaded = await (highlighter ??= createHighlighter({
@@ -34,12 +35,12 @@ export const shikiPlugin = ({ theme }: ShikiPluginOptions): RemarkPdfPlugin => {
       langs: [],
     }));
     await Promise.all(
-      Array.from(langs, async (lang) => {
+      Array.from(langs, async ([lang, node]) => {
         try {
           await loaded.loadLanguage(lang as BundledLanguage);
         } catch (e) {
           // falling back to plain code
-          warnOnce(String(e));
+          warn(file, String(e), node);
         }
       }),
     );
