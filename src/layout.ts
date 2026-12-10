@@ -135,6 +135,8 @@ export interface TextBox extends Pick<Rect, "x" | "y"> {
   readonly node?: TNode;
   // a space follows it in the text, which the end of the line took
   readonly spaced?: boolean;
+  // the room a space is widened by in a justified line
+  readonly stretch?: number;
 }
 
 interface ImageBox extends Rect {
@@ -572,6 +574,8 @@ export const layout = (
             readonly end: number;
             readonly breakEnd: number;
             readonly hyphenated: boolean;
+            // the last of the text or before a forced break, not justified
+            readonly last: boolean;
           }[] => {
             const lines: ReturnType<typeof breakLines> = [];
             let lineFrom = 0;
@@ -579,6 +583,7 @@ export const layout = (
               to: number,
               hyphenated = false,
               breakEnd = to,
+              forced = false,
             ): void => {
               // spaces at the end don't count, nor, in pre, the ones past the line
               let end = to;
@@ -589,7 +594,13 @@ export const layout = (
               ) {
                 end--;
               }
-              lines.push({ from: lineFrom, end, breakEnd, hyphenated });
+              lines.push({
+                from: lineFrom,
+                end,
+                breakEnd,
+                hyphenated,
+                last: forced || breakEnd === paragraph.length,
+              });
               lineFrom = breakEnd;
             };
             const breaker = new LineBreaker(paragraph);
@@ -619,7 +630,7 @@ export const layout = (
                 }
               }
               if (required) {
-                breakLine(to, false, position);
+                breakLine(to, false, position, true);
               }
               from = position;
             }
@@ -633,6 +644,7 @@ export const layout = (
             end,
             breakEnd,
             hyphenated,
+            last,
           } of breakLines()) {
             const line = piecesIn(lineFrom, end);
             // with the spaces dropped at its end; an empty line of the
@@ -663,12 +675,13 @@ export const layout = (
                 .reverse();
               order.splice(at, reversed.length, ...reversed);
             }
+            const justified = textAlign === "justify" && !last;
             // the parts in reading order, each at the visual place of its first
             // character, and the x it is placed at
             const atoms: {
               readonly piece: Piece;
               readonly text: string;
-              readonly width: number;
+              width: number;
               // a hyphen the layout adds
               readonly added?: boolean;
               readonly place: number;
@@ -686,7 +699,11 @@ export const layout = (
                   (odd &&
                     i > start &&
                     /\s/.test(paragraph[i - 1]!) &&
-                    !/\s/.test(paragraph[i]!))
+                    !/\s/.test(paragraph[i]!)) ||
+                  // spaces are parts of their own in a justified line
+                  (justified &&
+                    i > start &&
+                    /\s/.test(paragraph[i - 1]!) !== /\s/.test(paragraph[i]!))
                 ) {
                   const chars = Array.from(
                     paragraph.slice(start, i).replaceAll(SOFT_HYPHEN, ""),
@@ -731,6 +748,22 @@ export const layout = (
             }
             const rtl =
               embedding.paragraphs.find((p) => lineFrom <= p.end)?.level === 1;
+            // the spaces share the room left, as CSS's inter-word justification
+            const spaces = new Set(
+              justified
+                ? atoms.filter(
+                    ({ piece, text }) =>
+                      piece.type === "text" && /^\s+$/.test(text),
+                  )
+                : [],
+            );
+            const stretch = spaces.size
+              ? Math.max(0, contentWidth - extent) / spaces.size
+              : 0;
+            for (const atom of spaces) {
+              atom.width += stretch;
+              extent += stretch;
+            }
             let pen = contentX;
             if (textAlign === "center") {
               pen += (contentWidth - extent) / 2;
@@ -783,6 +816,7 @@ export const layout = (
                       format: piece,
                       node: added ? undefined : piece.node,
                       spaced: atom === tail && breakEnd > end,
+                      stretch: spaces.has(atom) ? stretch : undefined,
                     },
               );
             }

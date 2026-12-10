@@ -9,6 +9,10 @@ Go to [markdown heading](#markdown-heading).
 
 <p align="center">centered <u>underline</u></p>
 
+<p align="justify">Justified lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, <a href="https://github.com/inokawa/remark-pdf">linked ut enim ad minim veniam</a>, quis nostrud <u>exercitation ullamco laboris</u> nisi ut aliquip ex ea commodo consequat.<br>Not justified before a break.</p>
+
+<p style="text-align: justify">Supercalifragilisticexpialidocious-Supercalifragilisticexpialidocious-Supercalifragilisticexpialidocious end.</p>
+
 <div>
 <span>Multiline <b>block</b></span> with <u>inline</u>.
 </div>
