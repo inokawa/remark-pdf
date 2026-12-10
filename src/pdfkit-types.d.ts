@@ -25,9 +25,6 @@ declare namespace PDFKit {
       },
     ): PDFOutline;
   }
-}
-
-declare namespace PDFKit {
   interface PDFStructureElement {
     readonly dictionary: { readonly data: Record<string, unknown> };
   }

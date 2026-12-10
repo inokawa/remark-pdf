@@ -133,8 +133,8 @@ export interface TextBox extends Pick<Rect, "x" | "y"> {
   // the text node it prints, or the item it marks; none for a hyphen the
   // layout adds
   readonly node?: TNode;
-  // a space follows it in the text, which the end of the line took
-  readonly spaced?: boolean;
+  // the x of a space after it in the text, which the end of the line took
+  readonly spaceX?: number;
   // the room a space is widened by in a justified line
   readonly stretch?: number;
 }
@@ -146,7 +146,7 @@ interface ImageBox extends Rect {
 }
 
 // where an element starts, which links can go to
-interface AnchorBox extends Pick<Rect, "x" | "y" | "height"> {
+interface AnchorBox extends Pick<Rect, "x" | "y"> {
   readonly type: "anchor";
   readonly node: TNode;
 }
@@ -235,7 +235,7 @@ export const layout = (
       }),
     );
     for (const node of leadAnchors) {
-      boxes.push({ type: "anchor", node, x: startX, y, height: 0 });
+      boxes.push({ type: "anchor", node, x: startX, y });
     }
     leadMarkers = [];
     leadAnchors = [];
@@ -444,7 +444,6 @@ export const layout = (
                   width: size.width * scale,
                   marginLeft,
                   marginRight,
-                  height,
                   // at the bottom of its block's text, as CSS's text-bottom
                   ascent: height - descent,
                   descent,
@@ -695,15 +694,10 @@ export const layout = (
                 if (
                   i === to ||
                   levels[i] !== level ||
-                  // a word ends at an odd level
-                  (odd &&
-                    i > start &&
-                    /\s/.test(paragraph[i - 1]!) &&
-                    !/\s/.test(paragraph[i]!)) ||
-                  // spaces are parts of their own in a justified line
-                  (justified &&
-                    i > start &&
-                    /\s/.test(paragraph[i - 1]!) !== /\s/.test(paragraph[i]!))
+                  // spaces are parts of their own in a justified line; a word
+                  // ends at an odd level
+                  (/\s/.test(paragraph[i - 1]!) !== /\s/.test(paragraph[i]!) &&
+                    (justified || (odd && /\s/.test(paragraph[i - 1]!))))
                 ) {
                   const chars = Array.from(
                     paragraph.slice(start, i).replaceAll(SOFT_HYPHEN, ""),
@@ -806,7 +800,7 @@ export const layout = (
                       x: partX + piece.marginLeft,
                       y,
                       width: piece.width,
-                      height: piece.height,
+                      height: piece.lineHeight,
                     }
                   : {
                       type: "text",
@@ -815,7 +809,10 @@ export const layout = (
                       text,
                       format: piece,
                       node: added ? undefined : piece.node,
-                      spaced: atom === tail && breakEnd > end,
+                      spaceX:
+                        atom === tail && breakEnd > end
+                          ? partX + atom.width
+                          : undefined,
                       stretch: spaces.has(atom) ? stretch : undefined,
                     },
               );
@@ -1008,7 +1005,6 @@ type Piece = {
       readonly type: "image";
       readonly src: string;
       readonly width: number;
-      readonly height: number;
       readonly marginLeft: number;
       readonly marginRight: number;
     }
