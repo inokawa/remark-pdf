@@ -785,6 +785,13 @@ const Controls = ({
         value={o.title ?? &quot;&quot;}
         onChange={(e) =&gt; onChange({ ...o, title: e.target.value || undefined })}
       /&gt;
+      &lt;label&gt;author&lt;/label&gt;
+      &lt;input
+        value={o.author ?? &quot;&quot;}
+        onChange={(e) =&gt;
+          onChange({ ...o, author: e.target.value || undefined })
+        }
+      /&gt;
       &lt;label&gt;lang&lt;/label&gt;
       &lt;select
         value={o.lang ?? &quot;&quot;}
@@ -1386,6 +1393,13 @@ const Controls = ({
       &lt;input
         value={o.title ?? &quot;&quot;}
         onChange={(e) =&gt; onChange({ ...o, title: e.target.value || undefined })}
+      /&gt;
+      &lt;label&gt;author&lt;/label&gt;
+      &lt;input
+        value={o.author ?? &quot;&quot;}
+        onChange={(e) =&gt;
+          onChange({ ...o, author: e.target.value || undefined })
+        }
       /&gt;
       &lt;label&gt;lang&lt;/label&gt;
       &lt;select

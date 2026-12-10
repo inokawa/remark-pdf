@@ -88,6 +88,10 @@ export interface PdfOptions {
      */
     title?: string;
     /**
+     * Author of the document.
+     */
+    author?: string;
+    /**
      * Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
      */
     lang?: string;
@@ -169,5 +173,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(root: mdast.Root, { title, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
 export {};
