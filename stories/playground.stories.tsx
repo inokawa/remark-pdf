@@ -104,6 +104,13 @@ const Controls = ({
         value={o.title ?? ""}
         onChange={(e) => onChange({ ...o, title: e.target.value || undefined })}
       />
+      <label>author</label>
+      <input
+        value={o.author ?? ""}
+        onChange={(e) =>
+          onChange({ ...o, author: e.target.value || undefined })
+        }
+      />
       <label>lang</label>
       <select
         value={o.lang ?? ""}

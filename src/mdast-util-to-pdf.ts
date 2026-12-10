@@ -334,6 +334,10 @@ export interface PdfOptions {
    */
   title?: string;
   /**
+   * Author of the document.
+   */
+  author?: string;
+  /**
    * Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
    */
   lang?: string;
@@ -444,6 +448,7 @@ export async function mdastToPdf(
   root: mdast.Root,
   {
     title,
+    author,
     lang,
     standards = [],
     fonts = ["Helvetica"],
@@ -725,6 +730,9 @@ export async function mdastToPdf(
   const info: PDFKit.DocumentInfo = { Creator: "remark-pdf" };
   if (title) {
     info.Title = title;
+  }
+  if (author) {
+    info.Author = author;
   }
 
   const doc = new PDFDocument({
