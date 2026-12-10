@@ -61,8 +61,8 @@ const processor = unified().use(markdown).use(pdf);
 const text = "# hello world";
 
 (async () => {
-  const doc = await processor.process(text);
-  const uint8Array = doc.value;
+  const file = await processor.process(text);
+  const uint8Array = file.value;
   saveAs(
     new Blob([uint8Array as BlobPart], { type: "application/pdf" }),
     "example.pdf",
@@ -83,8 +83,8 @@ const processor = unified().use(markdown).use(pdf);
 const text = "# hello world";
 
 (async () => {
-  const doc = await processor.process(text);
-  const uint8Array = doc.value;
+  const file = await processor.process(text);
+  const uint8Array = file.value;
   fs.writeFileSync("example.pdf", uint8Array);
 })();
 ```
@@ -151,8 +151,8 @@ Body text in Merriweather Sans Italic
 `;
 
 (async () => {
-  const doc = await processor.process(text);
-  const uint8Array = doc.value;
+  const file = await processor.process(text);
+  const uint8Array = file.value;
   fs.writeFileSync("example.pdf", uint8Array);
 })();
 ```

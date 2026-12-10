@@ -230,8 +230,8 @@ describe("e2e", () => {
 
   it("article", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "article.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -241,8 +241,8 @@ describe("e2e", () => {
 
   it("lorem", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "lorem.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -251,8 +251,8 @@ describe("e2e", () => {
 
   it("lorem spacing", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "lorem.md"));
-    const doc = await processor({ spacing: 1 }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ spacing: 1 }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -264,10 +264,10 @@ describe("e2e", () => {
       path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
     );
     const md = await fs.readFile(path.join(fixturesDir, "makurano.md"));
-    const doc = await processor({
+    const file = await processor({
       fonts: [{ name: "ipa", normal: font }],
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -276,8 +276,8 @@ describe("e2e", () => {
 
   it("break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "break.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -286,8 +286,8 @@ describe("e2e", () => {
 
   it("break with thematicBreak line", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "break.md"));
-    const doc = await processor({ thematicBreak: "line" }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ thematicBreak: "line" }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -296,8 +296,8 @@ describe("e2e", () => {
 
   it("footnotes", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "footnotes.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -307,8 +307,8 @@ describe("e2e", () => {
 
   it("heading", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -317,8 +317,8 @@ describe("e2e", () => {
 
   it("paragraph", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "paragraph.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -327,8 +327,8 @@ describe("e2e", () => {
 
   it("decoration", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "decoration.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -337,8 +337,8 @@ describe("e2e", () => {
 
   it("link", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "link.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -354,8 +354,8 @@ describe("e2e", () => {
 
   it("link heading", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "link-heading.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -365,39 +365,39 @@ describe("e2e", () => {
 
   it("quotes in quotes", async () => {
     // in a section, as tagged PDF has no quote right in a quote
-    const doc = await processor().process("> a\n>\n> > b");
-    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+    const file = await processor().process("> a\n>\n> > b");
+    expect(await getPdfStructure(file.value as Uint8Array)).toEqual([
       "Root(Document(BlockQuote(P(#) Sect(BlockQuote(P(#))))))",
     ]);
   });
 
   it("footnote references in links", async () => {
     // in a reference, as tagged PDF has no link right in a link
-    const doc = await processor().process(
+    const file = await processor().process(
       "[a[^1]](https://example.com)\n\n[^1]: b",
     );
-    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+    expect(await getPdfStructure(file.value as Uint8Array)).toEqual([
       "Root(Document(P(Link(# Reference(Link(# annotation)) annotation)) Note(Lbl(#) P(#))))",
     ]);
   });
 
   it("tables with empty cells", async () => {
     // every row has all its cells
-    const doc = await processor().process(
+    const file = await processor().process(
       "| a | b |\n| - | - |\n| x |\n|  |  |",
     );
-    expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+    expect(await getPdfStructure(file.value as Uint8Array)).toEqual([
       "Root(Document(Table(TR(TH(#) TH(#)) TR(TD(#) TD) TR(TD TD))))",
     ]);
   });
 
   it("link descriptions", async () => {
     // the text of the link, the alt of its image, or else the url
-    const doc = await processor().process(
+    const file = await processor().process(
       "[a](https://example.com/a) [![alt](img.png)](https://example.com/b) [![](img.png)](https://example.com/c)",
     );
     const pdf = await pdfjsLib.getDocument({
-      data: (doc.value as Uint8Array).slice(),
+      data: (file.value as Uint8Array).slice(),
     }).promise;
     const annotations = await (await pdf.getPage(1)).getAnnotations();
     expect(annotations.map((a) => a.contentsObj.str)).toEqual([
@@ -409,30 +409,30 @@ describe("e2e", () => {
 
   it("table borders", async () => {
     // decoration, which isn't content of the document
-    const doc = await processor().process("| a |\n| - |");
-    expect(await getPdfMarkedContents(doc.value as Uint8Array)).toEqual([
+    const file = await processor().process("| a |\n| - |");
+    expect(await getPdfMarkedContents(file.value as Uint8Array)).toEqual([
       "Artifact",
     ]);
   });
 
   it("images without alt", async () => {
     // decoration, which isn't in the structure, with a warning in case it isn't
-    const doc = await processor().process("![](img.png)");
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process("![](img.png)");
+    const generated = file.value as Uint8Array;
     expect(await getPdfStructure(generated)).toEqual(["Root"]);
     expect(await getPdfMarkedContents(generated)).toEqual(["Artifact"]);
-    expect(doc.messages.map(String)).toEqual([
+    expect(file.messages.map(String)).toEqual([
       "1:1: Images without alt text are skipped by screen readers, as decoration: 1",
     ]);
   });
 
   it("metadata", async () => {
-    const doc = await processor({
+    const file = await processor({
       title: "Title",
       author: "Author",
       lang: "ja",
     }).process("a");
-    const pdf = await pdfjsLib.getDocument({ data: doc.value as Uint8Array })
+    const pdf = await pdfjsLib.getDocument({ data: file.value as Uint8Array })
       .promise;
     const { info, metadata } = await pdf.getMetadata();
     expect(info).toMatchObject({
@@ -469,16 +469,16 @@ describe("e2e", () => {
     );
     const fonts = [{ name: "ipa", normal: font }];
     const declare = async (md: string, options: PdfOptions) => {
-      const doc = await processor(options).process(md);
+      const file = await processor(options).process(md);
       const pdf = await pdfjsLib.getDocument({
-        data: (doc.value as Uint8Array).slice(),
+        data: (file.value as Uint8Array).slice(),
       }).promise;
       const { metadata } = await pdf.getMetadata();
       return {
         declared: ["pdfaid:part", "pdfaid:conformance", "pdfuaid:part"].map(
           (name) => metadata?.get(name) ?? null,
         ),
-        warned: doc.messages.map((m) => m.reason),
+        warned: file.messages.map((m) => m.reason),
       };
     };
     expect(await declare("# a", { fonts })).toEqual({
@@ -583,15 +583,15 @@ describe("e2e", () => {
 
   it("outline", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "outline.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     expect(await getPdfOutline(generated)).toMatchSnapshot();
   });
 
   it("image", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "image.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -599,7 +599,7 @@ describe("e2e", () => {
   });
 
   it("svg", async () => {
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: async () => {
           const img = await fs.readFile(
@@ -609,7 +609,7 @@ describe("e2e", () => {
         },
       },
     }).process(`svg ![tiger](image.svg) test`);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -617,7 +617,7 @@ describe("e2e", () => {
   });
 
   it("image load failure", async () => {
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: async () => {
           throw new Error("404");
@@ -625,46 +625,46 @@ describe("e2e", () => {
       },
     }).process(`a ![image](missing.png) b`);
     // the description of the image is kept
-    expect(await getPdfText(doc.value as Uint8Array)).toBe("a image b");
-    expect(doc.messages.map(String)).toEqual([
+    expect(await getPdfText(file.value as Uint8Array)).toBe("a image b");
+    expect(file.messages.map(String)).toEqual([
       "1:3-1:24: Failed to load image: missing.png Error: 404",
     ]);
   });
 
   it("image not enabled", async () => {
     // images are not loaded, keeping their descriptions
-    const doc = await unified()
+    const file = await unified()
       .use(markdown)
       .use(pdf)
       .process(`a ![image](a.png) ![](b.png) b`);
-    expect(await getPdfText(doc.value as Uint8Array)).toBe("a image b");
+    expect(await getPdfText(file.value as Uint8Array)).toBe("a image b");
   });
 
   it("unreadable image", async () => {
-    const doc = await processor({
+    const file = await processor({
       image: { load: async () => new Uint8Array([1, 2, 3]) },
     }).process("![a](a.png) b");
-    expect(await getPdfText(doc.value as Uint8Array)).toBe("a b");
-    expect(doc.messages).toHaveLength(1);
+    expect(await getPdfText(file.value as Uint8Array)).toBe("a b");
+    expect(file.messages).toHaveLength(1);
   });
 
   it("nodes not supported without plugins", async () => {
     // printed as text or dropped, reported at each node
-    const doc = await processor().process("---\na: 1\n---\n\n$a$ $b$");
-    expect(await getPdfText(doc.value as Uint8Array)).toBe("a b");
-    expect(doc.messages.map(String)).toEqual([
+    const file = await processor().process("---\na: 1\n---\n\n$a$ $b$");
+    expect(await getPdfText(file.value as Uint8Array)).toBe("a b");
+    expect(file.messages.map(String)).toEqual([
       "1:1-3:4: yaml node is not supported without plugins.",
       "5:1-5:4: inlineMath node is not supported without plugins, falling back to text.",
       "5:5-5:8: inlineMath node is not supported without plugins, falling back to text.",
     ]);
-    expect(new Set(doc.messages.map((m) => m.source))).toEqual(
+    expect(new Set(file.messages.map((m) => m.source))).toEqual(
       new Set(["remark-pdf"]),
     );
   });
 
   it("image loaded with file", async () => {
     const files: (string | undefined)[] = [];
-    const doc = await processor({
+    const file = await processor({
       image: {
         // a view of a larger buffer, as Node.js Buffer may be
         load: async (_, file) => {
@@ -679,7 +679,7 @@ describe("e2e", () => {
       },
     }).process({ path: "/docs/input.md", value: "![a](a.png)" });
     expect(files).toEqual(["/docs/input.md"]);
-    const pdf = Buffer.from(doc.value as Uint8Array).toString("latin1");
+    const pdf = Buffer.from(file.value as Uint8Array).toString("latin1");
     expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(1);
   });
 
@@ -696,7 +696,7 @@ describe("e2e", () => {
     expect(await getPdfText(without.value as Uint8Array)).toBe("a b");
 
     const converted: { width: number; height: number }[] = [];
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: async () => gif,
         toPng: async ({ width, height }) => {
@@ -707,20 +707,20 @@ describe("e2e", () => {
       },
     }).process("![a](a.gif) b");
     expect(converted).toEqual([{ width: 1, height: 1 }]);
-    expect(await getPdfText(doc.value as Uint8Array)).toBe("b");
-    const pdf = Buffer.from(doc.value as Uint8Array).toString("latin1");
+    expect(await getPdfText(file.value as Uint8Array)).toBe("b");
+    const pdf = Buffer.from(file.value as Uint8Array).toString("latin1");
     expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(1);
   });
 
   it("jpeg with exif orientation", async () => {
     // 40x20 px rotated by 90 degrees, shown as 20x40 px with the blue side up
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: () =>
           fs.readFile(path.join(fixturesDir, "images/orientation6.jpg")),
       },
     }).process("a ![rotated](rotated.jpg) b");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -728,8 +728,8 @@ describe("e2e", () => {
 
   it("list-bullet", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-bullet.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -738,8 +738,8 @@ describe("e2e", () => {
 
   it("list-ordered", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-ordered.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -748,8 +748,8 @@ describe("e2e", () => {
 
   it("list-task", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-task.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -759,8 +759,8 @@ describe("e2e", () => {
 
   it("code", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "code.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -769,8 +769,8 @@ describe("e2e", () => {
 
   it("frontmatter", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "frontmatter.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -779,8 +779,8 @@ describe("e2e", () => {
 
   it("math", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "math.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -789,8 +789,8 @@ describe("e2e", () => {
 
   it("latex", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "latex.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -799,8 +799,8 @@ describe("e2e", () => {
 
   it("math with latexPlugin", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "math.md"));
-    const doc = await processor({ plugins: [latexPlugin()] }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ plugins: [latexPlugin()] }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -810,8 +810,8 @@ describe("e2e", () => {
 
   it("latex with latexPlugin", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "latex.md"));
-    const doc = await processor({ plugins: [latexPlugin()] }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ plugins: [latexPlugin()] }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -822,7 +822,7 @@ describe("e2e", () => {
   it("plugins in their order", async () => {
     // each leaves the nodes it doesn't render to the next, and the last to
     // remark-pdf
-    const doc = await processor({
+    const file = await processor({
       plugins: [
         async () => ({
           code: (node, ctx) =>
@@ -848,12 +848,12 @@ describe("e2e", () => {
         }),
       ],
     }).process("```a\nA\n```\n\n```b\nB\n```\n\n```c\nC\n```");
-    expect(await getPdfText(doc.value as Uint8Array)).toBe("first\nsecond\nC");
+    expect(await getPdfText(file.value as Uint8Array)).toBe("first\nsecond\nC");
   });
 
   it("images set by plugins", async () => {
     // drawn instead of loaded, at their size
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: async () => {
           throw new Error("404");
@@ -871,7 +871,7 @@ describe("e2e", () => {
         },
       ],
     }).process("a ![a](a.svg) b");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -880,7 +880,7 @@ describe("e2e", () => {
   it("images in svg only of data URIs", async () => {
     const png = path.join(fixturesDir, "images/img.png");
     const data = (await fs.readFile(png)).toString("base64");
-    const doc = await processor({
+    const file = await processor({
       plugins: [
         async ({ images }) => {
           images.set("a.svg", {
@@ -894,7 +894,7 @@ describe("e2e", () => {
       ],
     }).process("![a](a.svg)");
     const pdfDoc = await pdfjsLib.getDocument({
-      data: (doc.value as Uint8Array).slice(),
+      data: (file.value as Uint8Array).slice(),
     }).promise;
     const { fnArray } = await (await pdfDoc.getPage(1)).getOperatorList();
     // not the file at the path
@@ -905,7 +905,7 @@ describe("e2e", () => {
 
   it("images set by plugins at urls html encodes", async () => {
     // keyed by the url of the markdown, which hast percent-encodes
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: async () => {
           throw new Error("404");
@@ -923,7 +923,7 @@ describe("e2e", () => {
         },
       ],
     }).process("a ![alt](<図 1.svg>) b");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -932,10 +932,10 @@ describe("e2e", () => {
 
   it("html", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "html.md"));
-    const doc = await processor({
+    const file = await processor({
       styles: { inlineCode: { color: "red" } },
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -946,8 +946,8 @@ describe("e2e", () => {
 
   it("tag", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "tag.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -956,10 +956,10 @@ describe("e2e", () => {
 
   it("text-emojis", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "text-emojis.md"));
-    const doc = await processor({
+    const file = await processor({
       textStyle: [[/\p{Extended_Pictographic}/gu, { fontSize: 0 }]],
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -968,8 +968,8 @@ describe("e2e", () => {
 
   it("line layout", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "line-layout.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -988,8 +988,8 @@ describe("e2e", () => {
 
   it("list layout", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-layout.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -998,8 +998,8 @@ describe("e2e", () => {
 
   it("table layout", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-layout.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1008,8 +1008,8 @@ describe("e2e", () => {
 
   it("table row taller than a page", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-row.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1020,8 +1020,8 @@ describe("e2e", () => {
     const md = await fs.readFile(
       path.join(fixturesDir, "table-header-break.md"),
     );
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1030,8 +1030,8 @@ describe("e2e", () => {
 
   it("table head repeated on the pages of its body", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-pages.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1046,8 +1046,8 @@ describe("e2e", () => {
 
   it("table head repeated without the marker of its item", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-in-list.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1057,8 +1057,8 @@ describe("e2e", () => {
 
   it("heading at a page break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-break.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1067,13 +1067,13 @@ describe("e2e", () => {
 
   it("toc", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "toc.md"));
-    const doc = await processor({
+    const file = await processor({
       toc: { title: "Contents", depth: 4 },
       pageNumbers: true,
       // small, for the table of contents to take pages
       size: "A7",
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1120,8 +1120,8 @@ describe("e2e", () => {
 
   it("heading pages", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-pages.md"));
-    const doc = await processor().process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor().process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1131,10 +1131,10 @@ describe("e2e", () => {
 
   it("large font", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-fonts.md"));
-    const doc = await processor({
+    const file = await processor({
       styles: { default: { fontSize: 40 } },
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1143,7 +1143,7 @@ describe("e2e", () => {
 
   it("colors", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "colors.md"));
-    const doc = await processor({
+    const file = await processor({
       thematicBreak: "line",
       textStyle: [
         [/a/g, { color: "rgba(255, 0, 0, 0.5)" }],
@@ -1158,7 +1158,7 @@ describe("e2e", () => {
         inlineCode: { color: "currentColor" },
       },
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1167,7 +1167,7 @@ describe("e2e", () => {
 
   it("font faces", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "font-faces.md"));
-    const doc = await processor({
+    const file = await processor({
       fonts: [
         {
           name: '"a", b',
@@ -1178,7 +1178,7 @@ describe("e2e", () => {
       ],
       styles: { default: { font: '"a", b' } },
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1186,7 +1186,7 @@ describe("e2e", () => {
   });
 
   it("fonts not registered", async () => {
-    const doc = await processor({
+    const file = await processor({
       fonts: ["Helvetica", "Courier"],
       styles: {
         default: { font: "Courier" },
@@ -1194,7 +1194,7 @@ describe("e2e", () => {
         blockquote: { font: "Unknown" },
       },
     }).process("# a\n\nb\n\n> 1000000. c\n> 1. d");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1203,14 +1203,14 @@ describe("e2e", () => {
 
   it("list markers in the font of the list", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-fonts.md"));
-    const doc = await processor({
+    const file = await processor({
       fonts: ["Helvetica", "Courier"],
       styles: {
         default: { font: "Courier" },
         blockquote: { font: "Helvetica", fontSize: 24, bold: true },
       },
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1228,14 +1228,14 @@ describe("e2e", () => {
       "page.svg":
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 2000"><rect width="50" height="2000" fill="red"/></svg>',
     };
-    const doc = await processor({
+    const file = await processor({
       image: {
         load: async (url) => new TextEncoder().encode(svgs[url]).buffer,
       },
     }).process(
       "a ![tall](tall.svg) b\n\n![stretched](none.svg)\n\nc ![page](page.svg) d",
     );
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1244,11 +1244,11 @@ describe("e2e", () => {
 
   it("decorations propagated, as CSS does", async () => {
     // an inner declaration adds to the outer ones, in the color of the text
-    const doc = await processor({
+    const file = await processor({
       styles: { default: { underline: true }, link: { underline: false } },
       textStyle: [[/c/g, { color: "#ff0000", strike: true }]],
     }).process("a [b](https://example.com) c");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1257,10 +1257,10 @@ describe("e2e", () => {
 
   it("nested decorations", async () => {
     // both the link's underline and the strike
-    const doc = await processor().process(
+    const file = await processor().process(
       "[~~a~~](https://example.com) ~~[b](https://example.com)~~",
     );
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1268,8 +1268,8 @@ describe("e2e", () => {
 
   it("soft hyphens", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "soft-hyphens.md"));
-    const doc = await processor({ size: "A7", margin: 5 }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ size: "A7", margin: 5 }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1280,7 +1280,7 @@ describe("e2e", () => {
 
   it("code styles", async () => {
     // inlineCode applies to code outside code blocks only
-    const doc = await processor({
+    const file = await processor({
       fonts: [
         "Helvetica",
         {
@@ -1294,7 +1294,7 @@ describe("e2e", () => {
         inlineCode: { font: "ipa", color: "#ff0000", bold: true, fontSize: 24 },
       },
     }).process("- a `b` c\n\n```\nd\n```");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1303,7 +1303,7 @@ describe("e2e", () => {
 
   it("text styles", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "text-styles.md"));
-    const doc = await processor({
+    const file = await processor({
       // each character takes every style matching it, later ones on top;
       // also of regexps not global or matching nothing, and only text of
       // the markdown, not the line breaks between elements
@@ -1316,7 +1316,7 @@ describe("e2e", () => {
         [/\s/g, { color: "red", fontSize: 16 }],
       ],
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1325,7 +1325,7 @@ describe("e2e", () => {
 
   it("right to left", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "rtl.md"));
-    const doc = await processor({
+    const file = await processor({
       fonts: [
         {
           name: "he",
@@ -1339,7 +1339,7 @@ describe("e2e", () => {
         "Helvetica",
       ],
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1350,8 +1350,8 @@ describe("e2e", () => {
 
   it("list spacing", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-spacing.md"));
-    const doc = await processor({ spacing: 20 }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ spacing: 20 }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1366,7 +1366,7 @@ describe("e2e", () => {
         .map((k) => String.fromCodePoint(0x05d0 + k))
         .join(""),
     ).join(" ");
-    const doc = await processor({
+    const file = await processor({
       fonts: [
         {
           name: "he",
@@ -1379,7 +1379,7 @@ describe("e2e", () => {
         },
       ],
     }).process(text);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1390,7 +1390,7 @@ describe("e2e", () => {
     // lines of soft hyphens, characters outside the basic plane, images
     // and links across elements
     const md = await fs.readFile(path.join(fixturesDir, "line-mix.md"));
-    const doc = await processor({
+    const file = await processor({
       size: "A7",
       margin: 10,
       fonts: [
@@ -1402,7 +1402,7 @@ describe("e2e", () => {
         },
       ],
     }).process(md);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1414,13 +1414,13 @@ describe("e2e", () => {
     // the theme's background on every page a block spans, and a language
     // shiki doesn't know as plain code
     const md = await fs.readFile(path.join(fixturesDir, "code.md"));
-    const doc = await processor({
+    const file = await processor({
       plugins: [shikiPlugin({ theme: "dark-plus" })],
     }).process(md);
-    expect(doc.messages.map((m) => m.reason)).toEqual([
+    expect(file.messages.map((m) => m.reason)).toEqual([
       expect.stringContaining("`unknown`"),
     ]);
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1431,12 +1431,12 @@ describe("e2e", () => {
     // monokai has italic underlined tokens, vitesse-light colors with alpha,
     // and textStyle applies to tokens
     for (const theme of ["monokai", "vitesse-light"] as const) {
-      const doc = await processor({
+      const file = await processor({
         plugins: [shikiPlugin({ theme })],
         textStyle: [[/Child/, { color: "#ff0000" }]],
       }).process("```ts\nclass Child extends Parent {\n  `a${b}`;\n}\n```");
       for await (const page of await pdfToImage(
-        Buffer.from(doc.value as Uint8Array),
+        Buffer.from(file.value as Uint8Array),
       )) {
         expect(page).toMatchImageSnapshot();
       }
@@ -1449,7 +1449,7 @@ describe("e2e", () => {
     const font = await fs.readFile(
       path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
     );
-    const doc = await processor({
+    const file = await processor({
       fonts: [{ name: "ipa", normal: font }, "Courier"],
       image: {
         load: async () =>
@@ -1462,7 +1462,7 @@ describe("e2e", () => {
           ),
       },
     }).process("![a](a.svg)");
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1486,7 +1486,7 @@ describe("e2e", () => {
 
     it("renders code in the language as svg", async () => {
       const rendered: string[] = [];
-      const doc = await processor({
+      const file = await processor({
         plugins: [
           codeToImagePlugin({
             render: ({ lang, value }) => {
@@ -1499,7 +1499,7 @@ describe("e2e", () => {
       }).process(
         "```diagram\na -> b\n```\n\n```diagram\na -> b\n```\n\n```js\nconst a = 1;\n```",
       );
-      const generated = doc.value as Uint8Array;
+      const generated = file.value as Uint8Array;
       // Same code is rendered once
       expect(rendered).toEqual(["a -> b"]);
       const text = await getPdfText(generated);
@@ -1513,7 +1513,7 @@ describe("e2e", () => {
 
     it("embeds png", async () => {
       const buf = await png();
-      const doc = await processor({
+      const file = await processor({
         plugins: [
           codeToImagePlugin({
             // A view of a larger buffer, like Buffer of Node.js
@@ -1521,19 +1521,19 @@ describe("e2e", () => {
           }),
         ],
       }).process("```diagram\na\n```");
-      const generated = doc.value as Uint8Array;
+      const generated = file.value as Uint8Array;
       expect(countImages(generated)).toBe(1);
       expect(await getPdfText(generated)).toBe("");
     });
 
     it("with alt", async () => {
       const image = await png();
-      const doc = await processor({
+      const file = await processor({
         plugins: [
           codeToImagePlugin({ render: ({ value }) => ({ image, alt: value }) }),
         ],
       }).process("```diagram\na\n```");
-      expect(await getPdfStructure(doc.value as Uint8Array)).toEqual([
+      expect(await getPdfStructure(file.value as Uint8Array)).toEqual([
         "Root(Document(P(Figure[a](#))))",
       ]);
     });
@@ -1547,18 +1547,18 @@ describe("e2e", () => {
         },
         () => new TextEncoder().encode("not an image"),
       ]) {
-        const doc = await processor({
+        const file = await processor({
           plugins: [codeToImagePlugin({ render })],
         }).process("```diagram\na -> b\n```");
-        expect(doc.messages).toHaveLength(1);
-        const generated = doc.value as Uint8Array;
+        expect(file.messages).toHaveLength(1);
+        const generated = file.value as Uint8Array;
         expect(countImages(generated)).toBe(0);
         expect(await getPdfText(generated)).toBe("a -> b");
       }
     });
 
     it("leaves code to the next plugins", async () => {
-      const doc = await processor({
+      const file = await processor({
         image: { toPng: png },
         plugins: [
           codeToImagePlugin({
@@ -1570,7 +1570,7 @@ describe("e2e", () => {
           shikiPlugin({ theme: "dark-plus" }),
         ],
       }).process("```a\nx\n```\n\n```b\nx\n```\n\n```js\nx\n```");
-      const generated = doc.value as Uint8Array;
+      const generated = file.value as Uint8Array;
       // Only the code in "a" is svg, though the code in "b" is the same,
       // and the code in "b" is converted with toPng
       expect(countImages(generated)).toBe(1);
@@ -1589,8 +1589,8 @@ describe("e2e", () => {
 
   it("mermaid", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "mermaid.md"));
-    const doc = await processor({ plugins: [mermaidPlugin()] }).process(md);
-    const generated = doc.value as Uint8Array;
+    const file = await processor({ plugins: [mermaidPlugin()] }).process(md);
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
@@ -1600,10 +1600,10 @@ describe("e2e", () => {
 
   it("mermaid in a tight list", async () => {
     // a block, which a tight list item doesn't unwrap as a p
-    const doc = await processor({ plugins: [mermaidPlugin()] }).process(
+    const file = await processor({ plugins: [mermaidPlugin()] }).process(
       "- item\n  ```mermaid\n  graph LR\n    A --> B\n  ```\n- next",
     );
-    const generated = doc.value as Uint8Array;
+    const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
     }
