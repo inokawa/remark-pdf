@@ -37,6 +37,7 @@ declare namespace PDFKit.Mixins {
   interface TextOptions {
     decorationThickness?: number;
     underlineOffset?: number;
+    horizontalScaling?: number;
   }
   interface AnnotationOption {
     structParent?: PDFKit.PDFStructureElement;

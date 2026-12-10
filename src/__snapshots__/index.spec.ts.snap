@@ -580,6 +580,12 @@ Heading 2
 Markdown heading
 Go to markdown heading.
 centered underline
+Justified lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+incididunt ut labore et dolore magna aliqua, linked ut enim ad minim veniam, quis nostrud
+exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+Not justified before a break.
+Supercalifragilisticexpialidocious-Supercalifragilisticexpialidocious-
+Supercalifragilisticexpialidocious end.
 Multiline block with inline.
 a b
 c d
@@ -637,6 +643,7 @@ exports[`e2e > html 5`] = `
 [
   [
     "#markdown-heading -> page 1, top 720",
+    "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
   ],

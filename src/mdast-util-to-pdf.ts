@@ -1767,6 +1767,10 @@ const paintPages = (
           decorationThickness: thickness * fontSize,
           // pdfkit's is the descent less the thickness
           underlineOffset: (underline - descent + thickness) * fontSize,
+          // a justified space, widened with the decorations under it
+          horizontalScaling: box.stretch
+            ? 100 * (1 + box.stretch / doc.widthOfString(text))
+            : 100,
           stroke: font.bold,
           fill: true,
           oblique: font.italic,
