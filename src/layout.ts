@@ -980,7 +980,8 @@ const NEWLINES = /[\r\n\u2028\u2029]+$/;
 // https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-dimension-values
 const DIMENSION = /^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%)?/;
 
-const bidi = bidiFactory();
+// bidi-js types an ESM default export but ships CJS whose module.exports is the factory
+const bidi = (bidiFactory as unknown as typeof bidiFactory.default)();
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 

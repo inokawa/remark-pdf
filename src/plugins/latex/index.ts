@@ -1,9 +1,9 @@
 import type * as hast from "hast";
 import type { InlineMath, Math } from "mdast-util-math";
 import { visit } from "unist-util-visit";
-import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
-import { warn } from "../../utils";
-import { BLOCK_CLASS, MATH_ROLE } from "../../styles";
+import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
+import { warn } from "../../utils.js";
+import { BLOCK_CLASS, MATH_ROLE } from "../../styles.js";
 
 type MathNode = InlineMath | Math;
 

@@ -1,6 +1,6 @@
 import { parse, render } from "pele";
-import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
-import { codeToImagePlugin } from "../code-to-image";
+import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
+import { codeToImagePlugin } from "../code-to-image/index.js";
 
 /**
  * A plugin to render Mermaid inside "code" nodes with "mermaid" language, with [pele](https://github.com/obsidianmd/pele), as vector graphics in the fonts of the document.

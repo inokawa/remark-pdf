@@ -43,7 +43,7 @@ import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { create as openFont } from "fontkit";
-import { toArrayBuffer, warn, type ToPngFn } from "./utils";
+import { toArrayBuffer, warn, type ToPngFn } from "./utils.js";
 import {
   BLOCK_CLASS,
   FOOTNOTE_REFERENCE_ROLE,
@@ -62,7 +62,7 @@ import {
   TOC_ROLE,
   TOC_TEXT_CLASS,
   TOC_CAPTION_CLASS,
-} from "./styles";
+} from "./styles.js";
 import {
   layout,
   paginate,
@@ -71,7 +71,7 @@ import {
   type Font,
   type Page,
   type Style,
-} from "./layout";
+} from "./layout.js";
 
 // pdfkit's browser build requires standard fonts to be registered. Registering them also keeps
 // the Node build working when it is bundled. https://github.com/foliojs/pdfkit/issues/1801

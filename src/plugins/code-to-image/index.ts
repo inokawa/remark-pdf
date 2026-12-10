@@ -1,8 +1,8 @@
 import type * as mdast from "mdast";
 import { visit } from "unist-util-visit";
-import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf";
-import { warn } from "../../utils";
-import { BLOCK_CLASS } from "../../styles";
+import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
+import { warn } from "../../utils.js";
+import { BLOCK_CLASS } from "../../styles.js";
 
 type ImageSource = ArrayBuffer | Uint8Array;
 
