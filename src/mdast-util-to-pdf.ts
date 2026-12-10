@@ -105,6 +105,13 @@ type RegisteredFont = {
   bolditalic?: string;
 };
 
+// in em; the underline's middle below the baseline
+interface FaceMetrics {
+  readonly descent: number;
+  readonly underline: number;
+  readonly thickness: number;
+}
+
 /**
  * Custom font definition.
  */
@@ -753,20 +760,30 @@ export async function mdastToPdf(
     fontFiles.set(name, file);
     return name;
   };
-  // how far below the baseline each font goes, in its size; a custom one read
-  // once used, as pdfkit reads it
-  const descents = new Map<string, number>(
-    STANDARD_FONTS.map((font) => [font.name, -font.descender / 1000]),
+  // a custom font's read once used, as pdfkit reads it
+  const faces = new Map<string, FaceMetrics>(
+    STANDARD_FONTS.map((font) => [
+      font.name,
+      // the AFM files' underline
+      { descent: -font.descender / 1000, underline: 0.1, thickness: 0.05 },
+    ]),
   );
-  const descentOf = (name: string): number => {
-    let descent = descents.get(name);
-    if (descent == null) {
+  const faceOf = (name: string): FaceMetrics => {
+    let face = faces.get(name);
+    if (!face) {
       const file = fontFiles.get(name)!;
       const font = openFont(new Uint8Array(file));
-      descent = -font.descent / font.unitsPerEm;
-      descents.set(name, descent);
+      const em = font.unitsPerEm;
+      const thickness = font.underlineThickness / em;
+      face = {
+        descent: -font.descent / em,
+        // post's is the top of the line
+        underline: -font.underlinePosition / em + thickness / 2,
+        thickness,
+      };
+      faces.set(name, face);
     }
-    return descent;
+    return face;
   };
   const fontMap = new Map<string, RegisteredFont>();
   for (const font of fonts) {
@@ -996,7 +1013,7 @@ export async function mdastToPdf(
     );
   const metrics = (font: Font, fontSize: number) => {
     doc.font(font.name).fontSize(fontSize);
-    const descent = descentOf(font.name) * fontSize;
+    const descent = faceOf(font.name).descent * fontSize;
     return {
       ascent: doc.currentLineHeight() - descent,
       descent,
@@ -1102,6 +1119,7 @@ export async function mdastToPdf(
     toPageNumber,
     pageTexts,
     images,
+    faceOf,
     // the first font of an svg text's font-family list that is in fonts, or
     // else the default font, which svg-to-pdfkit would replace with a
     // standard font
@@ -1604,6 +1622,7 @@ const paintPages = (
   // the text and x some text boxes are painted with in place of their own
   pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
+  faceOf: (name: string) => FaceMetrics,
   svgFont: (families: string, bold: boolean, italic: boolean) => Font,
 ): { readonly headings: number[]; readonly hidden: number } => {
   let fill: string | undefined;
@@ -1738,12 +1757,16 @@ const paintPages = (
         }
         doc.font(font.name).fontSize(fontSize);
         const { text, x } = pageTexts.get(box) ?? box;
-        // no wrapping nor page breaking by pdfkit; decorations as pdfkit
-        // places them, in the color of the text
+        const { descent, underline, thickness } = faceOf(font.name);
+        // no wrapping nor page breaking by pdfkit; decorations in the color
+        // of the text
         doc.text(text, x, y, {
           lineBreak: false,
           underline: decorations.includes("underline"),
           strike: decorations.includes("line-through"),
+          decorationThickness: thickness * fontSize,
+          // pdfkit's is the descent less the thickness
+          underlineOffset: (underline - descent + thickness) * fontSize,
           stroke: font.bold,
           fill: true,
           oblique: font.italic,
