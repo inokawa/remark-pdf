@@ -1,16 +1,13 @@
 import { imageSize } from "image-size";
-
-const alreadyWarned: { [message: string]: boolean } = {};
+import type { Node } from "unist";
+import type { VFile } from "vfile";
 
 /**
  * @internal
  */
-export function warnOnce(message: string): void {
-  if (!alreadyWarned[message]) {
-    alreadyWarned[message] = true;
-    console.warn(message);
-  }
-}
+export const warn = (file: VFile, reason: string, node?: Node): void => {
+  file.message(reason, { place: node?.position, source: "remark-pdf" });
+};
 
 export type ToPngFn = (options: {
   buffer: ArrayBuffer;

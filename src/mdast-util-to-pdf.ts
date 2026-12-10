@@ -43,7 +43,7 @@ import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { create as openFont } from "fontkit";
-import { toArrayBuffer, warnOnce, type ToPngFn } from "./utils";
+import { toArrayBuffer, warn, type ToPngFn } from "./utils";
 import {
   BLOCK_CLASS,
   FOOTNOTE_REFERENCE_ROLE,
@@ -188,6 +188,7 @@ export type NodeBuilders = {
 export type RemarkPdfPlugin = (
   ctx: Readonly<{
     root: mdast.Root;
+    file: VFile;
     images: Map<string, PdfImageData | null>;
     readImage: (
       data: ArrayBuffer | Uint8Array,
@@ -238,19 +239,21 @@ const readImage = async (
   data: ArrayBuffer,
   toPng: ToPngFn | undefined,
   name: string,
+  file: VFile,
+  node?: mdast.Nodes,
 ): Promise<PdfImageData | undefined> => {
   let size: ReturnType<typeof imageSize>;
   try {
     size = imageSize(new Uint8Array(data));
   } catch (e) {
-    warnOnce(`Failed to detect image type: ${name} ${e}`);
+    warn(file, `Failed to detect image type: ${name} ${e}`, node);
     return;
   }
   const type = size.type!;
   let { width, height } = size;
   if (!width || !height) {
     // an svg without a size of its own
-    warnOnce(`Failed to load image: ${name} has no size`);
+    warn(file, `Failed to load image: ${name} has no size`, node);
     return;
   }
   if (type === "png" || type === "jpg") {
@@ -274,14 +277,14 @@ const readImage = async (
     };
   }
   if (!toPng) {
-    warnOnce(`toPng option is required to embed ${type}: ${name}`);
+    warn(file, `toPng option is required to embed ${type}: ${name}`, node);
     return;
   }
   let png: ArrayBuffer;
   try {
     png = toArrayBuffer(await toPng({ buffer: data, width, height }));
   } catch (e) {
-    warnOnce(`Failed to convert image to png: ${name} ${e}`);
+    warn(file, `Failed to convert image to png: ${name} ${e}`, node);
     return;
   }
   return {
@@ -293,13 +296,13 @@ const readImage = async (
 };
 
 const loadImages = async (
-  urls: ReadonlySet<string>,
+  urls: ReadonlyMap<string, mdast.Nodes>,
   images: Map<string, PdfImageData | null>,
   file: VFile,
   { load = loadWithFetch, toPng }: ImageOptions,
 ): Promise<void> => {
   await Promise.all(
-    Array.from(urls, async (url) => {
+    Array.from(urls, async ([url, node]) => {
       if (images.has(url)) {
         return;
       }
@@ -307,10 +310,10 @@ const loadImages = async (
       try {
         data = toArrayBuffer(await load(url, file));
       } catch (e) {
-        warnOnce(`Failed to load image: ${url} ${e}`);
+        warn(file, `Failed to load image: ${url} ${e}`, node);
         return;
       }
-      const image = await readImage(data, toPng, url);
+      const image = await readImage(data, toPng, url, file, node);
       if (!image) {
         return;
       }
@@ -500,7 +503,7 @@ export async function mdastToPdf(
   }
 
   const definition = definitions(root);
-  const urls = new Set<string>();
+  const urls = new Map<string, mdast.Nodes>();
   const slugger = new GithubSlugger();
   const slugs = new Map<mdast.Heading, string>();
   visit(root, (node) => {
@@ -515,16 +518,16 @@ export async function mdastToPdf(
         );
         break;
       case "image":
-        urls.add(node.url);
+        urls.set(node.url, node);
         break;
       case "imageReference":
-        urls.add(definition(node.identifier)!.url);
+        urls.set(definition(node.identifier)!.url, node);
         break;
       case "html":
         new Parser({
           onopentag: (name, { src }) => {
             if (name === "img" && src) {
-              urls.add(src);
+              urls.set(src, node);
             }
           },
         }).end(node.value);
@@ -539,9 +542,10 @@ export async function mdastToPdf(
       plugins.map((p) =>
         p({
           root,
+          file,
           images,
           readImage: (data, name) =>
-            readImage(toArrayBuffer(data), imageOptions?.toPng, name),
+            readImage(toArrayBuffer(data), imageOptions?.toPng, name, file),
         }),
       ),
     ),
@@ -597,14 +601,14 @@ export async function mdastToPdf(
         element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
         return element;
       },
-      math: (_, node: Math) => toRawBlock(fallBackToText(node)),
-      inlineMath: (_, node: InlineMath) => fallBackToText(node),
+      math: (_, node: Math) => toRawBlock(fallBackToText(node, file)),
+      inlineMath: (_, node: InlineMath) => fallBackToText(node, file),
       thematicBreak: (state, node: mdast.ThematicBreak) =>
         thematicBreak === "pagebreak"
           ? toPageBreak()
           : defaultHandlers.thematicBreak(state, node),
-      yaml: dropUnsupported,
-      toml: dropUnsupported,
+      yaml: (_, node) => dropUnsupported(node, file),
+      toml: (_, node) => dropUnsupported(node, file),
     }),
   }) as hast.Root;
   const footnotes = hastRoot.children.at(-1);
@@ -1142,9 +1146,9 @@ export async function mdastToPdf(
       ),
   );
 
-  // of this document: not once for all
   if (hidden) {
-    console.warn(
+    warn(
+      file,
       `Images without alt text are skipped by screen readers, as decoration: ${hidden}`,
     );
   }
@@ -1153,7 +1157,8 @@ export async function mdastToPdf(
       (level, i) => level <= (headings[i - 1] ?? 0) + 1,
     );
     if (!nested) {
-      console.warn(
+      warn(
+        file,
         "Not declared PDF/UA-1: headings don't start at h1 or skip levels",
       );
     } else {
@@ -1331,14 +1336,15 @@ const titleOf = (node: hast.ElementContent): string =>
           ? " "
           : node.children.map(titleOf).join("");
 
-const dropUnsupported: Handler = (_, node) => {
-  warnOnce(`${node.type} node is not supported without plugins.`);
-  return undefined;
+const dropUnsupported = (node: mdast.Nodes, file: VFile): undefined => {
+  warn(file, `${node.type} node is not supported without plugins.`, node);
 };
 
-const fallBackToText = (node: Math | InlineMath): hast.Text => {
-  warnOnce(
+const fallBackToText = (node: Math | InlineMath, file: VFile): hast.Text => {
+  warn(
+    file,
     `${node.type} node is not supported without plugins, falling back to text.`,
+    node,
   );
   return { type: "text", value: node.value };
 };
