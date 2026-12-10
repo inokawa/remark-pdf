@@ -1,5 +1,5 @@
 import { VFile } from 'vfile';
-import { ToPngFn } from './utils';
+import { ToPngFn } from './utils.js';
 import type * as mdast from "mdast";
 import type * as hast from "hast";
 type StandardFontType = "Courier" | "Helvetica" | "Symbol" | "Times" | "ZapfDingbats";

@@ -1,4 +1,4 @@
-import { RemarkPdfPlugin } from '../../mdast-util-to-pdf';
+import { RemarkPdfPlugin } from '../../mdast-util-to-pdf.js';
 import type * as mdast from "mdast";
 type ImageSource = ArrayBuffer | Uint8Array;
 export interface CodeToImagePluginOptions {

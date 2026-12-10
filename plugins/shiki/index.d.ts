@@ -1,5 +1,5 @@
 import { BundledTheme } from 'shiki';
-import { RemarkPdfPlugin } from '../../mdast-util-to-pdf';
+import { RemarkPdfPlugin } from '../../mdast-util-to-pdf.js';
 export interface ShikiPluginOptions {
     /**
      * https://shiki.style/themes

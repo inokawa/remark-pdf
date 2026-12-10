@@ -1,4 +1,4 @@
-export { default } from './plugin';
-export type { PdfOptions } from './plugin';
-export type { ImageOptions, RemarkPdfPlugin } from './mdast-util-to-pdf';
-export { browserToPng, type ToPngFn } from './utils';
+export { default } from './plugin.js';
+export type { PdfOptions } from './plugin.js';
+export type { ImageOptions, RemarkPdfPlugin } from './mdast-util-to-pdf.js';
+export { browserToPng, type ToPngFn } from './utils.js';
