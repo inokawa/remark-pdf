@@ -78,13 +78,22 @@ const getPdfLinks = async (buffer: Uint8Array): Promise<string[][]> => {
   );
 };
 
-// The structure tree of each page: `#` is content, however many pieces of it
+// The structure tree of each page: `#` is content, however many pieces of it,
+// and `{}` the text of MathML
 const getPdfStructure = async (buffer: Uint8Array): Promise<string[]> => {
   const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
-  type Node = { role?: string; alt?: string; type?: string; children?: Node[] };
+  type Node = {
+    role?: string;
+    alt?: string;
+    mathML?: string;
+    type?: string;
+    children?: Node[];
+  };
   const toString = (node: Node): string =>
     (node.role
-      ? node.role + (node.alt ? `[${node.alt}]` : "")
+      ? node.role +
+        (node.alt ? `[${node.alt}]` : "") +
+        (node.mathML ? `{${node.mathML.replace(/<[^>]*>|\s/g, "")}}` : "")
       : node.type === "content"
         ? "#"
         : node.type) +

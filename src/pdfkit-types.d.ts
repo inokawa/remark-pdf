@@ -35,6 +35,12 @@ declare namespace PDFKit {
 }
 
 declare namespace PDFKit.Mixins {
+  interface PDFAttachmentOptions {
+    relationship?: "Supplement";
+  }
+  interface PDFAttachment {
+    file(src: Uint8Array, options?: PDFAttachmentOptions): PDFKitReference;
+  }
   interface TextOptions {
     horizontalScaling?: number;
   }
