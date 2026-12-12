@@ -1,5 +1,6 @@
 import { VFile } from 'vfile';
 import { ToPngFn } from './utils.js';
+import { TextStyle } from './tree.js';
 import type * as mdast from "mdast";
 import type * as hast from "hast";
 type StandardFontType = "Courier" | "Helvetica" | "Symbol" | "Times" | "ZapfDingbats";
@@ -15,15 +16,6 @@ export interface CustomFont {
     bolditalic?: FontBuffer;
 }
 export type TextStyleMatcher = [pattern: RegExp, style: Partial<TextStyle>];
-interface TextStyle {
-    fontSize: number;
-    font: string;
-    color: string;
-    bold: boolean;
-    italic: boolean;
-    underline: boolean;
-    strike: boolean;
-}
 interface StyleOption {
     head1: Partial<TextStyle>;
     head2: Partial<TextStyle>;
@@ -49,13 +41,12 @@ export type PdfImageData = Readonly<{
     data: string;
 })>;
 type KnownNodeType = mdast.RootContent["type"];
-type MdastNode<T extends KnownNodeType> = Extract<mdast.RootContent, {
-    type: T;
-}>;
 export type Context = Readonly<{
     render: (nodes: readonly mdast.RootContent[]) => hast.ElementContent[];
 }>;
-export type NodeBuilder<T extends KnownNodeType> = (node: MdastNode<T>, ctx: Context) => hast.ElementContent | hast.ElementContent[] | null;
+export type NodeBuilder<T extends KnownNodeType> = (node: Extract<mdast.RootContent, {
+    type: T;
+}>, ctx: Context) => hast.ElementContent | hast.ElementContent[] | null;
 export type NodeBuilders = {
     [K in KnownNodeType]?: NodeBuilder<K>;
 };
@@ -83,8 +74,7 @@ export interface ImageOptions {
     toPng?: ToPngFn;
 }
 declare const PDF_A_STANDARDS: readonly ["PDF/A-2a", "PDF/A-3a"];
-type PdfAStandard = (typeof PDF_A_STANDARDS)[number];
-export type PdfStandard = PdfAStandard | "PDF/UA-1";
+export type PdfStandard = (typeof PDF_A_STANDARDS)[number] | "PDF/UA-1";
 export interface PdfOptions {
     /**
      * Title of the document.
