@@ -1037,47 +1037,24 @@ export async function mdastToPdf(
       thickness: face.thickness * fontSize,
     };
   };
+  const rootFont = fontOf(rootStyle);
+  const { ascent, descent } = metrics(rootFont, baseFontSize);
   // as low as the text of its item
-  const { descent } = metrics(fontOf(rootStyle), baseFontSize);
-  images.set(CHECKBOX, {
+  const checkbox = {
     type: "svg",
     width: baseFontSize,
     height: baseFontSize,
     descent,
-    data: checkboxSvg(false, baseColor),
-  });
+  } as const;
+  images.set(CHECKBOX, { ...checkbox, data: checkboxSvg(false, baseColor) });
   images.set(CHECKED_CHECKBOX, {
-    type: "svg",
-    width: baseFontSize,
-    height: baseFontSize,
-    descent,
+    ...checkbox,
     data: checkboxSvg(true, baseColor),
   });
   const textWidth = (text: string, font: Font, fontSize: number): number =>
     doc.font(font.name).fontSize(fontSize).widthOfString(text);
 
   const { width, height, margins } = doc.page;
-  // the number of a page, centered in the bottom margin
-  let toPageNumber: ((page: number) => TextBox) | undefined;
-  if (pageNumbers) {
-    const font = fontOf(rootStyle);
-    const { ascent, descent } = metrics(font, baseFontSize);
-    const top = height - (margins.bottom + ascent + descent) / 2;
-    toPageNumber = (page) => {
-      const text = String(page);
-      return {
-        type: "text",
-        x: (width - textWidth(text, font, baseFontSize)) / 2,
-        y: top,
-        text,
-        format: {
-          font,
-          fontSize: baseFontSize,
-          color: baseColor,
-        },
-      };
-    };
-  }
   const contentHeight = height - margins.top - margins.bottom;
 
   const keepWithNext = (node: TNode): boolean =>
@@ -1106,6 +1083,19 @@ export async function mdastToPdf(
     (node) => node.attributes["dataPageBreak"] != null,
     keepWithNext,
   );
+  // centered in the bottom margin
+  const numbers = pageNumbers
+    ? pages.map((_, i): TextBox => {
+        const text = String(i + 1);
+        return {
+          type: "text",
+          x: (width - textWidth(text, rootFont, baseFontSize)) / 2,
+          y: height - (margins.bottom + ascent + descent) / 2,
+          text,
+          format: { font: rootFont, fontSize: baseFontSize, color: baseColor },
+        };
+      })
+    : [];
   // the table of contents' page numbers, in place of their placeholders
   const pageTexts = new Map<TextBox, Pick<TextBox, "text" | "x">>();
   if (toc) {
@@ -1151,7 +1141,7 @@ export async function mdastToPdf(
   const { headings, hidden } = paintPages(
     doc,
     pages,
-    toPageNumber,
+    numbers,
     pageTexts,
     images,
     // the first font of an svg text's font-family list that is in fonts, or
@@ -1654,7 +1644,8 @@ const toDom = (
 const paintPages = (
   doc: PDFKit.PDFDocument,
   pages: readonly Page[],
-  toPageNumber: ((page: number) => TextBox) | undefined,
+  // of the pages, if they are numbered
+  numbers: readonly TextBox[],
   // the text and x some text boxes are painted with in place of their own
   pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
@@ -2029,9 +2020,10 @@ const paintPages = (
         doc.endMarkedContent();
       }
     }
-    if (toPageNumber) {
+    const number = numbers[i];
+    if (number) {
       doc.markContent("Artifact", { type: "Pagination", attached: ["Bottom"] });
-      paintBox(toPageNumber(i + 1), 0, false);
+      paintBox(number, 0, false);
       doc.endMarkedContent();
     }
   });

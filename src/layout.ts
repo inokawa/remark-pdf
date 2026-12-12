@@ -351,49 +351,31 @@ export const layout = (
     };
     // a list's markers, right-aligned in its left padding widened to fit them;
     // the items with one are counted with all, as CSS does
-    let left = borderLeftWidth + paddingLeft;
-    const markers = new Map<TNode, Marker>();
-    if (tagName === "ul" || tagName === "ol") {
-      // mdast-util-to-hast gives a list a start only when it isn't 1
-      const start = Number(node.attributes["start"] ?? 1);
-      // a bullet is set off by half an em, as in LaTeX and Typst, to center it
-      // about where a number is
-      const decimal = listStyleType === "decimal";
-      const gap = decimal ? 0 : fontSize / 2;
-      const marked: { readonly item: TNode; readonly text: string }[] = [];
-      childNodes.forEach((item, i) => {
-        if (childStyles[i]!.listStyleType !== "none") {
-          marked.push({
-            item,
-            text: decimal ? `${start + i}. ` : "\u2022",
-          });
-        }
-      });
-      const widest = marked.at(-1)?.text;
-      if (widest != null) {
-        left = Math.max(
-          left,
-          Math.ceil(
+    const decimal = listStyleType === "decimal";
+    // mdast-util-to-hast gives a list a start only when it isn't 1
+    const start = Number(node.attributes["start"] ?? 1);
+    const markers =
+      tagName === "ul" || tagName === "ol"
+        ? childStyles.map(({ listStyleType }, i) =>
+            listStyleType === "none"
+              ? undefined
+              : decimal
+                ? `${start + i}. `
+                : "\u2022",
+          )
+        : [];
+    // a bullet is set off by half an em, as in LaTeX and Typst, to center it
+    // about where a number is
+    const gap = decimal ? 0 : fontSize / 2;
+    const widest = markers.findLast((text) => text);
+    const left = Math.max(
+      borderLeftWidth + paddingLeft,
+      widest
+        ? Math.ceil(
             resolveTextWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
-          ),
-        );
-        const format: TextFormat = {
-          font,
-          fontSize,
-          color: colorOf(node, "color", style),
-        };
-        for (const { item, text } of marked) {
-          markers.set(item, {
-            item,
-            text,
-            format,
-            x: x + left - gap - resolveTextWidth(text, font, fontSize),
-            ascent,
-            descent,
-          });
-        }
-      }
-    }
+          )
+        : 0,
+    );
     const contentX = x + left;
     const contentWidth = width - left - borderRightWidth - paddingRight;
     let contentHeight =
@@ -894,9 +876,16 @@ export const layout = (
             ...marginsAt(child, childStyle, "Top"),
           ]);
         }
-        const marker = markers.get(child);
+        const marker = markers[i];
         if (marker) {
-          leadMarkers.push(marker);
+          leadMarkers.push({
+            item: child,
+            text: marker,
+            format: { font, fontSize, color: colorOf(node, "color", style) },
+            x: contentX - gap - resolveTextWidth(marker, font, fontSize),
+            ascent,
+            descent,
+          });
         }
         const lead = leadTop;
         const box = layoutBlock(
