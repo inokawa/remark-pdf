@@ -58,11 +58,17 @@ export interface Font {
     readonly bold: boolean;
     readonly italic: boolean;
 }
+interface Decoration {
+    readonly line: "underline" | "line-through";
+    readonly y: number;
+    readonly thickness: number;
+    readonly color: string;
+}
 interface TextFormat {
     readonly font: Font;
     readonly fontSize: number;
     readonly color: string;
-    readonly decorations: readonly ("underline" | "line-through")[];
+    readonly decorations?: readonly Decoration[];
 }
 export interface TextBox extends Pick<Rect, "x" | "y"> {
     readonly type: "text";
@@ -99,6 +105,9 @@ interface LayoutOptions {
         readonly ascent: number;
         readonly descent: number;
         readonly lineHeight: number;
+        readonly underline: number;
+        readonly "line-through": number;
+        readonly thickness: number;
     };
     readonly textWidth: (text: string, font: Font, fontSize: number) => number;
     readonly imageSize: (src: string) => {
