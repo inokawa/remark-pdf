@@ -277,17 +277,15 @@ export const layout = (
     // the block's line height if it spans no part
     const lineOf = (
       top: number,
-      placed: readonly Piece[],
       spanned: readonly Piece[],
     ): { readonly baseline: number; readonly height: number } => {
-      const metrics = [...placed, ...leadMarkers];
+      const metrics = [...spanned, ...leadMarkers];
       const baseline = top + Math.max(0, ...metrics.map((m) => m.ascent));
       return {
         baseline,
         height: Math.max(
-          baseline + Math.max(0, ...metrics.map((m) => m.descent)) - top,
           spanned.length ? 0 : lineHeight,
-          ...[...spanned, ...leadMarkers].map((m) => m.lineHeight),
+          ...metrics.map((m) => baseline - m.ascent + m.lineHeight - top),
         ),
       };
     };
@@ -782,11 +780,7 @@ export const layout = (
               }
               previous = link;
             }
-            const { baseline, height } = lineOf(
-              nextY,
-              atoms.map(({ piece }) => piece),
-              spanned,
-            );
+            const { baseline, height } = lineOf(nextY, spanned);
             const boxes = takeLead(contentX, nextY, baseline);
             for (const atom of atoms) {
               const { piece, text, added, x: partX } = atom;
@@ -866,7 +860,7 @@ export const layout = (
     }
     // an item without lines is a line of its markers
     if (tagName === "li" && leadMarkers.length) {
-      const { baseline, height } = lineOf(y, [], []);
+      const { baseline, height } = lineOf(y, []);
       children.unshift({
         type: "line",
         y,

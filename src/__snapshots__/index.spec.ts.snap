@@ -19,7 +19,7 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
   "L /A << /O /List /ListNumbering /Decimal >>",
   "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 192 61 204] >>",
-  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 178 61 190] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 177 61 189] >>",
   "L /A << /O /List /ListNumbering /Disc >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
@@ -855,7 +855,7 @@ exports[`e2e > link heading 3`] = `
     "#hello-world -> page 1, top 518",
     "#foo -> page 1, top 491",
     "#-bar -> page 1, top 465",
-    "#top -> page 1, top 390",
+    "#top -> page 1, top 385",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -1606,7 +1606,7 @@ exports[`e2e > outline 1`] = `
   "  Skipped level -> page 2, left 40, top 749",
   "  Setext with break -> page 2, left 40, top 726",
   "  alt Image -> page 2, left 40, top 675",
-  "  Last -> page 2, left 40, top 600",
+  "  Last -> page 2, left 40, top 595",
 ]
 `;
 
