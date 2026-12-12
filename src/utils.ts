@@ -19,11 +19,8 @@ export type ToPngFn = (options: {
  * @internal
  */
 export const toArrayBuffer = (data: ArrayBuffer | Uint8Array): ArrayBuffer =>
-  ArrayBuffer.isView(data)
-    ? // Node.js Buffer may be a view of a shared pool
-      new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
-        .buffer
-    : data;
+  // copies a view, as Node.js Buffer may be one of a shared pool
+  new Uint8Array(data).buffer;
 
 /**
  * Converts images to PNG with canvas. Works only on browser.
