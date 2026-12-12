@@ -1243,7 +1243,7 @@ describe("e2e", () => {
   });
 
   it("decorations propagated, as CSS does", async () => {
-    // an inner declaration adds to the outer ones, in the color of the text
+    // an inner declaration adds to the outer ones, each in its own color
     const file = await processor({
       styles: { default: { underline: true }, link: { underline: false } },
       textStyle: [[/c/g, { color: "#ff0000", strike: true }]],

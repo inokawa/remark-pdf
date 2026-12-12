@@ -119,11 +119,19 @@ export interface Font {
   readonly italic: boolean;
 }
 
+interface Decoration {
+  readonly line: "underline" | "line-through";
+  // its middle, below the top of the text
+  readonly y: number;
+  readonly thickness: number;
+  readonly color: string;
+}
+
 interface TextFormat {
   readonly font: Font;
   readonly fontSize: number;
   readonly color: string;
-  readonly decorations: readonly ("underline" | "line-through")[];
+  readonly decorations?: readonly Decoration[];
 }
 
 export interface TextBox extends Pick<Rect, "x" | "y"> {
@@ -188,6 +196,10 @@ interface LayoutOptions {
     readonly ascent: number;
     readonly descent: number;
     readonly lineHeight: number;
+    // below the baseline, the middles of the lines
+    readonly underline: number;
+    readonly "line-through": number;
+    readonly thickness: number;
   };
   readonly textWidth: (text: string, font: Font, fontSize: number) => number;
   readonly imageSize: (src: string) => {
@@ -241,6 +253,49 @@ export const layout = (
     leadMarkers = [];
     leadAnchors = [];
     return boxes;
+  };
+  // what an element passes down to its content; scripts in scripts add up
+  const placementOf = (
+    node: TNode,
+  ): {
+    readonly scale: number;
+    readonly fontSize: number;
+    readonly rise: number;
+    readonly decorations: readonly Decoration[];
+  } => {
+    let { scale, rise, decorations } = node.parent
+      ? placementOf(node.parent)
+      : { scale: 1, rise: 0, decorations: [] };
+    const style = computedStyleOf(node);
+    const fontSize = style.fontSize * scale;
+    const metrics = resolveMetrics(resolveFont(style), fontSize);
+    if (node.tagName === "sup" || node.tagName === "sub") {
+      // a superscript is as high as the text around it
+      rise +=
+        node.tagName === "sup"
+          ? metrics.ascent * (1 - SCRIPT_SIZE)
+          : -fontSize * SUB_DROP;
+      scale *= SCRIPT_SIZE;
+    }
+    // of every ancestor, as CSS propagates them: TRE passes down only the nearest
+    // https://github.com/meliorence/react-native-render-html/issues/529
+    for (const line of ["underline", "line-through"] as const) {
+      if (
+        style.textDecorationLine?.includes(line) &&
+        !decorations.some((d) => d.line === line)
+      ) {
+        decorations = [
+          ...decorations,
+          {
+            line,
+            y: metrics[line] - rise,
+            thickness: metrics.thickness,
+            color: colorOf(node, "color", style),
+          },
+        ];
+      }
+    }
+    return { scale, fontSize: style.fontSize * scale, rise, decorations };
   };
   const layoutBlock = (
     node: TNode,
@@ -319,7 +374,6 @@ export const layout = (
           font,
           fontSize,
           color: colorOf(node, "color", style),
-          decorations: [],
         };
         for (const { item, text } of marked) {
           markers.set(item, {
@@ -400,9 +454,8 @@ export const layout = (
                 const src = inline.attributes["src"]!;
                 const image = imageSize(src);
                 const inlineStyle = computedStyleOf(inline);
-                const zoom = image.fontSize
-                  ? inlineStyle.fontSize / image.fontSize
-                  : 1;
+                const { fontSize, rise } = placementOf(inline);
+                const zoom = image.fontSize ? fontSize / image.fontSize : 1;
                 const natural = {
                   width: image.width * zoom,
                   height: image.height * zoom,
@@ -447,8 +500,8 @@ export const layout = (
                   width: size.width * scale,
                   marginLeft,
                   marginRight,
-                  ascent: height - descent,
-                  descent,
+                  ascent: height - descent + rise,
+                  descent: descent - rise,
                   node: inline,
                   link,
                 });
@@ -471,43 +524,26 @@ export const layout = (
                     }
                   }
                 }
-                const { fontSize } = inlineStyle;
+                const { fontSize, rise, decorations } = placementOf(inline);
                 if (!fontSize || !text) {
                   return;
                 }
                 const font = resolveFont(inlineStyle);
-                // every ancestor's, as CSS propagates them: TRE passes down
-                // only the nearest
-                // https://github.com/meliorence/react-native-render-html/issues/529
-                let declared = "";
-                let script: string | undefined;
-                for (let n: TNode | null = inline; n; n = n.parent) {
-                  declared += ` ${computedStyleOf(n).textDecorationLine ?? ""}`;
-                  if (n.tagName === "sup" || n.tagName === "sub") {
-                    script ??= n.tagName;
-                  }
-                }
-                // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
-                const size = script ? fontSize * SCRIPT_SIZE : fontSize;
-                const { ascent, descent } = resolveMetrics(font, size);
-                const rise =
-                  script === "sup"
-                    ? ascent * (1 / SCRIPT_SIZE - 1)
-                    : script === "sub"
-                      ? -fontSize * SUB_DROP
-                      : 0;
+                const metrics = resolveMetrics(font, fontSize);
+                const ascent = metrics.ascent + rise;
                 pieces.push({
                   type: "text",
                   start,
                   end: start + text.length,
                   font,
-                  fontSize: size,
-                  ascent: ascent + rise,
-                  descent: descent - rise,
+                  fontSize,
+                  ascent,
+                  descent: metrics.descent - rise,
                   color: colorOf(inline, "color", inlineStyle),
-                  decorations: (["underline", "line-through"] as const).filter(
-                    (line) => declared.includes(line),
-                  ),
+                  decorations: decorations.map((d) => ({
+                    ...d,
+                    y: ascent + d.y,
+                  })),
                   node: inline,
                   link,
                 });

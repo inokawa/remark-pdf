@@ -276,7 +276,8 @@ heading
 • list
 quote
 link to GitHub.com
-link to GitHub.com"
+link to GitHub.com
+xai code H2O link xab"
 `;
 
 exports[`e2e > decorations propagated, as CSS does 2`] = `"a b c"`;
@@ -1246,20 +1247,22 @@ i hbar \\frac{partial psi}{partial t} = H psi(x,t)
 o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
 \\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega
-Lift L = C_L in a heading"
+Lift L = C_L in a heading
+xL"
 `;
 
 exports[`e2e > math with latexPlugin 2`] = `
 "Lift( ) can be determined by Lift Coefficient ( ) like the following equation.
 \\f\\relax{x} = \\int_{-\\infty}^\\infty\\f\\hat\\xi\\,e^{2 \\pi i \\xi x}\\,d\\xi
-Lift in a heading"
+Lift in a heading
+x"
 `;
 
 exports[`e2e > math with latexPlugin 3`] = `
 [
   "Root(Document(P(# Formula[L](#) # Formula[C_L](#) #) P(Formula[L = \\frac{1}{2} \\rho v^2 S C_L](#)) P(Formula[i hbar \\frac{partial psi}{partial t} = H psi(x,t)](#)) P(#) P(Formula[\\frac{a+b}{c+d}](#)) P(Formula[\\sqrt[30]{a+\\sqrt{b+c}}](#)) P(Formula[\\sum_{k=1}^{n} k=\\frac{n(n+1)}{2}](#)) P(Formula[ \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
-\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega](#)) H1(# Formula[L = C_L](#) #)))",
+\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega](#)) H1(# Formula[L = C_L](#) #) P(# Formula[L](#))))",
 ]
 `;
 
