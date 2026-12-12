@@ -664,6 +664,10 @@ export async function mdastToPdf(
         append({ type: "text", value });
       },
       onclosetag(name) {
+        // also called for a tag the html ends in, which hasn't opened
+        if (stack.length === 1) {
+          return;
+        }
         const element = stack.pop()!;
         if (name === "tr") {
           continued.add(tableOf());
