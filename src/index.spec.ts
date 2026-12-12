@@ -12,12 +12,11 @@ import { latexPlugin } from "./plugins/latex/index.js";
 import { shikiPlugin } from "./plugins/shiki/index.js";
 import { mermaidPlugin } from "./plugins/mermaid/index.js";
 import { codeToImagePlugin } from "./plugins/code-to-image/index.js";
-import { pdf as pdfToImage } from "pdf-to-img";
 import {
   toMatchImageSnapshot,
   type MatchImageSnapshotOptions,
 } from "jest-image-snapshot";
-import * as pdfjsLib from "pdfjs-dist";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TextItem } from "pdfjs-dist/types/src/display/api.js";
 import { createValidator } from "@typfolio/verapdf-wasm";
 
@@ -30,6 +29,33 @@ declare module "vitest" {
 }
 
 expect.extend({ toMatchImageSnapshot });
+
+const pdfjsDir = path.join(__dirname, "../node_modules/pdfjs-dist");
+
+async function* pdfToImage(buffer: Uint8Array): AsyncGenerator<Buffer> {
+  const pdf = await pdfjsLib.getDocument({
+    data: new Uint8Array(buffer),
+    standardFontDataUrl: `${pdfjsDir}/standard_fonts/`,
+    wasmUrl: `${pdfjsDir}/wasm/`,
+    cMapUrl: `${pdfjsDir}/cmaps/`,
+  }).promise;
+  // not typed by pdf.js, a canvas of @napi-rs/canvas on Node.js
+  const canvasFactory = pdf.canvasFactory as {
+    create(
+      width: number,
+      height: number,
+    ): {
+      canvas: HTMLCanvasElement & { toBuffer(type: "image/png"): Buffer };
+    };
+  };
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 1 });
+    const { canvas } = canvasFactory.create(viewport.width, viewport.height);
+    await page.render({ canvas, viewport }).promise;
+    yield canvas.toBuffer("image/png");
+  }
+}
 
 const getPdfText = async (buffer: Uint8Array): Promise<string> => {
   // pdfjs may detach the given buffer, so pass a copy
@@ -241,7 +267,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "article.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -252,7 +278,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "lorem.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -262,7 +288,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "lorem.md"));
     const file = await processor({ spacing: 1 }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -277,7 +303,7 @@ describe("e2e", () => {
       fonts: [{ name: "ipa", normal: font }],
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -287,7 +313,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "break.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -297,7 +323,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "break.md"));
     const file = await processor({ thematicBreak: "line" }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -307,7 +333,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "footnotes.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -318,7 +344,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -328,7 +354,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "paragraph.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -338,7 +364,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "decoration.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -348,7 +374,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "link.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfLinks(generated)).toEqual([
@@ -367,7 +393,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "link-heading.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -603,7 +629,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "image.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -621,7 +647,7 @@ describe("e2e", () => {
       },
     }).process(`svg ![tiger](image.svg) test`);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -732,7 +758,7 @@ describe("e2e", () => {
       },
     }).process("a ![rotated](rotated.jpg) b");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
   });
@@ -741,7 +767,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-bullet.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -751,7 +777,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-ordered.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -761,7 +787,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-task.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -772,7 +798,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "code.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -782,7 +808,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "frontmatter.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -792,7 +818,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "math.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -802,7 +828,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "latex.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -816,7 +842,7 @@ describe("e2e", () => {
       styles: { code: { fontSize: 40 } },
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -827,7 +853,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "latex.md"));
     const file = await processor({ plugins: [latexPlugin()] }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     // math is drawn as paths, not as text
@@ -887,7 +913,7 @@ describe("e2e", () => {
       ],
     }).process("a ![a](a.svg) b");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
   });
@@ -939,7 +965,7 @@ describe("e2e", () => {
       ],
     }).process("a ![alt](<図 1.svg>) b");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -951,7 +977,7 @@ describe("e2e", () => {
       styles: { inlineCode: { color: "red" } },
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -963,7 +989,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "tag.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -975,7 +1001,7 @@ describe("e2e", () => {
       textStyle: [[/\p{Extended_Pictographic}/gu, { fontSize: 0 }]],
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -985,7 +1011,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "line-layout.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfLinks(generated)).toEqual([["https://example.com/"]]);
@@ -1005,7 +1031,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-layout.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1015,7 +1041,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-layout.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1025,7 +1051,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-row.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1037,7 +1063,7 @@ describe("e2e", () => {
     );
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1047,7 +1073,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-pages.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1063,7 +1089,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "table-in-list.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1074,7 +1100,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-break.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1089,7 +1115,7 @@ describe("e2e", () => {
       size: "A7",
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1137,7 +1163,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-pages.md"));
     const file = await processor().process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1150,7 +1176,7 @@ describe("e2e", () => {
       styles: { default: { fontSize: 40 } },
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1174,7 +1200,7 @@ describe("e2e", () => {
       },
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1194,7 +1220,7 @@ describe("e2e", () => {
       styles: { default: { font: '"a", b' } },
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1210,7 +1236,7 @@ describe("e2e", () => {
       },
     }).process("# a\n\nb\n\n> 1000000. c\n> 1. d");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1226,7 +1252,7 @@ describe("e2e", () => {
       },
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1252,7 +1278,7 @@ describe("e2e", () => {
       "a ![tall](tall.svg) b\n\n![stretched](none.svg)\n\nc ![page](page.svg) d\n\n# with its image\n\n![tall](tall.svg)\n\n# with its table\n\n| a | b |\n|--|--|\n| c | ![tall](tall.svg) |\n| d | e |",
     );
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1274,7 +1300,7 @@ describe("e2e", () => {
       textStyle: [[/c/g, { color: "#ff0000", strike: true }]],
     }).process("a [b](https://example.com) c");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1286,7 +1312,7 @@ describe("e2e", () => {
       "[~~a~~](https://example.com) ~~[b](https://example.com)~~",
     );
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
   });
@@ -1295,7 +1321,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "soft-hyphens.md"));
     const file = await processor({ size: "A7", margin: 5 }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1320,7 +1346,7 @@ describe("e2e", () => {
       },
     }).process("- a `b` c\n\n```\nd\n```");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1342,7 +1368,7 @@ describe("e2e", () => {
       ],
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1365,7 +1391,7 @@ describe("e2e", () => {
       ],
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1377,7 +1403,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "list-spacing.md"));
     const file = await processor({ spacing: 20 }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1405,7 +1431,7 @@ describe("e2e", () => {
       ],
     }).process(text);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1428,7 +1454,7 @@ describe("e2e", () => {
       ],
     }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1446,7 +1472,7 @@ describe("e2e", () => {
       expect.stringContaining("`unknown`"),
     ]);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1489,7 +1515,7 @@ describe("e2e", () => {
       },
     }).process("![a](a.svg)");
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1532,7 +1558,7 @@ describe("e2e", () => {
       expect(text.match(/svg/g)).toHaveLength(2);
       expect(text).not.toContain("a -> b");
       expect(text).toContain("const a = 1;");
-      for await (const page of await pdfToImage(Buffer.from(generated))) {
+      for await (const page of await pdfToImage(generated)) {
         expect(page).toMatchImageSnapshot();
       }
     });
@@ -1617,7 +1643,7 @@ describe("e2e", () => {
     const md = await fs.readFile(path.join(fixturesDir, "mermaid.md"));
     const file = await processor({ plugins: [mermaidPlugin()] }).process(md);
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1630,7 +1656,7 @@ describe("e2e", () => {
       "- item\n  ```mermaid\n  graph LR\n    A --> B\n  ```\n- next",
     );
     const generated = file.value as Uint8Array;
-    for await (const page of await pdfToImage(Buffer.from(generated))) {
+    for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();

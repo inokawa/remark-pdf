@@ -4,7 +4,7 @@ import os from "os";
 import path from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { pdf as pdfToImage } from "pdf-to-img";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const rootDir = path.join(__dirname, "..");
 
@@ -29,8 +29,8 @@ it("cli", async () => {
     // check that binary is written without corruption
     const data = await fs.readFile(output);
     expect(data.subarray(0, 5).toString()).toBe("%PDF-");
-    const pdf = await pdfToImage(data);
-    expect(pdf.length).toBeGreaterThan(0);
+    const pdf = await getDocument({ data: new Uint8Array(data) }).promise;
+    expect(pdf.numPages).toBeGreaterThan(0);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
