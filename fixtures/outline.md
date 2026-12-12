@@ -23,3 +23,13 @@ with break
 #
 
 ## Last
+
+Broken​
+heading
+---
+
+Note[^a]
+
+[^a]: note
+
+    ## User content fn a

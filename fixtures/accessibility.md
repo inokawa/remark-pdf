@@ -87,4 +87,10 @@ graph LR
 
 <p role="math">Role</p>
 
-<details><summary>Summary</summary>Details</details>
+<details><summary><constructor>Summary</constructor></summary>Details</details>
+
+<table>
+  <caption><p>Caption</p></caption>
+  <tr><th>head</th><th>head</th></tr>
+  <tr><th>row</th><td>cell</td></tr>
+</table>
