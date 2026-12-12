@@ -1129,19 +1129,26 @@ export const paginate = (
     } else {
       const start = breakables.length;
       if (box.row) {
-        const breakRow = !kept;
-        for (const cell of box.children) {
+        const keptRow = kept;
+        const cells = box.children.map((cell) => {
+          kept = keptRow;
           if (cell.type === "block") {
             cell.children.forEach((child) => collect(child, true, header));
           }
-        }
-        breakables
-          .splice(start)
-          .sort((a, b) => a.top - b.top)
-          .forEach((breakable, i) => {
-            breakable.breakBefore = i > 0 || breakRow;
-            breakables.push(breakable);
-          });
+          return breakables.splice(start);
+        });
+        kept = false;
+        // a page breaks where all the cells can
+        const sorted = cells.flat().sort((a, b) => a.top - b.top);
+        const breaks = sorted.map(({ top }) =>
+          cells.every(
+            (cell) => cell.find((b) => b.top >= top)?.breakBefore ?? true,
+          ),
+        );
+        sorted.forEach((breakable, i) => {
+          breakable.breakBefore = breaks[i]!;
+          breakables.push(breakable);
+        });
       } else {
         // a table's head, repeated on the pages its body continues on
         let head: BlockBox | undefined;
