@@ -27,9 +27,9 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "TH /A << /O /Table /Scope /Column >>",
   "Table /A << /O /Layout /Placement /Block /BBox [41 123 169 162] >>",
   "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 86 124 98] >>",
-  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 45 111 70] >>",
+  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 43 111 67] >>",
   "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 184 160 232] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 91 169 130] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [41 86 169 125] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
@@ -856,7 +856,7 @@ exports[`e2e > link heading 3`] = `
     "#hello-world -> page 1, top 518",
     "#foo -> page 1, top 492",
     "#-bar -> page 1, top 467",
-    "#top -> page 1, top 387",
+    "#top -> page 1, top 382",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -1245,19 +1245,21 @@ i hbar \\frac{partial psi}{partial t} = H psi(x,t)
 \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi
 o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
-\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega"
+\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega
+Lift L = C_L in a heading"
 `;
 
 exports[`e2e > math with latexPlugin 2`] = `
 "Lift( ) can be determined by Lift Coefficient ( ) like the following equation.
-\\f\\relax{x} = \\int_{-\\infty}^\\infty\\f\\hat\\xi\\,e^{2 \\pi i \\xi x}\\,d\\xi"
+\\f\\relax{x} = \\int_{-\\infty}^\\infty\\f\\hat\\xi\\,e^{2 \\pi i \\xi x}\\,d\\xi
+Lift in a heading"
 `;
 
 exports[`e2e > math with latexPlugin 3`] = `
 [
   "Root(Document(P(# Formula[L](#) # Formula[C_L](#) #) P(Formula[L = \\frac{1}{2} \\rho v^2 S C_L](#)) P(Formula[i hbar \\frac{partial psi}{partial t} = H psi(x,t)](#)) P(#) P(Formula[\\frac{a+b}{c+d}](#)) P(Formula[\\sqrt[30]{a+\\sqrt{b+c}}](#)) P(Formula[\\sum_{k=1}^{n} k=\\frac{n(n+1)}{2}](#)) P(Formula[ \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
-\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega](#))))",
+\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega](#)) H1(# Formula[L = C_L](#) #)))",
 ]
 `;
 
@@ -1608,7 +1610,7 @@ exports[`e2e > outline 1`] = `
   "  Skipped level -> page 2, left 40, top 749",
   "  Setext with break -> page 2, left 40, top 726",
   "  alt Image -> page 2, left 40, top 675",
-  "  Last -> page 2, left 40, top 595",
+  "  Last -> page 2, left 40, top 590",
 ]
 `;
 
@@ -2158,8 +2160,8 @@ exports[`e2e > toc 9`] = `
 [
   [
     "##heading-0 -> page 3, top 258",
-    "#introductionand-overview -> page 3, top 177",
-    "#introductionand-overview -> page 3, top 177",
+    "#introductionand-overview -> page 3, top 172",
+    "#introductionand-overview -> page 3, top 172",
     "#background -> page 4, top 258",
     "#-1 -> page 4, top 204",
     "#method -> page 5, top 258",
@@ -2206,7 +2208,7 @@ exports[`e2e > toc 10`] = `
 exports[`e2e > toc 11`] = `
 [
   "Logo -> page 3, left 40, top 258",
-  "Introduction and overview -> page 3, left 40, top 177, expanded",
+  "Introduction and overview -> page 3, left 40, top 172, expanded",
   "  Background -> page 4, left 40, top 258",
   "  !!! -> page 4, left 40, top 204",
   "  Method -> page 5, left 40, top 258, expanded",

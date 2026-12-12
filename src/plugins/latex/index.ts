@@ -116,7 +116,14 @@ export const latexPlugin = (): RemarkPdfPlugin => {
       }
       const image = await readImage(new TextEncoder().encode(svg), node.value);
       if (image) {
-        images.set(key, image);
+        // both in ex, which is 6pt here as in text of 12pt
+        const align = Number(/vertical-align: ([-\d.]+)/.exec(svg)?.[1] ?? 0);
+        const height = Number(/\sheight="([\d.]+)/.exec(svg)?.[1]);
+        images.set(key, {
+          ...image,
+          descent: (-align / height) * image.height,
+          fontSize: 12,
+        });
       }
     }
 

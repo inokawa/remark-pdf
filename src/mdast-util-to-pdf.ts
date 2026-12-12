@@ -153,6 +153,10 @@ export type PdfImageData = Readonly<
     // the natural size, as shown, in pt
     width: number;
     height: number;
+    // how far it goes below the baseline, in pt
+    descent?: number;
+    // the font size it is made for, to scale with the text around it
+    fontSize?: number;
   } & (
     | {
         type: "png" | "jpg";
@@ -839,18 +843,6 @@ export async function mdastToPdf(
     }
   }
 
-  images.set(CHECKBOX, {
-    type: "svg",
-    width: baseFontSize,
-    height: baseFontSize,
-    data: checkboxSvg(false, baseColor),
-  });
-  images.set(CHECKED_CHECKBOX, {
-    type: "svg",
-    width: baseFontSize,
-    height: baseFontSize,
-    data: checkboxSvg(true, baseColor),
-  });
   const toStyle = (option: Readonly<Partial<TextStyle>>): Style => {
     const css: Style = {};
     // a font not registered is inherited from the parent
@@ -1032,6 +1024,22 @@ export async function mdastToPdf(
       lineHeight: doc.currentLineHeight(true),
     };
   };
+  // as low as the text of its item
+  const { descent } = metrics(fontOf(rootStyle), baseFontSize);
+  images.set(CHECKBOX, {
+    type: "svg",
+    width: baseFontSize,
+    height: baseFontSize,
+    descent,
+    data: checkboxSvg(false, baseColor),
+  });
+  images.set(CHECKED_CHECKBOX, {
+    type: "svg",
+    width: baseFontSize,
+    height: baseFontSize,
+    descent,
+    data: checkboxSvg(true, baseColor),
+  });
   const textWidth = (text: string, font: Font, fontSize: number): number =>
     doc.font(font.name).fontSize(fontSize).widthOfString(text);
 
