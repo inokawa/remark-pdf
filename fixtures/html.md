@@ -68,6 +68,7 @@ Press <kbd>Ctrl</kbd> + <kbd>C</kbd>, <ins>inserted</ins>, <s>struck</s>, <strik
 
 <ol start="3">
   <li>three</li>
+  <ol><li>nested</li></ol>
   <li>four</li>
 </ol>
 

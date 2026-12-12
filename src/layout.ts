@@ -353,16 +353,18 @@ export const layout = (
     // the items with one are counted with all, as CSS does
     const decimal = listStyleType === "decimal";
     // mdast-util-to-hast gives a list a start only when it isn't 1
-    const start = Number(node.attributes["start"] ?? 1);
+    let number = Number(node.attributes["start"] ?? 1);
     const markers =
       tagName === "ul" || tagName === "ol"
-        ? childStyles.map(({ listStyleType }, i) =>
-            listStyleType === "none"
+        ? childNodes.map((child, i) => {
+            if (child.tagName !== "li") {
+              return;
+            }
+            const marker = decimal ? `${number++}. ` : "\u2022";
+            return childStyles[i]!.listStyleType === "none"
               ? undefined
-              : decimal
-                ? `${start + i}. `
-                : "\u2022",
-          )
+              : marker;
+          })
         : [];
     // a bullet is set off by half an em, as in LaTeX and Typst, to center it
     // about where a number is
