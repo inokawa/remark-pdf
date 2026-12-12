@@ -32,3 +32,5 @@ $$
 $$
 
 # Lift $L = C_L$ in a heading
+
+x<sup>$L$</sup>

@@ -105,10 +105,11 @@ type RegisteredFont = {
   bolditalic?: string;
 };
 
-// in em; the underline's middle below the baseline
+// in em; below the baseline, the middles of the lines
 interface FaceMetrics {
   readonly descent: number;
   readonly underline: number;
+  readonly "line-through": number;
   readonly thickness: number;
 }
 
@@ -781,7 +782,12 @@ export async function mdastToPdf(
     STANDARD_FONTS.map((font) => [
       font.name,
       // the AFM files' underline
-      { descent: -font.descender / 1000, underline: 0.1, thickness: 0.05 },
+      {
+        descent: -font.descender / 1000,
+        underline: 0.1,
+        "line-through": -font.xHeight / 2000,
+        thickness: 0.05,
+      },
     ]),
   );
   const faceOf = (name: string): FaceMetrics => {
@@ -791,10 +797,13 @@ export async function mdastToPdf(
       const font = openFont(new Uint8Array(file));
       const em = font.unitsPerEm;
       const thickness = font.underlineThickness / em;
+      const strike =
+        font["OS/2"]?.yStrikeoutPosition ?? (font.ascent + font.descent) / 2;
       face = {
         descent: -font.descent / em,
-        // post's is the top of the line
+        // the font's are the tops of the lines
         underline: -font.underlinePosition / em + thickness / 2,
+        "line-through": -strike / em + thickness / 2,
         thickness,
       };
       faces.set(name, face);
@@ -1017,11 +1026,15 @@ export async function mdastToPdf(
     );
   const metrics = (font: Font, fontSize: number) => {
     doc.font(font.name).fontSize(fontSize);
-    const descent = faceOf(font.name).descent * fontSize;
+    const face = faceOf(font.name);
+    const descent = face.descent * fontSize;
     return {
       ascent: doc.currentLineHeight() - descent,
       descent,
       lineHeight: doc.currentLineHeight(true),
+      underline: face.underline * fontSize,
+      "line-through": face["line-through"] * fontSize,
+      thickness: face.thickness * fontSize,
     };
   };
   // as low as the text of its item
@@ -1061,7 +1074,6 @@ export async function mdastToPdf(
           font,
           fontSize: baseFontSize,
           color: baseColor,
-          decorations: [],
         },
       };
     };
@@ -1139,7 +1151,6 @@ export async function mdastToPdf(
     toPageNumber,
     pageTexts,
     images,
-    faceOf,
     // the first font of an svg text's font-family list that is in fonts, or
     // else the default font, which svg-to-pdfkit would replace with a
     // standard font
@@ -1644,7 +1655,6 @@ const paintPages = (
   // the text and x some text boxes are painted with in place of their own
   pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
-  faceOf: (name: string) => FaceMetrics,
   svgFont: (families: string, bold: boolean, italic: boolean) => Font,
 ): { readonly headings: number[]; readonly hidden: number } => {
   let fill: string | undefined;
@@ -1766,7 +1776,7 @@ const paintPages = (
         if (repeated && box.node?.type === "block") {
           break;
         }
-        const { font, fontSize, color, decorations } = box.format;
+        const { font, fontSize, color, decorations = [] } = box.format;
         // set only on change, as pdfkit writes it out on every call
         if (color !== fill) {
           fill = color;
@@ -1779,20 +1789,23 @@ const paintPages = (
         }
         doc.font(font.name).fontSize(fontSize);
         const { text, x } = pageTexts.get(box) ?? box;
-        const { descent, underline, thickness } = faceOf(font.name);
-        // no wrapping nor page breaking by pdfkit; decorations in the color
-        // of the text
+        const { stretch = 0 } = box;
+        const textWidth = doc.widthOfString(text);
+        for (const { y: lineY, thickness, color } of decorations) {
+          doc
+            .save()
+            .strokeColor(...toPdfColor(color))
+            .lineWidth(thickness)
+            .moveTo(x, y + lineY)
+            .lineTo(x + textWidth + stretch, y + lineY)
+            .stroke()
+            .restore();
+        }
+        // no wrapping nor page breaking by pdfkit
         doc.text(text, x, y, {
           lineBreak: false,
-          underline: decorations.includes("underline"),
-          strike: decorations.includes("line-through"),
-          decorationThickness: thickness * fontSize,
-          // pdfkit's is the descent less the thickness
-          underlineOffset: (underline - descent + thickness) * fontSize,
-          // a justified space, widened with the decorations under it
-          horizontalScaling: box.stretch
-            ? 100 * (1 + box.stretch / doc.widthOfString(text))
-            : 100,
+          // a justified space
+          horizontalScaling: stretch ? 100 * (1 + stretch / textWidth) : 100,
           stroke: font.bold,
           fill: true,
           oblique: font.italic,
@@ -2001,8 +2014,6 @@ const paintPages = (
           strokeSide(l, cl, x + l / 2, y, x + l / 2, y + height);
         }
         doc.restore();
-        // decorations take the fill color pdfkit set last, which restore keeps
-        fill = undefined;
         doc.endMarkedContent();
       }
       if (repeated) {

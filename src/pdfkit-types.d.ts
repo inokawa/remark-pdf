@@ -1,6 +1,10 @@
 // Declarations added in pdfkit 0.20 that @types/pdfkit doesn't cover yet.
 declare module "pdfkit/standard-fonts/*" {
-  const font: { readonly name: string; readonly descender: number };
+  const font: {
+    readonly name: string;
+    readonly descender: number;
+    readonly xHeight: number;
+  };
   export default font;
 }
 
@@ -32,8 +36,6 @@ declare namespace PDFKit {
 
 declare namespace PDFKit.Mixins {
   interface TextOptions {
-    decorationThickness?: number;
-    underlineOffset?: number;
     horizontalScaling?: number;
   }
   interface AnnotationOption {
@@ -50,8 +52,10 @@ declare namespace PDFKit.Mixins {
 declare module "fontkit" {
   export function create(data: Uint8Array): {
     readonly unitsPerEm: number;
+    readonly ascent: number;
     readonly descent: number;
     readonly underlinePosition: number;
     readonly underlineThickness: number;
+    readonly "OS/2"?: { readonly yStrikeoutPosition: number };
   };
 }
