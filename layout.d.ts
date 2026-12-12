@@ -1,4 +1,4 @@
-import { ComputedStyle, ElementNode, Node } from './tree.js';
+import { Color, ComputedStyle, ElementNode, TextNode } from './tree.js';
 interface Rect {
     readonly x: number;
     readonly y: number;
@@ -8,7 +8,6 @@ interface Rect {
 interface BlockBox extends Rect {
     readonly type: "block";
     readonly children: readonly FlowBox[];
-    readonly row: boolean;
     readonly node: ElementNode;
 }
 export interface Font {
@@ -20,19 +19,19 @@ interface Decoration {
     readonly line: "underline" | "strike";
     readonly y: number;
     readonly thickness: number;
-    readonly color: string;
+    readonly color: Color;
 }
 interface TextFormat {
     readonly font: Font;
     readonly fontSize: number;
-    readonly color: string;
+    readonly color: Color;
     readonly decorations?: readonly Decoration[];
 }
 export interface TextBox extends Pick<Rect, "x" | "y"> {
     readonly type: "text";
     readonly text: string;
     readonly format: TextFormat;
-    readonly node?: Node;
+    readonly node?: TextNode;
     readonly spaceX?: number;
     readonly stretch?: number;
 }
@@ -67,11 +66,10 @@ interface LayoutOptions {
         readonly thickness: number;
     };
     readonly textWidth: (text: string, font: Font, fontSize: number) => number;
-    readonly imageSize: (node: ElementNode) => {
+    readonly imageSize: (node: ElementNode, fontSize: number) => {
         readonly width: number;
         readonly height: number;
-        readonly descent?: number;
-        readonly fontSize?: number;
+        readonly descent: number;
     };
 }
 export declare const layout: (root: ElementNode, x: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => BlockBox;

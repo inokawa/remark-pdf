@@ -1,4 +1,22 @@
 import type * as hast from "hast";
+type StructureType = "Document" | "P" | "Code" | "H1" | "H2" | "H3" | "H4" | "H5" | "H6" | "BlockQuote" | "Sect" | "L" | "LI" | "Lbl" | "LBody" | "Table" | "TR" | "TH" | "TD" | "Span" | "Link" | "Figure" | "Formula" | "Note" | "Reference" | "TOC" | "TOCI" | "Caption";
+declare module "hast" {
+    interface ElementData {
+        structure?: StructureType | null;
+        marker?: {
+            readonly src: string;
+            readonly alt: string;
+        };
+        style?: Style;
+    }
+}
+export interface Tag {
+    readonly type: StructureType | "Artifact";
+    readonly parent?: Tag;
+    readonly children: Tag[];
+    readonly alt?: string;
+    readonly attributes?: Readonly<Record<string, string>>;
+}
 export interface TextStyle {
     fontSize: number;
     font: string;
@@ -14,15 +32,14 @@ export interface Style extends Partial<TextStyle> {
     backgroundColor?: string;
     whiteSpace?: "pre";
     textAlign?: TextAlign;
-    listStyleType?: "none";
-    flexDirection?: "row";
-    alignItems?: "flex-end";
+    display?: "table" | "table-header-group" | "table-row";
+    verticalAlign?: "bottom" | "super" | "sub";
     breakAfter?: "avoid" | "page";
-    flexBasis?: number;
+    width?: number | `${number}%`;
+    height?: number;
     marginTop?: number;
     marginRight?: number;
     marginBottom?: number;
-    marginLeft?: number;
     padding?: number;
     paddingLeft?: number;
     borderTopWidth?: number;
@@ -30,23 +47,35 @@ export interface Style extends Partial<TextStyle> {
     borderBottomWidth?: number;
     borderLeftWidth?: number;
 }
-export type ComputedStyle = Readonly<Style & Pick<TextStyle, "font" | "fontSize" | "color">>;
-type Attributes = Readonly<Partial<Record<"id" | "role" | "className" | "href" | "src" | "alt" | "width" | "height" | "start" | "dataTitle" | "dataPageOf", string>>>;
+export type Color = readonly [
+    color: [red: number, green: number, blue: number] | string,
+    opacity: number
+];
+export type ComputedStyle = Readonly<Omit<Style, "color" | "backgroundColor"> & Pick<TextStyle, "font" | "fontSize"> & {
+    color: Color;
+    backgroundColor?: Color;
+}>;
+type Attributes = Readonly<Partial<Record<"id" | "href" | "src" | "alt" | "start" | `data${string}`, string>>>;
 export interface ElementNode {
     readonly type: "block" | "inline" | "image" | "break";
     readonly tagName: string;
     readonly properties: Attributes;
     readonly style: ComputedStyle;
+    readonly tag: Tag;
     readonly parent?: ElementNode;
+    readonly marker?: TextNode | ElementNode;
     readonly children: Node[];
 }
 export interface TextNode {
     readonly type: "text";
     readonly text: string;
     readonly style: ComputedStyle;
+    readonly tag: Tag;
     readonly parent: ElementNode;
 }
 export type Node = ElementNode | TextNode;
 export declare const elementsOf: (node: ElementNode) => ElementNode[];
-export declare const buildTree: (contents: readonly hast.RootContent[], rootStyle: ComputedStyle, styleOf: (element: hast.Element, ancestors: readonly hast.Element[]) => Style, textStyles: readonly (readonly [pattern: RegExp, style: Style])[]) => ElementNode;
+export declare const buildTree: (contents: readonly hast.RootContent[], rootStyle: ComputedStyle, hasFont: (font: string) => boolean, styleOf: (element: hast.Element, ancestors: readonly hast.Element[]) => Style, textStyles: readonly (readonly [pattern: RegExp, style: Style])[]) => ElementNode;
+export declare const collapseWhiteSpace: (value: string) => string;
+export declare const toColor: (value: string) => Color | undefined;
 export {};

@@ -166,5 +166,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: baseColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: defaultColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
 export {};
