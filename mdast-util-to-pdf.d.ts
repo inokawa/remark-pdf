@@ -33,6 +33,7 @@ export type PdfImageData = Readonly<{
     height: number;
     descent?: number;
     fontSize?: number;
+    mathml?: string;
 } & ({
     type: "png" | "jpg";
     data: ArrayBuffer;
