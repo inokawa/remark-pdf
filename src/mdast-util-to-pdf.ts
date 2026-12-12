@@ -26,43 +26,15 @@ import {
   type State,
 } from "mdast-util-to-hast";
 import { Parser } from "htmlparser2";
-import {
-  defaultHTMLElementModels,
-  Document,
-  Element,
-  HTMLContentModel,
-  Text,
-  TRenderEngine,
-  type StylesConfig,
-  type TNode,
-} from "@native-html/transient-render-engine";
 import { imageSize } from "image-size";
 import { definitions } from "mdast-util-definitions";
-import { CONTINUE, SKIP, visit } from "unist-util-visit";
+import { CONTINUE, EXIT, SKIP, visit } from "unist-util-visit";
 import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { create as openFont } from "fontkit";
 import { toArrayBuffer, warn, type ToPngFn } from "./utils.js";
-import {
-  BLOCK_CLASS,
-  FOOTNOTE_REFERENCE_ROLE,
-  FOOTNOTE_ROLE,
-  INLINE_CODE_CLASS,
-  MATH_ROLE,
-  TASK_CHECKBOX_CLASS,
-  TEXT_STYLE_CLASS,
-  TOC_CAPTION_ROLE,
-  TOC_ENTRY_CLASS,
-  TOC_NESTED_CLASS,
-  TOC_ENTRY_ROLE,
-  TASK_LIST_ROLE,
-  TOC_LINK_CLASS,
-  TOC_PAGE_CLASS,
-  TOC_ROLE,
-  TOC_TEXT_CLASS,
-  TOC_CAPTION_CLASS,
-} from "./styles.js";
+import { BLOCK_CLASS, CODE_BLOCK_CLASS, MATH_ROLE } from "./styles.js";
 import {
   layout,
   paginate,
@@ -70,8 +42,16 @@ import {
   type TextBox,
   type Font,
   type Page,
-  type Style,
 } from "./layout.js";
+import {
+  buildTree,
+  elementsOf,
+  type ComputedStyle,
+  type ElementNode,
+  type Node,
+  type Style,
+  type TextStyle,
+} from "./tree.js";
 
 // pdfkit's browser build requires standard fonts to be registered. Registering them also keeps
 // the Node build working when it is bundled. https://github.com/foliojs/pdfkit/issues/1801
@@ -109,7 +89,7 @@ type RegisteredFont = {
 interface FaceMetrics {
   readonly descent: number;
   readonly underline: number;
-  readonly "line-through": number;
+  readonly strike: number;
   readonly thickness: number;
 }
 
@@ -125,16 +105,6 @@ export interface CustomFont {
 }
 
 export type TextStyleMatcher = [pattern: RegExp, style: Partial<TextStyle>];
-
-interface TextStyle {
-  fontSize: number;
-  font: string;
-  color: string;
-  bold: boolean;
-  italic: boolean;
-  underline: boolean;
-  strike: boolean;
-}
 
 interface StyleOption {
   head1: Partial<TextStyle>;
@@ -172,17 +142,12 @@ export type PdfImageData = Readonly<
 
 type KnownNodeType = mdast.RootContent["type"];
 
-type MdastNode<T extends KnownNodeType> = Extract<
-  mdast.RootContent,
-  { type: T }
->;
-
 export type Context = Readonly<{
   render: (nodes: readonly mdast.RootContent[]) => hast.ElementContent[];
 }>;
 
 export type NodeBuilder<T extends KnownNodeType> = (
-  node: MdastNode<T>,
+  node: Extract<mdast.RootContent, { type: T }>,
   ctx: Context,
 ) => hast.ElementContent | hast.ElementContent[] | null;
 
@@ -245,7 +210,7 @@ const readImage = async (
   toPng: ToPngFn | undefined,
   name: string,
   file: VFile,
-  node?: mdast.Nodes,
+  node?: hast.Element,
 ): Promise<PdfImageData | undefined> => {
   let size: ReturnType<typeof imageSize>;
   try {
@@ -300,41 +265,21 @@ const readImage = async (
   };
 };
 
-const loadImages = async (
-  urls: ReadonlyMap<string, mdast.Nodes>,
-  images: Map<string, PdfImageData | null>,
-  file: VFile,
-  { load = loadWithFetch, toPng }: ImageOptions,
-): Promise<void> => {
-  await Promise.all(
-    Array.from(urls, async ([url, node]) => {
-      if (images.has(url)) {
-        return;
-      }
-      let data: ArrayBuffer;
-      try {
-        data = toArrayBuffer(await load(url, file));
-      } catch (e) {
-        warn(file, `Failed to load image: ${url} ${e}`, node);
-        return;
-      }
-      const image = await readImage(data, toPng, url, file, node);
-      if (!image) {
-        return;
-      }
-      // Plugins may have set this url while loading.
-      if (!images.has(url)) {
-        images.set(url, image);
-      }
-    }),
-  );
-};
+const PAGE_BREAK_CLASS = "remark-pdf-page-break";
+const TASK_CHECKBOX_CLASS = "remark-pdf-task-checkbox";
+const TOC_ROW_CLASS = "remark-pdf-toc-row";
+const TOC_NESTED_CLASS = "remark-pdf-toc-nested";
+const TOC_LINK_CLASS = "remark-pdf-toc-link";
+const TOC_PAGE_CLASS = "remark-pdf-toc-page";
+const FOOTNOTE_ROLE = "remark-pdf-footnote";
+const FOOTNOTE_REFERENCE_ROLE = "remark-pdf-noteref";
+const TOC_ROLE = "remark-pdf-toc";
+const TOC_CAPTION_ROLE = "remark-pdf-toc-caption";
+const TOC_ENTRY_ROLE = "remark-pdf-toc-entry";
 
 const PDF_A_STANDARDS = ["PDF/A-2a", "PDF/A-3a"] as const;
 
-type PdfAStandard = (typeof PDF_A_STANDARDS)[number];
-
-export type PdfStandard = PdfAStandard | "PDF/UA-1";
+export type PdfStandard = (typeof PDF_A_STANDARDS)[number] | "PDF/UA-1";
 
 export interface PdfOptions {
   /**
@@ -508,96 +453,71 @@ export async function mdastToPdf(
   }
 
   const definition = definitions(root);
-  const urls = new Map<string, mdast.Nodes>();
   const slugger = new GithubSlugger();
-  const slugs = new Map<mdast.Heading, string>();
-  visit(root, (node) => {
-    switch (node.type) {
-      case "heading":
-        // Like GitHub, slug the rendered text; without one, a name no slug has
-        slugs.set(
-          node,
-          slugger.slug(
-            toString(node, { includeHtml: false, includeImageAlt: false }),
-          ) || `#heading-${slugs.size}`,
-        );
-        break;
-      case "image":
-        urls.set(node.url, node);
-        break;
-      case "imageReference":
-        urls.set(definition(node.identifier)!.url, node);
-        break;
-      case "html":
-        new Parser({
-          onopentag: (name, { src }) => {
-            if (name === "img" && src) {
-              urls.set(src, node);
-            }
-          },
-        }).end(node.value);
-        break;
-    }
-  });
-
-  const imageOptions = image === true ? {} : image || undefined;
+  const { load = loadWithFetch, toPng } =
+    typeof image === "object" ? image : {};
   const images = new Map<string, PdfImageData | null>();
-  const [pluginBuilders] = await Promise.all([
-    Promise.all(
-      plugins.map((p) =>
-        p({
-          root,
-          file,
-          images,
-          readImage: (data, name) =>
-            readImage(toArrayBuffer(data), imageOptions?.toPng, name, file),
-        }),
-      ),
+  const pluginBuilders = await Promise.all(
+    plugins.map((p) =>
+      p({
+        root,
+        file,
+        images,
+        readImage: (data, name) =>
+          readImage(toArrayBuffer(data), toPng, name, file),
+      }),
     ),
-    // Images set by plugins take precedence.
-    imageOptions && loadImages(urls, images, file, imageOptions),
-  ]);
+  );
   const hastRoot = toHast(root, {
     allowDangerousHtml: true,
+    // printed footnotes need no links back, whose "↩" standard fonts lack
+    footnoteBackContent: () => [],
     handlers: composeHandlers(pluginBuilders, {
       heading: (state, node: mdast.Heading) => {
         const element = defaultHandlers.heading(state, node);
-        element.properties["id"] = slugs.get(node);
+        // Like GitHub, slug the rendered text; without one, a name no slug has
+        element.properties["id"] =
+          slugger.slug(
+            toString(node, { includeHtml: false, includeImageAlt: false }),
+          ) || "#heading";
         return element;
       },
       // images are keyed by their urls as written, which mdast-util-to-hast
       // percent-encodes
       image: (state, node: mdast.Image) => {
-        if (!images.get(node.url)) {
-          return altText(state, node);
-        }
         const element = defaultHandlers.image(state, node);
         element.properties["src"] = node.url;
         return element;
       },
       imageReference: (state, node: mdast.ImageReference) => {
-        const { url } = definition(node.identifier)!;
-        if (!images.get(url)) {
-          return altText(state, node);
-        }
         const element = defaultHandlers.imageReference(
           state,
           node,
         ) as hast.Element;
-        element.properties["src"] = url;
+        element.properties["src"] = definition(node.identifier)!.url;
         return element;
       },
-      // code outside a code block, which TRE's selectors can't tell apart
-      inlineCode: (state, node: mdast.InlineCode) => {
-        const element = defaultHandlers.inlineCode(state, node);
-        element.properties["className"] = [INLINE_CODE_CLASS];
-        return element;
-      },
-      // its checkboxes label its items
-      list: (state, node: mdast.List) => {
-        const element = defaultHandlers.list(state, node);
-        if (node.children.some((item) => item.checked != null)) {
-          element.properties["role"] = TASK_LIST_ROLE;
+      // a task's checkbox as an image, set off by its margin instead of the
+      // space after it
+      listItem: (state, node: mdast.ListItem, parent) => {
+        const element = defaultHandlers.listItem(state, node, parent);
+        if (node.checked != null) {
+          visit(element, "element", (input, index, container) => {
+            if (input.tagName !== "input") {
+              return CONTINUE;
+            }
+            container!.children.splice(index!, 2, {
+              type: "element",
+              tagName: "img",
+              properties: {
+                src: node.checked ? CHECKED_CHECKBOX : CHECKBOX,
+                alt: node.checked ? "checked" : "unchecked",
+                className: [TASK_CHECKBOX_CLASS],
+              },
+              children: [],
+            });
+            return EXIT;
+          });
         }
         return element;
       },
@@ -606,7 +526,13 @@ export async function mdastToPdf(
         element.properties["role"] = FOOTNOTE_REFERENCE_ROLE;
         return element;
       },
-      math: (_, node: Math) => toRawBlock(fallBackToText(node, file)),
+      // a block: not a p, which a tight list item unwraps
+      math: (_, node: Math) => ({
+        type: "element",
+        tagName: "div",
+        properties: { className: [BLOCK_CLASS] },
+        children: [fallBackToText(node, file)],
+      }),
       inlineMath: (_, node: InlineMath) => fallBackToText(node, file),
       thematicBreak: (state, node: mdast.ThematicBreak) =>
         thematicBreak === "pagebreak"
@@ -637,51 +563,36 @@ export async function mdastToPdf(
     const append = (child: hast.ElementContent): void => {
       stack.at(-1)!.children.push(child);
     };
-    // the tables whose first row, which has their top edge, has ended
-    const continued = new Set<hast.Element | undefined>();
-    const tableOf = () => stack.findLast((e) => e.tagName === "table");
+    let position: hast.Element["position"];
     const parser = new Parser({
-      onopentag(name, { class: _, id, role, align, style, ...properties }) {
+      onopentag(name, { class: _, id, role, ...properties }) {
         stack.push({
           type: "element",
-          tagName: HTML_ELEMENTS.get(name) ?? "span",
-          properties: {
-            ...properties,
-            align: align || (name === "center" ? name : undefined),
-            className:
-              name === "code" && !stack.some((e) => e.tagName === "pre")
-                ? [INLINE_CODE_CLASS]
-                : undefined,
-            style:
-              (name === "td" || name === "th"
-                ? `border-top-width: ${continued.has(tableOf()) ? 0 : 1}px;`
-                : "") + (style?.match(HTML_STYLES)?.join(";") ?? ""),
-          },
+          tagName: name,
+          properties,
           children: [],
+          position,
         });
       },
       ontext(value) {
         append({ type: "text", value });
       },
-      onclosetag(name) {
+      onclosetag() {
         // also called for a tag the html ends in, which hasn't opened
         if (stack.length === 1) {
           return;
         }
         const element = stack.pop()!;
-        if (name === "tr") {
-          continued.add(tableOf());
+        // whose content isn't printed
+        if (["script", "style", "svg"].includes(element.tagName)) {
+          return;
         }
-        const { src, alt = "" } = element.properties;
-        append(
-          name === "img" && !images.get(String(src))
-            ? { type: "text", value: String(alt) }
-            : element,
-        );
+        append(element);
       },
     });
     for (const child of children) {
       if (child.type === "raw") {
+        position = child.position;
         parser.write(child.value);
       } else {
         append(child);
@@ -698,9 +609,6 @@ export async function mdastToPdf(
   const levels: { level: number; children: hast.ElementContent[] }[] = [];
   visit(hastRoot, "element", (element) => {
     const { tagName, properties } = element;
-    if (DROPPED_CONTENT.includes(tagName)) {
-      return SKIP;
-    }
     const level = headingLevel(STRUCTURE[tagName]?.type);
     // markdown's, which have ids
     if (properties["id"] == null || !level) {
@@ -725,7 +633,7 @@ export async function mdastToPdf(
       entries.unshift({
         type: "element",
         tagName: "p",
-        properties: { className: [TOC_CAPTION_CLASS], role: TOC_CAPTION_ROLE },
+        properties: { role: TOC_CAPTION_ROLE },
         children: [{ type: "text", value: caption }],
       });
     }
@@ -789,31 +697,11 @@ export async function mdastToPdf(
       {
         descent: -font.descender / 1000,
         underline: 0.1,
-        "line-through": -font.xHeight / 2000,
+        strike: -font.xHeight / 2000,
         thickness: 0.05,
       },
     ]),
   );
-  const faceOf = (name: string): FaceMetrics => {
-    let face = faces.get(name);
-    if (!face) {
-      const file = fontFiles.get(name)!;
-      const font = openFont(new Uint8Array(file));
-      const em = font.unitsPerEm;
-      const thickness = font.underlineThickness / em;
-      const strike =
-        font["OS/2"]?.yStrikeoutPosition ?? (font.ascent + font.descent) / 2;
-      face = {
-        descent: -font.descent / em,
-        // the font's are the tops of the lines
-        underline: -font.underlinePosition / em + thickness / 2,
-        "line-through": -strike / em + thickness / 2,
-        thickness,
-      };
-      faces.set(name, face);
-    }
-    return face;
-  };
   const fontMap = new Map<string, RegisteredFont>();
   for (const font of fonts) {
     if (typeof font !== "string") {
@@ -856,160 +744,29 @@ export async function mdastToPdf(
     }
   }
 
-  const toStyle = (option: Readonly<Partial<TextStyle>>): Style => {
-    const css: Style = {};
-    // a font not registered is inherited from the parent
-    if (option.font != null && fontMap.has(option.font))
-      css.fontFamily = option.font;
-    if (option.fontSize != null) css.fontSize = option.fontSize;
-    if (option.color != null) css.color = option.color;
-    if (option.bold != null) css.fontWeight = option.bold ? "bold" : "normal";
-    if (option.italic != null)
-      css.fontStyle = option.italic ? "italic" : "normal";
-    if (option.underline != null || option.strike != null) {
-      css.textDecorationLine =
-        option.underline && option.strike
-          ? "underline line-through"
-          : option.underline
-            ? "underline"
-            : option.strike
-              ? "line-through"
-              : "none";
-    }
-    return css;
-  };
+  // a font not registered is inherited from the parent
+  const toStyle = ({
+    font,
+    ...style
+  }: Readonly<Partial<TextStyle>>): Style => ({
+    ...style,
+    ...(font != null && fontMap.has(font) && { font }),
+  });
 
-  const cellStyle: Style = {
-    flexGrow: 1,
-    flexBasis: 0,
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    paddingTop: 2,
-    paddingRight: 2,
-    paddingBottom: 2,
-    paddingLeft: 2,
-  };
-  const blockSpacing: Style = { marginBottom: spacing };
   // the first font, unless the default style has one registered
-  const rootStyle = {
-    fontFamily: defaultFontName,
-    ...toStyle({ ...defaultStyle, fontSize: baseFontSize, color: baseColor }),
+  const rootStyle: ComputedStyle = {
+    ...defaultStyle,
+    font: toStyle(defaultStyle).font ?? defaultFontName,
+    fontSize: baseFontSize,
+    color: baseColor,
   };
-  const tree = new TRenderEngine({
-    // TRE's types of styles come from a package that package.json overrides
-    // with an empty one: the styles are typed as remark-pdf's own
-    stylesConfig: {
-      enableUserAgentStyles: false,
-      baseStyle: rootStyle,
-      tagsStyles: {
-        p: blockSpacing,
-        em: { fontStyle: "italic" },
-        strong: { fontWeight: "bold" },
-        del: { textDecorationLine: "line-through" },
-        h1: { ...toStyle({ fontSize: 24, ...style.head1 }), ...blockSpacing },
-        h2: { ...toStyle({ fontSize: 22, ...style.head2 }), ...blockSpacing },
-        h3: { ...toStyle({ fontSize: 20, ...style.head3 }), ...blockSpacing },
-        h4: { ...toStyle({ fontSize: 18, ...style.head4 }), ...blockSpacing },
-        h5: { ...toStyle({ fontSize: 16, ...style.head5 }), ...blockSpacing },
-        h6: { ...toStyle({ fontSize: 14, ...style.head6 }), ...blockSpacing },
-        a: toStyle({ color: "#0000FF", underline: true, ...style.link }),
-        pre: {
-          ...toStyle({ color: "#333", ...style.code }),
-          whiteSpace: "pre",
-          ...blockSpacing,
-        },
-        blockquote: toStyle(style.blockquote ?? {}),
-        // the top edge is the header cells', which goes with the header row
-        // to its page: a table continued on a page has none there
-        table: { borderLeftWidth: 1, ...blockSpacing },
-        tr: { flexDirection: "row" },
-        td: cellStyle,
-        th: { ...cellStyle, borderTopWidth: 1 },
-        hr: {
-          borderTopWidth: 1,
-          marginTop: baseFontSize / 2,
-          marginBottom: baseFontSize / 2,
-        },
-        // a padding the layout widens to fit the markers
-        ul: {
-          listStyleType: "disc",
-          paddingLeft: baseFontSize * 2,
-          ...blockSpacing,
-        },
-        ol: {
-          listStyleType: "decimal",
-          paddingLeft: baseFontSize * 2,
-          ...blockSpacing,
-        },
-        // the decorations of html
-        b: { fontWeight: "bold" },
-        i: { fontStyle: "italic" },
-        s: { textDecorationLine: "line-through" },
-        strike: { textDecorationLine: "line-through" },
-        u: { textDecorationLine: "underline" },
-        ins: { textDecorationLine: "underline" },
-      } satisfies Record<string, Style>,
-      classesStyles: {
-        [BLOCK_CLASS]: blockSpacing,
-        [INLINE_CODE_CLASS]: toStyle({ color: "#333", ...style.inlineCode }),
-        [TASK_CHECKBOX_CLASS]: {
-          // placed where the bullet would be, with a space after it
-          marginLeft: -1.25 * baseFontSize,
-          marginRight: 0.25 * baseFontSize,
-        },
-        // from mdast-util-to-hast; a task's checkbox replaces its bullet
-        "task-list-item": { listStyleType: "none" },
-        // a table of contents, as printed ones: titles, indented by level,
-        // and their page numbers at the right
-        [TOC_CAPTION_CLASS]: {
-          ...toStyle({ fontSize: baseFontSize * 1.5, bold: true }),
-          marginBottom: baseFontSize,
-        },
-        [TOC_ENTRY_CLASS]: {
-          flexDirection: "row",
-          // the number on the last line of its title
-          alignItems: "flex-end",
-          marginBottom: baseFontSize / 4,
-        },
-        [TOC_NESTED_CLASS]: { paddingLeft: baseFontSize },
-        [TOC_TEXT_CLASS]: { flexGrow: 1 },
-        [TOC_LINK_CLASS]: toStyle({ color: baseColor, underline: false }),
-        [TOC_PAGE_CLASS]: { flexBasis: baseFontSize * 3, textAlign: "right" },
-        ...Object.fromEntries(
-          textStyle.map(([, s], i): [string, Style] => [
-            TEXT_STYLE_CLASS(i),
-            toStyle(s),
-          ]),
-        ),
-      } satisfies Record<string, Style>,
-    } as unknown as StylesConfig,
-    // TRE would split font names on commas and take quotes out of them
-    cssProcessorConfig: { skipFontFamilyValidation: true },
-    removeLineBreaksAroundEastAsianDiscardSet: true,
-    // images in inline flow instead of hoisted out of phrasing
-    // https://github.com/meliorence/react-native-render-html/issues/593, as
-    // text that isn't void: TRE drops the space after a void text, as after <br>
-    customizeHTMLModels: (models) => ({
-      ...models,
-      img: models.img.extend({
-        contentModel: HTMLContentModel.textual,
-        isVoid: false,
-      }),
-    }),
-  }).buildTTreeFromDoc(
-    new Document(
-      toDom(
-        hastRoot.children,
-        textStyle.map(
-          ([{ source, flags }]) =>
-            new RegExp(source, flags.includes("g") ? flags : flags + "g"),
-        ),
-      ),
-    ),
-  );
 
-  const resolveFont = (name: string, bold: boolean, italic: boolean): Font => {
-    const family = fontMap.get(name)!;
+  const fontOf = ({
+    font,
+    bold = false,
+    italic = false,
+  }: Pick<ComputedStyle, "font" | "bold" | "italic">): Font => {
+    const family = fontMap.get(font)!;
     const face =
       (bold && italic && family.bolditalic) ||
       (bold && family.bold) ||
@@ -1021,23 +778,31 @@ export async function mdastToPdf(
       italic: italic && face !== family.italic && face !== family.bolditalic,
     };
   };
-  // every node inherits a registered font from the base style
-  const fontOf = ({ fontFamily, fontWeight, fontStyle }: Style): Font =>
-    resolveFont(
-      fontFamily!,
-      fontWeight === "bold" || Number(fontWeight) >= 600,
-      fontStyle === "italic",
-    );
   const metrics = (font: Font, fontSize: number) => {
     doc.font(font.name).fontSize(fontSize);
-    const face = faceOf(font.name);
+    let face = faces.get(font.name);
+    if (!face) {
+      const file = openFont(new Uint8Array(fontFiles.get(font.name)!));
+      const em = file.unitsPerEm;
+      const thickness = file.underlineThickness / em;
+      const strike =
+        file["OS/2"]?.yStrikeoutPosition ?? (file.ascent + file.descent) / 2;
+      face = {
+        descent: -file.descent / em,
+        // the font's are the tops of the lines
+        underline: -file.underlinePosition / em + thickness / 2,
+        strike: -strike / em + thickness / 2,
+        thickness,
+      };
+      faces.set(font.name, face);
+    }
     const descent = face.descent * fontSize;
     return {
       ascent: doc.currentLineHeight() - descent,
       descent,
       lineHeight: doc.currentLineHeight(true),
       underline: face.underline * fontSize,
-      "line-through": face["line-through"] * fontSize,
+      strike: face.strike * fontSize,
       thickness: face.thickness * fontSize,
     };
   };
@@ -1055,14 +820,158 @@ export async function mdastToPdf(
     ...checkbox,
     data: checkboxSvg(true, baseColor),
   });
+  if (image) {
+    const sources = new Map<string, hast.Element>();
+    visit(hastRoot, "element", (element) => {
+      const { src } = element.properties;
+      // those of plugins take precedence
+      if (element.tagName === "img" && src && !images.has(String(src))) {
+        sources.set(String(src), element);
+      }
+    });
+    await Promise.all(
+      Array.from(sources, async ([url, element]) => {
+        let data: ArrayBuffer;
+        try {
+          data = toArrayBuffer(await load(url, file));
+        } catch (e) {
+          warn(file, `Failed to load image: ${url} ${e}`, element);
+          return;
+        }
+        const loaded = await readImage(data, toPng, url, file, element);
+        if (loaded) {
+          images.set(url, loaded);
+        }
+      }),
+    );
+  }
+  // an image that isn't loaded is its alt text
+  visit(hastRoot, "element", ({ tagName, properties }, index, parent) => {
+    const { src, alt = "" } = properties;
+    if (tagName === "img" && !images.get(String(src))) {
+      parent!.children[index!] = { type: "text", value: String(alt) };
+    }
+  });
+
+  const cellStyle: Style = {
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    padding: 2,
+  };
+  const blockSpacing: Style = { marginBottom: spacing };
+  const headingBlock: Style = { ...blockSpacing, breakAfter: "avoid" };
+  const styles: Readonly<Record<string, Style>> = {
+    p: blockSpacing,
+    em: { italic: true },
+    strong: { bold: true },
+    del: { strike: true },
+    h1: { ...toStyle({ fontSize: 24, ...style.head1 }), ...headingBlock },
+    h2: { ...toStyle({ fontSize: 22, ...style.head2 }), ...headingBlock },
+    h3: { ...toStyle({ fontSize: 20, ...style.head3 }), ...headingBlock },
+    h4: { ...toStyle({ fontSize: 18, ...style.head4 }), ...headingBlock },
+    h5: { ...toStyle({ fontSize: 16, ...style.head5 }), ...headingBlock },
+    h6: { ...toStyle({ fontSize: 14, ...style.head6 }), ...headingBlock },
+    a: toStyle({ color: "#0000FF", underline: true, ...style.link }),
+    pre: {
+      ...toStyle({ color: "#333", ...style.code }),
+      whiteSpace: "pre",
+      ...blockSpacing,
+    },
+    blockquote: toStyle(style.blockquote ?? {}),
+    // its top edge is its first row's cells', which goes with them to their
+    // page: a table continued on a page has none there
+    table: { borderLeftWidth: 1, ...blockSpacing },
+    tr: { flexDirection: "row" },
+    td: cellStyle,
+    th: cellStyle,
+    hr: {
+      borderTopWidth: 1,
+      marginTop: baseFontSize / 2,
+      marginBottom: baseFontSize / 2,
+    },
+    // a padding the layout widens to fit the markers
+    ul: { paddingLeft: baseFontSize * 2, ...blockSpacing },
+    ol: { paddingLeft: baseFontSize * 2, ...blockSpacing },
+    // of html
+    center: { textAlign: "center" },
+    b: { bold: true },
+    i: { italic: true },
+    s: { strike: true },
+    strike: { strike: true },
+    u: { underline: true },
+    ins: { underline: true },
+    // by class, or else role
+    [BLOCK_CLASS]: { whiteSpace: "pre", ...blockSpacing },
+    [CODE_BLOCK_CLASS]: { padding: 8 },
+    [PAGE_BREAK_CLASS]: { breakAfter: "page" },
+    [TASK_CHECKBOX_CLASS]: {
+      // placed where the bullet would be, with a space after it
+      marginLeft: -1.25 * baseFontSize,
+      marginRight: 0.25 * baseFontSize,
+    },
+    // from mdast-util-to-hast; a task's checkbox replaces its bullet
+    "task-list-item": { listStyleType: "none" },
+    // a table of contents, as printed ones: titles, indented by level,
+    // and their page numbers at the right
+    [TOC_CAPTION_ROLE]: {
+      fontSize: baseFontSize * 1.5,
+      bold: true,
+      marginBottom: baseFontSize,
+    },
+    [TOC_ROW_CLASS]: {
+      flexDirection: "row",
+      // the number on the last line of its title
+      alignItems: "flex-end",
+      marginBottom: baseFontSize / 4,
+    },
+    [TOC_NESTED_CLASS]: { paddingLeft: baseFontSize },
+    [TOC_LINK_CLASS]: { color: baseColor, underline: false },
+    [TOC_PAGE_CLASS]: { flexBasis: baseFontSize * 3, textAlign: "right" },
+  };
+  // the first row of each table
+  const firstRows = new Map<hast.Element | undefined, unknown>();
+  const tree = buildTree(
+    hastRoot.children,
+    rootStyle,
+    (element, ancestors) => {
+      const { tagName, properties } = element;
+      const parent = ancestors.at(-1);
+      if (tagName === "code" && !ancestors.some((e) => e.tagName === "pre")) {
+        return toStyle({ color: "#333", ...style.inlineCode });
+      }
+      const declared: Style = {
+        ...styles[tagName],
+        ...styles[String(properties["className"] ?? properties["role"])],
+      };
+      if (tagName === "td" || tagName === "th") {
+        const table = ancestors.findLast((e) => e.tagName === "table");
+        if (!firstRows.has(table)) {
+          firstRows.set(table, parent);
+        }
+        declared.borderTopWidth = firstRows.get(table) === parent ? 1 : 0;
+      }
+      // no gap after a list ending an item
+      if (
+        (tagName === "ul" || tagName === "ol") &&
+        parent?.tagName === "li" &&
+        element === parent.children.findLast((c) => c.type === "element")
+      ) {
+        declared.marginBottom = 0;
+      }
+      return declared;
+    },
+    textStyle.map(([{ source, flags }, style]) => [
+      new RegExp(source, flags.includes("g") ? flags : flags + "g"),
+      toStyle(style),
+    ]),
+  );
+
   const textWidth = (text: string, font: Font, fontSize: number): number =>
     doc.font(font.name).fontSize(fontSize).widthOfString(text);
 
   const { width, height, margins } = doc.page;
   const contentHeight = height - margins.top - margins.bottom;
 
-  const keepWithNext = (node: TNode): boolean =>
-    headingLevel(structureOf(node)?.type) > 0;
   const flow = layout(
     tree,
     margins.left,
@@ -1070,23 +979,15 @@ export async function mdastToPdf(
     contentHeight,
     {
       // the elements links and the outline go to
-      isAnchor: (node) =>
-        !!(node.attributes["dataId"] || node.attributes["dataTitle"]),
+      isAnchor: (node) => !!(node.properties.id || node.properties.dataTitle),
       font: fontOf,
       metrics,
       textWidth,
-      imageSize: (src) => images.get(src)!,
-      keepWithNext,
+      imageSize: (node) => images.get(node.properties.src!)!,
     },
   );
 
-  const pages = paginate(
-    flow,
-    contentHeight,
-    margins.top,
-    (node) => node.attributes["dataPageBreak"] != null,
-    keepWithNext,
-  );
+  const pages = paginate(flow, contentHeight, margins.top);
   // centered in the bottom margin
   const numbers = pageNumbers
     ? pages.map((_, i): TextBox => {
@@ -1107,34 +1008,27 @@ export async function mdastToPdf(
     const placeholders: { box: TextBox; id: string }[] = [];
     const collect = (box: Box, page: number): void => {
       if (box.type === "anchor") {
-        const id = box.node.attributes["dataId"];
-        if (id != null) {
-          pageOfId.set(id, page);
-        }
+        pageOfId.set(box.node.properties.id!, page);
       } else if (box.type === "text") {
-        const id = box.node?.parent?.attributes["dataPageOf"];
+        const id = box.node?.parent?.properties.dataPageOf;
         if (id != null) {
           placeholders.push({ box, id });
         }
       } else if (box.type === "block" || box.type === "line") {
-        for (const child of box.children) {
-          collect(child, page);
-        }
+        box.children.forEach((child) => collect(child, page));
       }
     };
     pages.forEach((slices, i) => {
       for (const { boxes } of slices) {
-        for (const box of boxes) {
-          collect(box, i + 1);
-        }
+        boxes.forEach((box) => collect(box, i + 1));
       }
     });
     for (const { box, id } of placeholders) {
       const { font, fontSize } = box.format;
-      // right-aligned as the placeholder
       const text = String(pageOfId.get(id) ?? "");
       pageTexts.set(box, {
         text,
+        // right-aligned as the placeholder
         x:
           box.x +
           textWidth(box.text, font, fontSize) -
@@ -1152,14 +1046,15 @@ export async function mdastToPdf(
     // else the default font, which svg-to-pdfkit would replace with a
     // standard font
     (families, bold, italic) =>
-      resolveFont(
-        families
-          .split(",")
-          .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"))
-          .find((f) => fontMap.has(f)) ?? defaultFontName,
+      fontOf({
+        font:
+          families
+            .split(",")
+            .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"))
+            .find((f) => fontMap.has(f)) ?? defaultFontName,
         bold,
         italic,
-      ),
+      }),
   );
 
   if (hidden) {
@@ -1215,26 +1110,6 @@ export async function mdastToPdf(
   return bytes;
 }
 
-// the styles of html that are read
-const HTML_STYLES =
-  /(?<![\w-])(color|background-color|font-weight|font-style|text-decoration|text-align)\s*:[^;]*/gi;
-
-// those whose content TRE drops
-const DROPPED_CONTENT: readonly string[] = ["script", "style", "svg"];
-
-// the elements TRE lays out, and those it has to drop the content of
-const HTML_ELEMENTS: ReadonlyMap<string, string> = new Map([
-  ...Object.values(defaultHTMLElementModels)
-    .filter((model) => model.contentModel !== HTMLContentModel.none)
-    .map(({ tagName }): [string, string] => [tagName, tagName]),
-  ...DROPPED_CONTENT.map((tagName): [string, string] => [tagName, tagName]),
-  // the blocks TRE has no model for, and the inline element it has a block for
-  ["details", "div"],
-  ["summary", "div"],
-  ["center", "div"],
-  ["picture", "span"],
-]);
-
 // the standard structure types of PDF it makes, of ISO 32000-1 14.8.4
 // https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=591
 type StructureType =
@@ -1287,6 +1162,9 @@ const STRUCTURE: Readonly<
   pre: { type: "P" },
   code: { type: "Code" },
   div: { type: "P" },
+  center: { type: "P" },
+  details: { type: "P" },
+  summary: { type: "P" },
   h1: { type: "H1" },
   h2: { type: "H2" },
   h3: { type: "H3" },
@@ -1316,14 +1194,13 @@ const STRUCTURE: Readonly<
   [TOC_ROLE]: { type: "TOC" },
   [TOC_CAPTION_ROLE]: { type: "Caption" },
   [TOC_ENTRY_ROLE]: { type: "TOCI" },
-  [TASK_LIST_ROLE]: { type: "L" },
 };
 
 // by its role, or else its tag as HTML gives each a role
-const structureOf = (node: TNode): (typeof STRUCTURE)[string] | undefined => {
-  const role = node.attributes["role"] ?? node.tagName;
-  return role == null ? undefined : STRUCTURE[role];
-};
+const structureOf = (
+  node: ElementNode,
+): (typeof STRUCTURE)[string] | undefined =>
+  STRUCTURE[node.properties.role ?? node.tagName];
 
 // 0 for an element that isn't a heading
 const headingLevel = (type: StructureType | undefined): number =>
@@ -1331,20 +1208,18 @@ const headingLevel = (type: StructureType | undefined): number =>
     (heading) => heading === type,
   ) + 1;
 
-const textOf = (node: TNode): string =>
+const textOf = (node: Node): string =>
   node.type === "text"
-    ? node.tagName === "img"
-      ? (node.attributes["alt"] ?? "")
-      : node.data
-    : node.children.map(textOf).join("");
+    ? node.text
+    : node.type === "image"
+      ? (node.properties.alt ?? "")
+      : node.children.map(textOf).join("");
 
 // as printed: images by their alt, breaks as spaces, without footnote numbers
 const titleOf = (node: hast.ElementContent): string =>
   node.type === "text"
     ? node.value
-    : node.type !== "element" ||
-        DROPPED_CONTENT.includes(node.tagName) ||
-        node.properties["dataFootnoteRef"] != null
+    : node.type !== "element" || node.properties["dataFootnoteRef"] != null
       ? ""
       : node.tagName === "img"
         ? String(node.properties["alt"] ?? "")
@@ -1365,19 +1240,6 @@ const fallBackToText = (node: Math | InlineMath, file: VFile): hast.Text => {
   return { type: "text", value: node.value };
 };
 
-const altText = (
-  state: State,
-  node: mdast.Image | mdast.ImageReference,
-): hast.Text | undefined => {
-  if (!node.alt) {
-    return undefined;
-  }
-  const text: hast.Text = { type: "text", value: node.alt };
-  // text of the markdown, which textStyle applies to
-  state.patch(node, text);
-  return text;
-};
-
 // laid out with a placeholder, which the page number replaces
 const PAGE_PLACEHOLDER = "0000";
 
@@ -1394,12 +1256,12 @@ const toTocEntry = (
     {
       type: "element",
       tagName: "div",
-      properties: { className: [TOC_ENTRY_CLASS], role: "none" },
+      properties: { className: [TOC_ROW_CLASS], role: "none" },
       children: [
         {
           type: "element",
           tagName: "div",
-          properties: { className: [TOC_TEXT_CLASS] },
+          properties: {},
           children: [
             {
               type: "element",
@@ -1430,16 +1292,8 @@ const toTocEntry = (
 const toPageBreak = (): hast.Element => ({
   type: "element",
   tagName: "div",
-  properties: { dataPageBreak: true },
+  properties: { className: [PAGE_BREAK_CLASS] },
   children: [],
-});
-
-// fallback text that is a block: not a p, which a tight list item unwraps
-const toRawBlock = (text: hast.Text): hast.Element => ({
-  type: "element",
-  tagName: "div",
-  properties: { className: [BLOCK_CLASS], style: "white-space: pre" },
-  children: [text],
 });
 
 const composeHandlers = (
@@ -1476,12 +1330,7 @@ const TOP = "#top";
 const resolveLinks = (root: hast.Root): boolean => {
   const ids = new Set<string>();
   const links: [link: hast.Element, href: string, parent: hast.Parents][] = [];
-  visit(root, "element", (element, index, parent) => {
-    // printed footnotes need no links back, whose "↩" standard fonts lack
-    if (element.properties["dataFootnoteBackref"] != null) {
-      parent!.children.splice(index!, 1);
-      return [SKIP, index!];
-    }
+  visit(root, "element", (element, _, parent) => {
     const id = element.properties["id"];
     if (id != null) {
       const key = String(id);
@@ -1500,7 +1349,6 @@ const resolveLinks = (root: hast.Root): boolean => {
     ) {
       links.push([element, href, parent!]);
     }
-    return;
   });
   let toTop = false;
   for (const [link, href, parent] of links) {
@@ -1530,121 +1378,6 @@ const resolveLinks = (root: hast.Root): boolean => {
   return toTop;
 };
 
-// `patterns`: those of textStyle, global for matchAll
-const toDom = (
-  children: readonly hast.RootContent[],
-  patterns: readonly RegExp[],
-  parent?: hast.Element,
-): (Element | Text)[] => {
-  const results: (Element | Text)[] = [];
-  children.forEach((child, i) => {
-    switch (child.type) {
-      case "text": {
-        const { value, position } = child;
-        // textStyle only on markdown text; a checkbox's space is its margin
-        const previous = children[i - 1];
-        if (position || /\S/.test(value)) {
-          const matches: {
-            readonly start: number;
-            readonly end: number;
-            readonly index: number;
-          }[] = [];
-          const bounds = new Set([0, value.length]);
-          patterns.forEach((re, index) => {
-            for (const m of value.matchAll(re)) {
-              if (m[0]) {
-                const start = m.index;
-                const end = start + m[0].length;
-                matches.push({ start, end, index });
-                bounds.add(start);
-                bounds.add(end);
-              }
-            }
-          });
-          const cuts = Array.from(bounds).sort((a, b) => a - b);
-          for (let k = 1; k < cuts.length; k++) {
-            const start = cuts[k - 1]!;
-            const end = cuts[k]!;
-            let node: Element | Text = new Text(value.slice(start, end));
-            // later patterns nest inside and win; matchAll never overlaps
-            for (let j = matches.length - 1; j >= 0; j--) {
-              const m = matches[j]!;
-              if (m.start <= start && end <= m.end) {
-                node = new Element(
-                  "span",
-                  { class: TEXT_STYLE_CLASS(m.index) },
-                  [node],
-                );
-              }
-            }
-            results.push(node);
-          }
-        } else if (
-          previous?.type !== "element" ||
-          previous.tagName !== "input"
-        ) {
-          results.push(new Text(value));
-        }
-        break;
-      }
-      case "element": {
-        const { tagName, properties } = child;
-        const attrs: Record<string, string> = {};
-        for (const [key, value] of Object.entries(properties)) {
-          if (value != null && key !== "className") {
-            // TRE looks up styles by id in a plain object, which has "constructor"
-            attrs[key === "id" ? "dataId" : key] = String(value);
-          }
-        }
-        const { align } = properties;
-        if (typeof align === "string") {
-          attrs["style"] = `text-align: ${align};${attrs["style"] ?? ""}`;
-        }
-        switch (tagName) {
-          // a task's checkbox as an image: TRE has no model for input
-          // https://github.com/meliorence/react-native-render-html/issues/609
-          case "input":
-            results.push(
-              new Element(
-                "img",
-                properties["checked"]
-                  ? {
-                      src: CHECKED_CHECKBOX,
-                      alt: "checked",
-                      class: TASK_CHECKBOX_CLASS,
-                    }
-                  : {
-                      src: CHECKBOX,
-                      alt: "unchecked",
-                      class: TASK_CHECKBOX_CLASS,
-                    },
-              ),
-            );
-            return;
-          case "ul":
-          case "ol":
-            if (
-              parent?.tagName === "li" &&
-              child === parent.children.findLast((c) => c.type === "element")
-            ) {
-              // no gap after a list ending an item; TRE has no :last-child
-              attrs["style"] = `margin-bottom: 0;${attrs["style"] ?? ""}`;
-            }
-            break;
-        }
-        if (Array.isArray(properties["className"])) {
-          attrs["class"] = properties["className"].join(" ");
-        }
-        results.push(
-          new Element(tagName, attrs, toDom(child.children, patterns, child)),
-        );
-        break;
-      }
-    }
-  });
-  return results;
-};
-
 const paintPages = (
   doc: PDFKit.PDFDocument,
   pages: readonly Page[],
@@ -1672,9 +1405,9 @@ const paintPages = (
     readonly item: PDFKit.PDFOutline;
   }[] = [];
 
-  // The logical structure, of TRE's tree: an element is made when its first
+  // The logical structure, of the tree: an element is made when its first
   // content is painted, which is in reading order.
-  const elements = new Map<TNode, PDFKit.PDFStructureElement>();
+  const elements = new Map<ElementNode, PDFKit.PDFStructureElement>();
   let notes = 0;
   // the levels of the headings that are in it
   const headings: number[] = [];
@@ -1682,14 +1415,20 @@ const paintPages = (
   let hidden = 0;
   // of the images and the tables that are on one page
   const bboxes = new Map<
-    TNode,
+    ElementNode,
     PDFKit.Mixins.StructureElementOptions["bbox"]
   >();
-  const getElement = (node: TNode): PDFKit.PDFStructureElement => {
-    const { parent } = node;
+  const getElement = (node: Node): PDFKit.PDFStructureElement => {
+    if (node.type === "text") {
+      return getElement(node.parent);
+    }
+    const {
+      parent,
+      properties: { alt },
+    } = node;
     const structure = structureOf(node);
     const container =
-      node.attributes["class"] === TASK_CHECKBOX_CLASS
+      node.properties.className === TASK_CHECKBOX_CLASS
         ? addLabel(itemOf(node))
         : parent && (getGroup(node) ?? getElement(parent));
     // looked up after its container, as a table makes its cells too
@@ -1706,14 +1445,17 @@ const paintPages = (
       headings.push(level);
     }
     const element = doc.struct(type, {
-      alt: node.attributes["alt"],
+      alt,
       bbox: bboxes.get(node),
       placement: structure.placement,
       scope: structure.scope,
     });
     elements.set(node, element);
-    // a task list has its own labels
-    if (structure.attributes) {
+    // a task list, by the class from mdast-util-to-hast, has its own labels
+    if (
+      structure.attributes &&
+      node.properties.className !== "contains-task-list"
+    ) {
       element.dictionary.data["A"] = structure.attributes;
     }
     if (type === "Note") {
@@ -1727,19 +1469,21 @@ const paintPages = (
     }
     // the rows and cells without content too, which a table has to have
     if (type === "Table") {
-      for (const section of node.children) {
+      for (const section of elementsOf(node)) {
         // html's rows may be right in it
         for (const row of structureOf(section)?.type === "TR"
           ? [section]
-          : section.children) {
+          : elementsOf(section)) {
           row.children.forEach(getElement);
         }
       }
     }
     return element;
   };
-  const groups = new Map<TNode, PDFKit.PDFStructureElement>();
-  const getGroup = (node: TNode): PDFKit.PDFStructureElement | undefined => {
+  const groups = new Map<ElementNode, PDFKit.PDFStructureElement>();
+  const getGroup = (
+    node: ElementNode,
+  ): PDFKit.PDFStructureElement | undefined => {
     let group = groups.get(node);
     // Tagged PDF has no quote right in a quote
     const structure = structureOf(node);
@@ -1756,13 +1500,13 @@ const paintPages = (
     return group;
   };
   // a marker, or the checkbox of a task, of an item
-  const addLabel = (item: TNode): PDFKit.PDFStructureElement => {
+  const addLabel = (item: ElementNode): PDFKit.PDFStructureElement => {
     const label = doc.struct("Lbl" satisfies StructureType);
     (getGroup(item) ?? getElement(item)).add(label);
     return label;
   };
   // the item a checkbox is in the content of
-  const itemOf = (node: TNode): TNode =>
+  const itemOf = (node: ElementNode): ElementNode =>
     structureOf(node)?.type === "LBody" ? node : itemOf(node.parent!);
 
   // `repeated`: painted again, which isn't content of the document
@@ -1822,7 +1566,7 @@ const paintPages = (
         break;
       }
       case "image": {
-        const data = images.get(box.src)!;
+        const data = images.get(box.node.properties.src!)!;
         if (data.type === "svg") {
           // svg-to-pdfkit takes the width and height attributes of the svg,
           // in px, unless given preserveAspectRatio, which replaces the svg's
@@ -1864,7 +1608,7 @@ const paintPages = (
         if (repeated) {
           break;
         }
-        const { dataId: id, dataTitle: title } = box.node.attributes;
+        const { id, dataTitle: title } = box.node.properties;
         if (id != null) {
           doc.addNamedDestination(id, "XYZ", box.x, y, null);
         }
@@ -1889,7 +1633,7 @@ const paintPages = (
           break;
         }
         const rect = [box.x, y, box.width, box.height] as const;
-        const href = box.link.attributes["href"]!;
+        const href = box.link.properties.href!;
         const options = {
           structParent: getElement(box.link),
           // pdfkit writes a String object as text
@@ -1909,21 +1653,24 @@ const paintPages = (
             paintBox(child, offsetY, repeated);
             continue;
           }
-          const { node } = child;
-          if (node && (child.type === "text" || node.attributes["alt"])) {
+          const node =
+            child.type === "image" && !child.node.properties.alt
+              ? undefined
+              : child.node;
+          if (node) {
             // pdfkit marks what a function added to an element paints as
             // its content
             if (child.type === "image") {
               const top = child.y - offsetY;
-              bboxes.set(node, [
+              bboxes.set(child.node, [
                 child.x,
                 top,
                 child.x + child.width,
                 top + child.height,
               ]);
             }
-            (node.type === "text" ? getElement(node) : addLabel(node)).add(() =>
-              paintBox(child, offsetY, false),
+            (node.type === "block" ? addLabel(node) : getElement(node)).add(
+              () => paintBox(child, offsetY, false),
             );
           } else {
             // not content of the document: a hyphen the layout adds, so that
@@ -1944,19 +1691,13 @@ const paintPages = (
   // a side of a frame, a line inside its box
   const strokeSide = (
     width: number,
-    color: string,
     x1: number,
     y1: number,
     x2: number,
     y2: number,
   ): void => {
     if (width > 0) {
-      doc
-        .lineWidth(width)
-        .strokeColor(...toPdfColor(color))
-        .moveTo(x1, y1)
-        .lineTo(x2, y2)
-        .stroke();
+      doc.lineWidth(width).moveTo(x1, y1).lineTo(x2, y2).stroke();
     }
   };
 
@@ -1972,13 +1713,16 @@ const paintPages = (
         doc.save();
         doc.rect(0, top, doc.page.width, height).clip();
         for (const box of frames) {
-          const { x, width, height, frame, node } = box;
+          const { x, width, height, node } = box;
           const y = box.y - offsetY;
           const {
-            background,
-            widths: [t, r, b, l],
-            colors: [ct, cr, cb, cl],
-          } = frame;
+            backgroundColor,
+            color,
+            borderTopWidth: t = 0,
+            borderRightWidth: r = 0,
+            borderBottomWidth: b = 0,
+            borderLeftWidth: l = 0,
+          } = node.style;
           // a table that continues on the next page has no single box
           if (
             structureOf(node)?.type === "Table" &&
@@ -1986,30 +1730,17 @@ const paintPages = (
           ) {
             bboxes.set(node, [x + l, y, x + width, y + height]);
           }
-          if (background) {
+          if (backgroundColor) {
             doc
-              .fillColor(...toPdfColor(background))
+              .fillColor(...toPdfColor(backgroundColor))
               .rect(x, y, width, height)
               .fill();
           }
-          strokeSide(t, ct, x, y + t / 2, x + width, y + t / 2);
-          strokeSide(
-            r,
-            cr,
-            x + width - r / 2,
-            y,
-            x + width - r / 2,
-            y + height,
-          );
-          strokeSide(
-            b,
-            cb,
-            x,
-            y + height - b / 2,
-            x + width,
-            y + height - b / 2,
-          );
-          strokeSide(l, cl, x + l / 2, y, x + l / 2, y + height);
+          doc.strokeColor(...toPdfColor(color));
+          strokeSide(t, x, y + t / 2, x + width, y + t / 2);
+          strokeSide(r, x + width - r / 2, y, x + width - r / 2, y + height);
+          strokeSide(b, x, y + height - b / 2, x + width, y + height - b / 2);
+          strokeSide(l, x + l / 2, y, x + l / 2, y + height);
         }
         doc.restore();
         doc.endMarkedContent();
@@ -2036,8 +1767,9 @@ const paintPages = (
 
 // pdfkit reads only hex colors without alpha and color names
 const toPdfColor = (
-  color: string,
+  value: string,
 ): [color: PDFKit.Mixins.ColorValue, opacity: number] => {
+  const color = value.trim().toLowerCase();
   if (color === "transparent") {
     return [[0, 0, 0], 0];
   }

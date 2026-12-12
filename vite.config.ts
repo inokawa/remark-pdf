@@ -5,11 +5,6 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 
-// @native-html/transient-render-engine declares a react-native peerDependency (only for its
-// types), which npm would install for every user if it were a dependency. Bundle it instead, with
-// the parser it requires, which ES modules can't.
-const bundled = ["@native-html/transient-render-engine", "htmlparser2"];
-
 export default defineConfig({
   build: {
     outDir: "./lib",
@@ -28,13 +23,9 @@ export default defineConfig({
         [
           ...Object.keys(pkg.dependencies || {}),
           ...Object.keys(pkg.devDependencies || {}),
-        ]
-          .filter((d) => !bundled.includes(d))
-          .some((d) => id.startsWith(d)),
+        ].some((d) => id.startsWith(d)),
     },
     sourcemap: true,
   },
-  // for the bundled dependencies, which read it at load time
-  define: { "process.env.NODE_ENV": JSON.stringify("production") },
   plugins: [dts({ exclude: ["**/*.{spec,stories}.*"] })],
 });

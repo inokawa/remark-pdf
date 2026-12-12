@@ -7,7 +7,7 @@
 
 Go to [markdown heading](#markdown-heading).
 
-<p align="center">centered <u>underline</u></p>
+<div align="CENTER"><p style="text-align: inherit">centered <u>underline</u></p></div>
 
 <p align="justify">Justified lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, <a href="https://github.com/inokawa/remark-pdf">linked ut enim ad minim veniam</a>, quis nostrud <u>exercitation ullamco laboris</u> nisi ut aliquip ex ea commodo consequat.<br>Not justified before a break.</p>
 
