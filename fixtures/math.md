@@ -30,3 +30,5 @@ $$
 \varepsilon\vartheta\varrho\varsigma\varphi
 \Gamma\Delta\Theta\Lambda\Xi\Pi\Sigma\Upsilon\Phi\Psi\Omega
 $$
+
+# Lift $L = C_L$ in a heading

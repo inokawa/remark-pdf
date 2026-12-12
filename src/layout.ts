@@ -193,6 +193,8 @@ interface LayoutOptions {
   readonly imageSize: (src: string) => {
     readonly width: number;
     readonly height: number;
+    readonly descent?: number;
+    readonly fontSize?: number;
   };
   readonly maxImageHeight: number;
 }
@@ -396,7 +398,15 @@ export const layout = (
                 break;
               case "img": {
                 const src = inline.attributes["src"]!;
-                const natural = imageSize(src);
+                const image = imageSize(src);
+                const inlineStyle = computedStyleOf(inline);
+                const zoom = image.fontSize
+                  ? inlineStyle.fontSize / image.fontSize
+                  : 1;
+                const natural = {
+                  width: image.width * zoom,
+                  height: image.height * zoom,
+                };
                 // html's size: in CSS px, which are 0.75pt, or a percentage of
                 // the width, a height having none as its block's is auto
                 const [, attrWidth, percent] =
@@ -427,8 +437,8 @@ export const layout = (
                   maxImageHeight / size.height,
                 );
                 const height = size.height * scale;
-                const { marginLeft = 0, marginRight = 0 } =
-                  computedStyleOf(inline);
+                const descent = ((image.descent ?? 0) * height) / image.height;
+                const { marginLeft = 0, marginRight = 0 } = inlineStyle;
                 pieces.push({
                   type: "image",
                   start,
@@ -437,7 +447,6 @@ export const layout = (
                   width: size.width * scale,
                   marginLeft,
                   marginRight,
-                  // at the bottom of its block's text, as CSS's text-bottom
                   ascent: height - descent,
                   descent,
                   node: inline,
