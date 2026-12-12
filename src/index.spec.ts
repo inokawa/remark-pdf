@@ -801,7 +801,11 @@ describe("e2e", () => {
 
   it("math with latexPlugin", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "math.md"));
-    const file = await processor({ plugins: [latexPlugin()] }).process(md);
+    const file = await processor({
+      plugins: [latexPlugin()],
+      // of math printed as text, not of its images
+      styles: { code: { fontSize: 40 } },
+    }).process(md);
     const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {
       expect(page).toMatchImageSnapshot();
@@ -1113,7 +1117,7 @@ describe("e2e", () => {
         ]);
       }
     }
-    expect(entries).toHaveLength(8);
+    expect(entries).toHaveLength(9);
     for (const [printed, page, footer] of entries) {
       expect(printed).toBe(page);
       expect(footer).toBe(page);
@@ -1248,7 +1252,7 @@ describe("e2e", () => {
   it("toc with text styles", async () => {
     const file = await processor({
       toc: true,
-      textStyle: [[/\d+/g, { color: "#ff0000" }]],
+      textStyle: [[/\d/g, { color: "#ff0000" }]],
     }).process("# a");
     // the entry and its page number
     expect((await getPdfCharacters(file.value as Uint8Array))[0]).toBe("a2");
@@ -1462,7 +1466,8 @@ describe("e2e", () => {
       path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
     );
     const file = await processor({
-      fonts: [{ name: "ipa", normal: font }, "Courier"],
+      fonts: ["Courier", { name: "ipa", normal: font }],
+      styles: { default: { font: "ipa" } },
       image: {
         load: async () =>
           new TextEncoder().encode(

@@ -3,7 +3,6 @@ import type { InlineMath, Math } from "mdast-util-math";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
 import { warn } from "../../utils.js";
-import { BLOCK_CLASS, MATH_ROLE } from "../../styles.js";
 
 type MathNode = InlineMath | Math;
 
@@ -133,23 +132,21 @@ export const latexPlugin = (): RemarkPdfPlugin => {
         ? {
             type: "element",
             tagName: "img",
-            properties: { src, alt: node.value, role: MATH_ROLE },
+            properties: { src, alt: node.value },
+            data: { structure: "Formula" },
             children: [],
           }
         : undefined;
     };
 
     return {
-      // a div, not a p, which a tight list item unwraps
+      // a figure, or a pre of its text: not a p, which a tight list item unwraps
       math: (node) => {
         const image = toImage(node);
         return {
           type: "element",
-          tagName: "div",
-          properties: {
-            className: [BLOCK_CLASS],
-            style: image && "text-align: center",
-          },
+          tagName: image ? "figure" : "pre",
+          properties: { style: image && "text-align: center" },
           children: [image ?? { type: "text", value: node.value }],
         };
       },

@@ -2,9 +2,11 @@ import { LineBreaker } from "linebreak";
 import bidiFactory from "bidi-js";
 import {
   elementsOf,
+  type Color,
   type ComputedStyle,
   type ElementNode,
   type Node,
+  type Tag,
   type TextNode,
 } from "./tree.js";
 
@@ -18,7 +20,6 @@ interface Rect {
 interface BlockBox extends Rect {
   readonly type: "block";
   readonly children: readonly FlowBox[];
-  readonly row: boolean;
   readonly node: ElementNode;
 }
 
@@ -34,13 +35,13 @@ interface Decoration {
   // its middle, below the top of the text
   readonly y: number;
   readonly thickness: number;
-  readonly color: string;
+  readonly color: Color;
 }
 
 interface TextFormat {
   readonly font: Font;
   readonly fontSize: number;
-  readonly color: string;
+  readonly color: Color;
   readonly decorations?: readonly Decoration[];
 }
 
@@ -48,9 +49,8 @@ export interface TextBox extends Pick<Rect, "x" | "y"> {
   readonly type: "text";
   readonly text: string;
   readonly format: TextFormat;
-  // the text node it prints, or the item it marks; none for a hyphen the
-  // layout adds
-  readonly node?: Node;
+  // none for a hyphen the layout adds
+  readonly node?: TextNode;
   // the x of a space after it in the text, which the end of the line took
   readonly spaceX?: number;
   // the room a space is widened by in a justified line
@@ -85,11 +85,9 @@ type FlowBox = BlockBox | LineBox;
 
 export type Box = FlowBox | LineChild;
 
+// of a list item, placed on the first line of its content
 interface Marker {
-  readonly item: ElementNode;
-  readonly text: string;
-  readonly format: TextFormat;
-  readonly x: number;
+  readonly box: Omit<TextBox, "y"> | Omit<ImageBox, "y">;
   readonly ascent: number;
   readonly descent: number;
 }
@@ -111,11 +109,14 @@ interface LayoutOptions {
     readonly thickness: number;
   };
   readonly textWidth: (text: string, font: Font, fontSize: number) => number;
-  readonly imageSize: (node: ElementNode) => {
+  // in text of the font size, which an image made for one scales with
+  readonly imageSize: (
+    node: ElementNode,
+    fontSize: number,
+  ) => {
     readonly width: number;
     readonly height: number;
-    readonly descent?: number;
-    readonly fontSize?: number;
+    readonly descent: number;
   };
 }
 
@@ -155,16 +156,10 @@ export const layout = (
     y: number,
     baseline: number,
   ): LineChild[] => {
-    const boxes: LineChild[] = leadMarkers.map(
-      ({ item, text, format, x, ascent }) => ({
-        type: "text",
-        x,
-        y: baseline - ascent,
-        text,
-        format,
-        node: item,
-      }),
-    );
+    const boxes: LineChild[] = leadMarkers.map(({ box, ascent }) => ({
+      ...box,
+      y: baseline - ascent,
+    }));
     for (const node of leadAnchors) {
       boxes.push({ type: "anchor", node, x: startX, y });
     }
@@ -173,16 +168,35 @@ export const layout = (
     leadTop = undefined;
     return boxes;
   };
+  // right-aligned at the x of the content
+  const toMarker = (node: TextNode | ElementNode, contentX: number): Marker => {
+    const { fontSize, color, marginRight = 0 } = node.style;
+    const end = contentX - marginRight;
+    if (node.type === "text") {
+      const { text } = node;
+      const font = resolveFont(node.style);
+      const { ascent, descent } = resolveMetrics(font, fontSize);
+      const x = end - resolveTextWidth(text, font, fontSize);
+      const format = { font, fontSize, color };
+      return { box: { type: "text", node, text, format, x }, ascent, descent };
+    }
+    const { width, height, descent } = imageSize(node, fontSize);
+    return {
+      box: { type: "image", node, x: end - width, width, height },
+      ascent: height - descent,
+      descent,
+    };
+  };
   const enter = (node: Node, outer: Inherited): Inherited => {
     let { scale, rise, decorations } = outer;
     const { style } = node;
-    const tagName = node.type === "text" ? undefined : node.tagName;
+    const { verticalAlign } = style;
     const fontSize = style.fontSize * scale;
     const metrics = resolveMetrics(resolveFont(style), fontSize);
-    if (tagName === "sup" || tagName === "sub") {
+    if (verticalAlign === "super" || verticalAlign === "sub") {
       // a superscript is as high as the text around it
       rise +=
-        tagName === "sup"
+        verticalAlign === "super"
           ? metrics.ascent * (1 - SCRIPT_SIZE)
           : -fontSize * SUB_DROP;
       scale *= SCRIPT_SIZE;
@@ -202,9 +216,7 @@ export const layout = (
       }
     }
     const link =
-      node.type !== "text" && tagName === "a" && node.properties.href
-        ? node
-        : outer.link;
+      node.type !== "text" && node.tagName === "a" ? node : outer.link;
     return { scale, rise, decorations, link };
   };
   // a line is of the block's font; its pieces and the lead's markers only extend it, where they don't fit
@@ -253,49 +265,27 @@ export const layout = (
           paragraph += "\n";
           break;
         case "image": {
-          const image = imageSize(inline);
-          const { marginLeft = 0, marginRight = 0 } = inline.style;
-          const zoom = image.fontSize ? fontSize / image.fontSize : 1;
-          const natural = {
-            width: image.width * zoom,
-            height: image.height * zoom,
-          };
-          // html's size: in CSS px, which are 0.75pt, or a percentage of
-          // the width, a height having none as its block's is auto
-          const [, attrWidth, percent] =
-            inline.properties.width?.match(DIMENSION) ?? [];
-          const [, attrHeight, auto] =
-            inline.properties.height?.match(DIMENSION) ?? [];
-          const givenWidth =
-            attrWidth == null
-              ? undefined
-              : Number(attrWidth) * (percent ? width / 100 : 0.75);
-          const givenHeight =
-            attrHeight == null || auto ? undefined : Number(attrHeight) * 0.75;
+          const natural = imageSize(inline, fontSize);
+          const { width: ownWidth, height: givenHeight } = inline.style;
+          const givenWidth = ownWidth && lengthOf(ownWidth, width);
           // one given scales the other as the image, both stretch it
           const ratio = natural.width / natural.height;
           const size = {
             width: givenWidth ?? (givenHeight ?? natural.height) * ratio,
             height: givenHeight ?? (givenWidth ?? natural.width) / ratio,
           };
-          // as HTML's 0 is not for the reader
-          if (!size.width || !size.height) {
-            return;
-          }
           const scale = Math.min(
             1,
             width / size.width,
             maxHeight / size.height,
           );
           const height = size.height * scale;
-          const descent = ((image.descent ?? 0) * height) / image.height;
+          const descent = (natural.descent * height) / natural.height;
           pieces.push({
             type: "image",
             start,
             end: start + 1,
             width: size.width * scale,
-            marginLeft,
-            marginRight,
             ascent: height - descent + rise,
             descent: descent - rise,
             node: inline,
@@ -384,7 +374,7 @@ export const layout = (
     };
     const partWidth = (piece: Piece, text: string): number =>
       piece.type === "image"
-        ? piece.marginLeft + piece.width + piece.marginRight
+        ? piece.width
         : resolveTextWidth(text, piece.font, piece.fontSize);
     // as a line, which prints a hyphen for a soft one at its end
     const widthOf = (from: number, end: number): number =>
@@ -604,7 +594,7 @@ export const layout = (
             ? {
                 type: "image",
                 node: piece.node,
-                x: partX + piece.marginLeft,
+                x: partX,
                 y,
                 width: piece.width,
                 height: piece.ascent + piece.descent,
@@ -652,16 +642,12 @@ export const layout = (
     height: number,
     outer: Inherited,
   ): BlockBox => {
-    const inherited = enter(node, outer);
     const top = leadTop ?? y;
     if (isAnchor(node)) {
       leadAnchors.push(node);
     }
     const {
-      fontSize,
-      color,
-      flexDirection,
-      alignItems,
+      display,
       borderTopWidth = 0,
       borderRightWidth = 0,
       borderBottomWidth = 0,
@@ -671,70 +657,60 @@ export const layout = (
     } = node.style;
     const { tagName, children: childNodes } = node;
     const font = resolveFont(node.style);
-    const { ascent, descent, lineHeight } = resolveMetrics(font, fontSize);
-    // a list's markers, right-aligned in its left padding widened to fit them;
-    // the items with one are counted with all, as CSS does
-    const decimal = tagName === "ol";
-    // mdast-util-to-hast gives a list a start only when it isn't 1
-    let number = Number(node.properties.start ?? 1);
-    const markers =
-      tagName === "ul" || tagName === "ol"
-        ? childNodes.map((child) => {
-            if (child.type === "text" || child.tagName !== "li") {
-              return;
-            }
-            const marker = decimal ? `${number++}. ` : "\u2022";
-            return child.style.listStyleType === "none" ? undefined : marker;
-          })
-        : [];
-    // a bullet is set off by half an em, as in LaTeX and Typst, to center it
-    // about where a number is
-    const gap = decimal ? 0 : fontSize / 2;
-    const widest = markers.findLast((text) => text);
-    const left = Math.max(
-      borderLeftWidth + paddingLeft,
-      widest
-        ? Math.ceil(
-            resolveTextWidth(widest.replace(/\d/g, "0"), font, fontSize) + gap,
-          )
-        : 0,
-    );
+    const { ascent, lineHeight } = resolveMetrics(font, node.style.fontSize);
+    // the left padding, widened to fit the markers, numbers of as many digits
+    // being as wide
+    const left = childNodes.reduce((acc, child) => {
+      const marker = child.type === "text" ? undefined : child.marker;
+      if (!marker) {
+        return acc;
+      }
+      const widest =
+        marker.type === "text"
+          ? { ...marker, text: marker.text.replace(/\d/g, "0") }
+          : marker;
+      return Math.max(acc, Math.ceil(-toMarker(widest, 0).box.x));
+    }, borderLeftWidth + paddingLeft);
     const contentX = x + left;
     const contentWidth = width - left - borderRightWidth - padding;
     let contentHeight =
       height - borderTopWidth - padding * 2 - borderBottomWidth;
     let nextY = y + borderTopWidth + padding;
     const children: FlowBox[] = [];
+    const inherited = enter(node, outer);
 
-    const row = flexDirection === "row";
-    if (row) {
-      const items = elementsOf(node);
-      // the items without a width share what the others leave
-      const free =
-        contentWidth -
-        items.reduce((acc, { style }) => acc + (style.flexBasis ?? 0), 0);
-      const flexible = items.filter(({ style }) => style.flexBasis == null);
+    if (display === "table-row") {
+      const cells = elementsOf(node);
+      // the cells without a width share what the others leave
+      const widths = cells.map(
+        ({ style }) => style.width && lengthOf(style.width, contentWidth),
+      );
+      const free = widths.reduce<number>(
+        (acc, w) => acc - (w || 0),
+        contentWidth,
+      );
+      const auto = widths.filter((w) => !w).length;
       let nextX = contentX;
       const rowTop = leadTop;
-      const boxes = items.map((item) => {
-        const itemWidth = item.style.flexBasis ?? free / flexible.length;
+      const boxes = cells.map((cell, i) => {
+        const cellWidth = widths[i] || free / auto;
         leadTop = rowTop;
         const box = layoutBlock(
-          item,
+          cell,
           nextX,
           nextY,
-          itemWidth,
+          cellWidth,
           contentHeight,
           inherited,
         );
-        nextX += itemWidth;
+        nextX += cellWidth;
         return box;
       });
       const height = boxes.reduce((acc, b) => Math.max(acc, b.height), 0);
-      // a row stretches its items to its height, or puts them at its bottom
+      // a row stretches its cells to its height, or puts them at its bottom
       children.push(
         ...boxes.map((b) =>
-          alignItems === "flex-end"
+          b.node.style.verticalAlign === "bottom"
             ? lower(b, height - b.height)
             : { ...b, height },
         ),
@@ -780,16 +756,8 @@ export const layout = (
         if (child !== first) {
           nextY += collapse([...pending, ...marginsAt(child, "Top")]);
         }
-        const marker = markers[i];
-        if (marker) {
-          leadMarkers.push({
-            item: child,
-            text: marker,
-            format: { font, fontSize, color },
-            x: contentX - gap - resolveTextWidth(marker, font, fontSize),
-            ascent,
-            descent,
-          });
+        if (child.marker) {
+          leadMarkers.push(toMarker(child.marker, contentX));
         }
         const lead = leadTop;
         const box = layoutBlock(
@@ -800,7 +768,7 @@ export const layout = (
           contentHeight,
           inherited,
         );
-        if (child.tagName === "thead") {
+        if (child.style.display === "table-header-group") {
           // repeated on every page of the rows below
           contentHeight = roomBeside(box.height, contentHeight);
           // a heading above the table stays with the first row too
@@ -849,7 +817,6 @@ export const layout = (
       width,
       height: nextY - y + borderBottomWidth + padding,
       children,
-      row,
       node,
     };
   };
@@ -864,6 +831,10 @@ export const layout = (
 // https://drafts.csswg.org/css-tables-3/#repeated-headers
 const roomBeside = (kept: number, height: number): number =>
   kept <= height / 4 ? height - kept : height;
+
+// in pt, a percentage being of the width
+const lengthOf = (length: number | `${number}%`, width: number): number =>
+  typeof length === "string" ? (parseFloat(length) * width) / 100 : length;
 
 // a box and all it holds, moved down by dy
 const lower = (box: BlockBox, dy: number): BlockBox => ({
@@ -887,16 +858,16 @@ const collapse = (margins: readonly number[]): number =>
   Math.max(0, ...margins) + Math.min(0, ...margins);
 
 // the first or last child whose margin collapses with the block's, as in
-// CSS: no border or padding between them, and not the root nor a flex row
-// or its item, which lay out their children on their own
+// CSS: no border or padding between them, and not the root nor a row or its
+// cell, which lay out their children on their own
 const adjoined = (node: ElementNode, side: Side): ElementNode | undefined => {
   const child = side === "Top" ? node.children[0] : node.children.at(-1);
   return node.parent &&
     child?.type === "block" &&
     !node.style[`border${side}Width`] &&
     !node.style.padding &&
-    node.style.flexDirection !== "row" &&
-    node.parent.style.flexDirection !== "row"
+    node.style.display !== "table-row" &&
+    node.parent.style.display !== "table-row"
     ? child
     : undefined;
 };
@@ -911,11 +882,6 @@ const marginsAt = (node: ElementNode, side: Side): number[] => {
 const SOFT_HYPHEN = "\u00ad";
 
 const NEWLINES = /[\r\n\u2028\u2029]+$/;
-
-// HTML's rules for parsing dimension values: a number, a percentage if "%"
-// follows, ignoring anything else after it
-// https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-dimension-values
-const DIMENSION = /^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%)?/;
 
 // bidi-js types an ESM default export but ships CJS whose module.exports is the factory
 const bidi = (bidiFactory as unknown as typeof bidiFactory.default)();
@@ -941,10 +907,27 @@ type Piece = {
       readonly type: "image";
       readonly node: ElementNode;
       readonly width: number;
-      readonly marginLeft: number;
-      readonly marginRight: number;
     }
 );
+
+const within = (tag: Tag | undefined, ancestor: Tag): boolean =>
+  !!tag && (tag === ancestor || within(tag.parent, ancestor));
+
+// the head of a table as its other pages show it: without what is there once,
+// the anchors, the links and the marker of the item the table is in
+const repeat = <T extends FlowBox>(box: T, table: Tag): T => ({
+  ...box,
+  children:
+    box.type === "block"
+      ? box.children.map((child) => repeat(child, table))
+      : box.children.filter(
+          (child) =>
+            (child.type === "text" || child.type === "image") &&
+            (!child.node ||
+              child.node.tag.type === "Artifact" ||
+              within(child.node.tag, table)),
+        ),
+});
 
 // A part of the flow shown on a page.
 interface Slice {
@@ -987,11 +970,12 @@ export const paginate = (
     breakBefore: boolean,
     header?: BlockBox,
   ): void => {
+    const row = box.type === "block" && box.node.style.display === "table-row";
     // a row keeps together, unless it is taller than a page
     if (
       box.type !== "block" ||
       box.children.length === 0 ||
-      (box.row && box.height <= contentHeight)
+      (row && box.height <= contentHeight)
     ) {
       breakables.push({
         box,
@@ -1004,7 +988,7 @@ export const paginate = (
       kept = false;
     } else {
       const start = breakables.length;
-      if (box.row) {
+      if (row) {
         const keptRow = kept;
         const cells = box.children.map((cell) => {
           kept = keptRow;
@@ -1036,7 +1020,10 @@ export const paginate = (
             !isLine(i) || !isLine(i - 1) || (isLine(i - 2) && isLine(i + 1)),
             head ?? header,
           );
-          if (child.type === "block" && child.node.tagName === "thead") {
+          if (
+            child.type === "block" &&
+            child.node.style.display === "table-header-group"
+          ) {
             head = child;
             // which stays with the body
             kept = true;
@@ -1119,7 +1106,7 @@ export const paginate = (
     const slices: Slice[] = [];
     if (header) {
       slices.push({
-        boxes: [header],
+        boxes: [repeat(header, header.node.tag)],
         frames: framesIn(header.y, header.y + header.height),
         offsetY: header.y - contentTop,
         top: contentTop,

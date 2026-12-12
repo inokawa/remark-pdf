@@ -53,6 +53,8 @@ Mixed <b>with **<i>markdown</i>**</b> content.
 
 Sized <img src="a.png" width="40"> <img src="a.png" height="20"> <img src="a.png" width="60" height="20"> <img src="a.png" width="160px"> <img src="a.png" width="50%"> <img src="a.png" width="-10"> <img src="a.png" width=" 10.9%"> <img src="a.png" height="50%"> <img src="a.png" width="0"> <img src="a.png" width="40" height="0">.
 
+<img src="a.png" width="0">
+
 Not loaded <img alt="alt text">, linked <a href="https://github.com/inokawa/remark-pdf"><img src="a.png" width="40"></a>.
 
 <div align="center">
@@ -72,7 +74,7 @@ Press <kbd>Ctrl</kbd> + <kbd>C</kbd>, <ins>inserted</ins>, <s>struck</s>, <strik
   <li>four</li>
 </ol>
 
-Styled <span style="color: red">red</span>, <span style="font-weight: 700">bold</span>, <span style="font-style: italic">italic</span>, <span style="text-decoration: underline line-through">decorated</span> and <span style="font-family: Courier; font-size: 40px; display: none">not styled</span>.
+Styled <span style="color: red">red</span>, <span style="font-weight: 700">bold</span>, <span style="font-style: italic">italic</span>, <span style="text-decoration: underline line-through">decorated</span> and <span style="font-family: Courier; font-size: 40px; display: none; color: rgb(1 2 3 / x); background-color: hsl(x, y, z)">not styled</span>.
 
 <div style="text-align: right; background-color: yellow; padding: 50px; margin-bottom: 80px">right on yellow</div>
 

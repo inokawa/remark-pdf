@@ -17,3 +17,5 @@ This is [link reference][test-link].
 with a paragraph
 
 </a>
+
+[No destination]() and <a name="name">a name [to nothing](#nothing)</a>

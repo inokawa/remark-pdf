@@ -46,3 +46,4 @@
   | 44 | b |
   | 45 | b |
 - item
+- [ ] <table><thead><tr><th>task<ol><li>in the head</li></ol></th></tr></thead><tbody><tr><td>1<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr><tr><td>2<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr><tr><td>3<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr><tr><td>4<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr><tr><td>5<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br></td></tr></tbody></table>

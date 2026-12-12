@@ -2,7 +2,6 @@ import type * as mdast from "mdast";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
 import { warn } from "../../utils.js";
-import { BLOCK_CLASS } from "../../styles.js";
 
 type ImageSource = ArrayBuffer | Uint8Array;
 
@@ -75,11 +74,11 @@ export const codeToImagePlugin = ({
         if (!images.get(key)) {
           return null;
         }
-        // a block, which a tight list item doesn't unwrap as a p
+        // a figure, which a tight list item doesn't unwrap as a p
         return {
           type: "element",
-          tagName: "div",
-          properties: { className: [BLOCK_CLASS] },
+          tagName: "figure",
+          properties: {},
           children: ctx.render([
             { type: "image", url: key, alt: alts.get(key) },
           ]),

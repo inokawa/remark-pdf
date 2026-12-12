@@ -34,6 +34,12 @@ Lorem ipsum dolor sit amet.
 
 Lorem ipsum dolor sit amet.
 
+<table><thead><tr><th>
+
+## In the head of a table
+
+</th></tr></thead><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr><tr><td>row</td></tr></table>
+
 [logo]: logo.png
 
 [^used]:
