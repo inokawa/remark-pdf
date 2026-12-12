@@ -175,7 +175,6 @@ interface Marker {
   readonly x: number;
   readonly ascent: number;
   readonly descent: number;
-  readonly lineHeight: number;
 }
 
 interface LayoutOptions {
@@ -273,21 +272,18 @@ export const layout = (
     const childStyles = childNodes.map(computedStyleOf);
     const font = resolveFont(style);
     const { ascent, descent, lineHeight } = resolveMetrics(font, fontSize);
-    // the baseline and height of a line of the parts and the lead's markers;
-    // the block's line height if it spans no part
+    // a line is of the block's font; its pieces and the lead's markers only extend it, where they don't fit
     const lineOf = (
       top: number,
-      spanned: readonly Piece[],
+      pieces: readonly Piece[],
     ): { readonly baseline: number; readonly height: number } => {
-      const metrics = [...spanned, ...leadMarkers];
-      const baseline = top + Math.max(0, ...metrics.map((m) => m.ascent));
-      return {
-        baseline,
-        height: Math.max(
-          spanned.length ? 0 : lineHeight,
-          ...metrics.map((m) => baseline - m.ascent + m.lineHeight - top),
-        ),
-      };
+      const metrics = [...pieces, ...leadMarkers];
+      const above = Math.max(ascent, ...metrics.map((m) => m.ascent));
+      const below = Math.max(
+        lineHeight - ascent,
+        ...metrics.map((m) => m.descent),
+      );
+      return { baseline: top + above, height: above + below };
     };
     // a list's markers, right-aligned in its left padding widened to fit them;
     // the items with one are counted with all, as CSS does
@@ -331,7 +327,6 @@ export const layout = (
             x: x + left - gap - resolveTextWidth(text, font, fontSize),
             ascent,
             descent,
-            lineHeight,
           });
         }
       }
@@ -445,7 +440,6 @@ export const layout = (
                   // at the bottom of its block's text, as CSS's text-bottom
                   ascent: height - descent,
                   descent,
-                  lineHeight: height,
                   node: inline,
                   link,
                 });
@@ -486,10 +480,7 @@ export const layout = (
                 }
                 // A superscript or subscript is smaller, with its baseline moved: a superscript as high as the text around it, a subscript lowered.
                 const size = script ? fontSize * SCRIPT_SIZE : fontSize;
-                const { ascent, descent, lineHeight } = resolveMetrics(
-                  font,
-                  size,
-                );
+                const { ascent, descent } = resolveMetrics(font, size);
                 const rise =
                   script === "sup"
                     ? ascent * (1 / SCRIPT_SIZE - 1)
@@ -504,7 +495,6 @@ export const layout = (
                   fontSize: size,
                   ascent: ascent + rise,
                   descent: descent - rise,
-                  lineHeight,
                   color: colorOf(inline, "color", inlineStyle),
                   decorations: (["underline", "line-through"] as const).filter(
                     (line) => declared.includes(line),
@@ -565,7 +555,7 @@ export const layout = (
               0,
             );
 
-          // the lines by UAX #14; a forced break ending one counts for its height but isn't printed
+          // the lines by UAX #14; a forced break ending one isn't printed
           const breakLines = (): {
             readonly from: number;
             readonly end: number;
@@ -644,11 +634,6 @@ export const layout = (
             last,
           } of breakLines()) {
             const line = piecesIn(lineFrom, end);
-            // with the spaces dropped at its end; an empty line of the
-            // block's font
-            const spanned = piecesIn(lineFrom, breakEnd).map(
-              ({ piece }) => piece,
-            );
             // placed in visual order, painted in reading order, by the
             // embedding levels of the paragraph and UAX #9's rules for a line.
             // pdfkit shapes each word with fontkit, which turns a right-to-left
@@ -780,7 +765,10 @@ export const layout = (
               }
               previous = link;
             }
-            const { baseline, height } = lineOf(nextY, spanned);
+            const { baseline, height } = lineOf(
+              nextY,
+              line.map(({ piece }) => piece),
+            );
             const boxes = takeLead(contentX, nextY, baseline);
             for (const atom of atoms) {
               const { piece, text, added, x: partX } = atom;
@@ -794,7 +782,7 @@ export const layout = (
                       x: partX + piece.marginLeft,
                       y,
                       width: piece.width,
-                      height: piece.lineHeight,
+                      height: piece.ascent + piece.descent,
                     }
                   : {
                       type: "text",
@@ -988,10 +976,9 @@ type Piece = {
   // its range of the paragraph
   readonly start: number;
   readonly end: number;
-  // above and below the baseline; lineHeight adds a font's line gap
+  // above and below the baseline
   readonly ascent: number;
   readonly descent: number;
-  readonly lineHeight: number;
   readonly node: TNode;
   readonly link: TNode | undefined;
 } & (

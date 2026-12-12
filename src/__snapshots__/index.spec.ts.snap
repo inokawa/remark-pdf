@@ -8,8 +8,8 @@ exports[`e2e > accessibility > Tagged PDF without options 1`] = `
   "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
   "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
   "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) H2(#) P(# Formula[E = mc^2](#) #) P(Formula[\\frac{a}{b}](#))))",
-  "Root(Document(H2(#) P(Figure[A goes to B](#)) Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Note(Lbl(#) P(#))))",
-  "Root(Document(Note(Lbl(#) P(#))))",
+  "Root(Document(H2(#) P(Figure[A goes to B](#)) Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #)))",
+  "Root(Document(Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
 ]
 `;
 
@@ -29,7 +29,7 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 86 124 98] >>",
   "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 45 111 70] >>",
   "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 184 160 232] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 97 169 136] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [41 91 169 130] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
@@ -43,8 +43,8 @@ exports[`e2e > accessibility > Tagged PDF without options 3`] = `
   "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a4",
   "HeadLink3a4a5a6a7a8a9a10a11a12a5",
   "HeadLink13a14a15a16aOnepageCellCellMathInline  and a block:6",
-  "DiagramsABCDabcRoleSummaryDetails1. Footnote7",
-  "2. Footnote8",
+  "DiagramsABCDabcRoleSummaryDetails7",
+  "1. Footnote2. Footnote8",
 ]
 `;
 
@@ -340,21 +340,21 @@ exports[`e2e > footnotes 3`] = `
 [
   [
     "#user-content-fn-hi -> page 1, top 494",
-    "#user-content-fn-heading -> page 1, top 480",
-    "#user-content-fn-1 -> page 1, top 466",
-    "#user-content-fn-note-2 -> page 1, top 452",
-    "#user-content-fn-bignote -> page 1, top 438",
-    "#user-content-fn-3 -> page 1, top 355",
-    "#user-content-fn-4 -> page 1, top 341",
+    "#user-content-fn-heading -> page 1, top 481",
+    "#user-content-fn-1 -> page 1, top 467",
+    "#user-content-fn-note-2 -> page 1, top 453",
+    "#user-content-fn-bignote -> page 1, top 439",
+    "#user-content-fn-3 -> page 1, top 356",
+    "#user-content-fn-4 -> page 1, top 342",
     "#user-content-fn-5 -> page 1, top 328",
     "#user-content-fn-6 -> page 1, top 314",
     "https://example.com/",
     "#user-content-fn-link -> page 1, top 300",
     "#user-content-fn-bold -> page 1, top 286",
     "#user-content-fn-italic -> page 1, top 272",
-    "#user-content-fn-caf%C3%A9 -> page 1, top 258",
-    "#user-content-fn-%E6%B3%A81 -> page 1, top 244",
-    "#user-content-fn-html -> page 1, top 230",
+    "#user-content-fn-caf%C3%A9 -> page 1, top 259",
+    "#user-content-fn-%E6%B3%A81 -> page 1, top 245",
+    "#user-content-fn-html -> page 1, top 231",
     "https://example.com/",
   ],
 ]
@@ -635,14 +635,14 @@ custom content"
 exports[`e2e > html 4`] = `
 [
   "HTML -> page 1, left 40, top 802, expanded",
-  "  Markdown heading -> page 1, left 40, top 720",
+  "  Markdown heading -> page 1, left 40, top 721",
 ]
 `;
 
 exports[`e2e > html 5`] = `
 [
   [
-    "#markdown-heading -> page 1, top 720",
+    "#markdown-heading -> page 1, top 721",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
@@ -753,6 +753,7 @@ b
 www www www www www www www www www www www www www www www www www
 text more
 anchor
+below a small image
 a b
 c
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -853,9 +854,9 @@ exports[`e2e > link heading 3`] = `
     "#section-one-2 -> page 1, top 543",
     "#section-one-1 -> page 1, top 568",
     "#hello-world -> page 1, top 518",
-    "#foo -> page 1, top 491",
-    "#-bar -> page 1, top 465",
-    "#top -> page 1, top 385",
+    "#foo -> page 1, top 492",
+    "#-bar -> page 1, top 467",
+    "#top -> page 1, top 387",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -1260,7 +1261,7 @@ exports[`e2e > math with latexPlugin 3`] = `
 ]
 `;
 
-exports[`e2e > mermaid 15`] = `
+exports[`e2e > mermaid 16`] = `
 "Flowchart
 Get money
 One Two Three
@@ -1570,22 +1571,23 @@ Info
 Pele v1.13.0"
 `;
 
-exports[`e2e > mermaid 16`] = `
+exports[`e2e > mermaid 17`] = `
 [
   "Root(Document(H2(#) P(Figure[Described flowchart](#)) H2(#) P(Figure[Sequence](#))))",
   "Root(Document(H2(#) H2(#)))",
   "Root(Document(H2(#) H2(#) P(Figure[My working day](#)) H2(#) P(Figure[A Gantt Diagram](#))))",
   "Root(Document(H2(#) P(Figure[Pets adopted by volunteers](#)) H2(#) P(Figure[Reach and engagement of campaigns](#))))",
-  "Root(Document(H2(#) H2(#) H2(#) P(Figure[System Context diagram for Internet Banking System](#)) H2(#)))",
-  "Root(Document(H2(#) P(Figure[History of Social Media Platform](#)) H2(#)))",
+  "Root(Document(H2(#) H2(#) H2(#) P(Figure[System Context diagram for Internet Banking System](#))))",
+  "Root(Document(H2(#) H2(#) P(Figure[History of Social Media Platform](#)) H2(#)))",
   "Root(Document(H2(#) P(Figure[Sales Revenue](#)) H2(#)))",
   "Root(Document(H2(#) P(Figure[TCP Packet](#)) H2(#) H2(#)))",
   "Root(Document(H2(#) P(Figure[Restaurant Comparison](#)) H2(#)))",
   "Root(Document(H2(#) P(Figure[What makes a good feature](#)) H2(#)))",
   "Root(Document(H2(#) H2(#) P(Figure[Digit Definition](#)) H2(#)))",
   "Root(Document(H2(#) P(Figure[Tea Shop Value Chain](#))))",
-  "Root(Document(H2(#) P(Figure[Incident Response](#)) H2(#)))",
-  "Root(Document(H2(#) H2(#) H2(#)))",
+  "Root(Document(H2(#) P(Figure[Incident Response](#))))",
+  "Root(Document(H2(#) H2(#)))",
+  "Root(Document(H2(#) H2(#)))",
 ]
 `;
 
@@ -1599,8 +1601,8 @@ exports[`e2e > outline 1`] = `
 [
   "Title -> page 1, left 40, top 802, expanded",
   "  Section bold code -> page 1, left 40, top 774, expanded",
-  "    Deep -> page 1, left 40, top 748, expanded",
-  "      Deeper -> page 1, left 40, top 725",
+  "    Deep -> page 1, left 40, top 749, expanded",
+  "      Deeper -> page 1, left 40, top 726",
   "  見出し -> page 2, left 40, top 802",
   "Second -> page 2, left 40, top 776, expanded",
   "  Skipped level -> page 2, left 40, top 749",
@@ -2156,8 +2158,8 @@ exports[`e2e > toc 9`] = `
 [
   [
     "##heading-0 -> page 3, top 258",
-    "#introductionand-overview -> page 3, top 183",
-    "#introductionand-overview -> page 3, top 183",
+    "#introductionand-overview -> page 3, top 177",
+    "#introductionand-overview -> page 3, top 177",
     "#background -> page 4, top 258",
     "#-1 -> page 4, top 204",
     "#method -> page 5, top 258",
@@ -2204,7 +2206,7 @@ exports[`e2e > toc 10`] = `
 exports[`e2e > toc 11`] = `
 [
   "Logo -> page 3, left 40, top 258",
-  "Introduction and overview -> page 3, left 40, top 183, expanded",
+  "Introduction and overview -> page 3, left 40, top 177, expanded",
   "  Background -> page 4, left 40, top 258",
   "  !!! -> page 4, left 40, top 204",
   "  Method -> page 5, left 40, top 258, expanded",

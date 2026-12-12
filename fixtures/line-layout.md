@@ -16,6 +16,10 @@ w**w**w w**w**w w**w**w w**w**w w**w**w w**w**w w**w**w w**w**w w**w**w w**w**w 
 
 [![a](a.png)](https://example.com) [anchor](#anchor)
 
+<img src="a.png" alt="a" width="8">
+
+below a small image
+
 ```
 a  b
 c
