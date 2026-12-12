@@ -116,9 +116,9 @@ interface LayoutOptions {
         readonly descent?: number;
         readonly fontSize?: number;
     };
-    readonly maxImageHeight: number;
+    readonly keepWithNext: (node: TNode) => boolean;
 }
-export declare const layout: (root: TNode, x: number, width: number, { isAnchor, font: resolveFont, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, maxImageHeight, }: LayoutOptions) => BlockBox;
+export declare const layout: (root: TNode, x: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, keepWithNext, }: LayoutOptions) => BlockBox;
 interface Slice {
     readonly boxes: readonly FlowBox[];
     readonly frames: readonly FramedBox[];
