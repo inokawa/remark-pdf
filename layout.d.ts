@@ -104,6 +104,8 @@ interface LayoutOptions {
     readonly imageSize: (src: string) => {
         readonly width: number;
         readonly height: number;
+        readonly descent?: number;
+        readonly fontSize?: number;
     };
     readonly maxImageHeight: number;
 }

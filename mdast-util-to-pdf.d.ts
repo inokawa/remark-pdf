@@ -39,6 +39,8 @@ interface StyleOption {
 export type PdfImageData = Readonly<{
     width: number;
     height: number;
+    descent?: number;
+    fontSize?: number;
 } & ({
     type: "png" | "jpg";
     data: ArrayBuffer;
