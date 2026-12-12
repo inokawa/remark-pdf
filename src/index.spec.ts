@@ -1219,7 +1219,8 @@ describe("e2e", () => {
 
   it("svg sizes", async () => {
     // drawn at the size of the layout, not at their width and height in px,
-    // keeping their own preserveAspectRatio, and shrunk to a page
+    // keeping their own preserveAspectRatio, and shrunk to a page with
+    // what stays on it
     const svgs: Record<string, string> = {
       "tall.svg":
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="2000"><rect width="200" height="2000" fill="red"/><rect width="100" height="100" fill="blue"/></svg>',
@@ -1233,7 +1234,7 @@ describe("e2e", () => {
         load: async (url) => new TextEncoder().encode(svgs[url]).buffer,
       },
     }).process(
-      "a ![tall](tall.svg) b\n\n![stretched](none.svg)\n\nc ![page](page.svg) d",
+      "a ![tall](tall.svg) b\n\n![stretched](none.svg)\n\nc ![page](page.svg) d\n\n# with its image\n\n![tall](tall.svg)\n\n# with its table\n\n| a | b |\n|--|--|\n| c | ![tall](tall.svg) |\n| d | e |",
     );
     const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(Buffer.from(generated))) {

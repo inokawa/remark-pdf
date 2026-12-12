@@ -1080,10 +1080,13 @@ export async function mdastToPdf(
   }
   const contentHeight = height - margins.top - margins.bottom;
 
+  const keepWithNext = (node: TNode): boolean =>
+    headingLevel(structureOf(node)?.type) > 0;
   const flow = layout(
     tree,
     margins.left,
     width - margins.left - margins.right,
+    contentHeight,
     {
       // the elements links and the outline go to
       isAnchor: (node) =>
@@ -1092,7 +1095,7 @@ export async function mdastToPdf(
       metrics,
       textWidth,
       imageSize: (src) => images.get(src)!,
-      maxImageHeight: contentHeight,
+      keepWithNext,
     },
   );
 
@@ -1101,7 +1104,7 @@ export async function mdastToPdf(
     contentHeight,
     margins.top,
     (node) => node.attributes["dataPageBreak"] != null,
-    (node) => headingLevel(structureOf(node)?.type) > 0,
+    keepWithNext,
   );
   // the table of contents' page numbers, in place of their placeholders
   const pageTexts = new Map<TextBox, Pick<TextBox, "text" | "x">>();

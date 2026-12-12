@@ -208,7 +208,7 @@ interface LayoutOptions {
     readonly descent?: number;
     readonly fontSize?: number;
   };
-  readonly maxImageHeight: number;
+  readonly keepWithNext: (node: TNode) => boolean;
 }
 
 // of the font size around a superscript or subscript
@@ -219,19 +219,22 @@ export const layout = (
   root: TNode,
   x: number,
   width: number,
+  pageHeight: number,
   {
     isAnchor,
     font: resolveFont,
     metrics: resolveMetrics,
     textWidth: resolveTextWidth,
     imageSize,
-    maxImageHeight,
+    keepWithNext,
   }: LayoutOptions,
 ): BlockBox => {
   // what the first line laid out takes, leaving none: the markers of the
   // items and the anchors of the elements it starts
   let leadMarkers: Marker[] = [];
   let leadAnchors: TNode[] = [];
+  // the top of what stays on a page with it, as headings do
+  let leadTop: number | undefined;
   const takeLead = (
     startX: number,
     y: number,
@@ -252,6 +255,7 @@ export const layout = (
     }
     leadMarkers = [];
     leadAnchors = [];
+    leadTop = undefined;
     return boxes;
   };
   // what an element passes down to its content; scripts in scripts add up
@@ -302,8 +306,11 @@ export const layout = (
     x: number,
     y: number,
     width: number,
+    // the most it can have on a page
+    height: number,
     style: ComputedStyle,
   ): BlockBox => {
+    const top = leadTop ?? y;
     if (isAnchor(node)) {
       leadAnchors.push(node);
     }
@@ -389,6 +396,8 @@ export const layout = (
     }
     const contentX = x + left;
     const contentWidth = width - left - borderRightWidth - paddingRight;
+    let contentHeight =
+      height - borderTopWidth - paddingTop - paddingBottom - borderBottomWidth;
     let nextY = y + borderTopWidth + paddingTop;
     const children: FlowBox[] = [];
 
@@ -402,11 +411,20 @@ export const layout = (
         0,
       );
       let nextX = contentX;
+      const rowTop = leadTop;
       const boxes = childNodes.map((item, i) => {
         const itemStyle = childStyles[i]!;
         const { flexGrow = 0, flexBasis = 0 } = itemStyle;
         const itemWidth = flexBasis + (grow ? (free * flexGrow) / grow : 0);
-        const box = layoutBlock(item, nextX, nextY, itemWidth, itemStyle);
+        leadTop = rowTop;
+        const box = layoutBlock(
+          item,
+          nextX,
+          nextY,
+          itemWidth,
+          contentHeight,
+          itemStyle,
+        );
         nextX += itemWidth;
         return box;
       });
@@ -431,6 +449,11 @@ export const layout = (
           nextY += collapse(pending);
           pending = [];
 
+          // of an image in a line; whole, as sums of fractions may exceed the page
+          const maxHeight = Math.floor(
+            roomBeside(nextY - (leadTop ?? nextY), contentHeight) -
+              (lineHeight - ascent),
+          );
           const pieces: Piece[] = [];
           let paragraph = "";
           let column = 0;
@@ -487,7 +510,7 @@ export const layout = (
                 const scale = Math.min(
                   1,
                   contentWidth / size.width,
-                  maxImageHeight / size.height,
+                  maxHeight / size.height,
                 );
                 const height = size.height * scale;
                 const descent = ((image.descent ?? 0) * height) / image.height;
@@ -875,13 +898,21 @@ export const layout = (
         if (marker) {
           leadMarkers.push(marker);
         }
+        const lead = leadTop;
         const box = layoutBlock(
           child,
           contentX,
           nextY,
           contentWidth,
+          contentHeight,
           childStyle,
         );
+        if (child.tagName === "thead") {
+          // repeated on every page of the rows below
+          contentHeight = roomBeside(box.height, contentHeight);
+          // a heading above the table stays with the first row too
+          leadTop = lead == null ? lead : lead + box.height;
+        }
         children.push(box);
         nextY = box.y + box.height;
         pending = marginsAt(child, childStyle, "Bottom");
@@ -910,6 +941,12 @@ export const layout = (
         height: 0,
         children: takeLead(contentX, nextY, nextY),
       });
+    }
+
+    if (keepWithNext(node)) {
+      leadTop = top;
+    } else if (!children.length) {
+      leadTop = undefined;
     }
 
     return {
@@ -946,8 +983,13 @@ export const layout = (
       node,
     };
   };
-  return layoutBlock(root, x, 0, width, computedStyleOf(root));
+  return layoutBlock(root, x, 0, width, pageHeight, computedStyleOf(root));
 };
+
+// the height left on a page by what stays on it too, unless that takes more than a quarter, as CSS limits the heads of tables
+// https://drafts.csswg.org/css-tables-3/#repeated-headers
+const roomBeside = (kept: number, height: number): number =>
+  kept <= height / 4 ? height - kept : height;
 
 // a box and all it holds, moved down by dy
 const lower = (box: BlockBox, dy: number): BlockBox => ({

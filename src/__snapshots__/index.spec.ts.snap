@@ -1674,10 +1674,16 @@ exports[`e2e > svg 2`] = `
 test"
 `;
 
-exports[`e2e > svg sizes 4`] = `
+exports[`e2e > svg sizes 7`] = `
 "a b
 
-c d"
+c d
+with its image
+with its table
+a b
+c
+a b
+d e"
 `;
 
 exports[`e2e > table head repeated on the pages of its body 3`] = `
