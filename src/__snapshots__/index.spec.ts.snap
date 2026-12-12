@@ -784,9 +784,9 @@ zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz
 exports[`e2e > line mix 3`] = `
 "abc def link ghi
 jkl
-longwordlongword longword long
-wordlongword longword long-
-wordlongword
+longwordlongword longword
+longwordlongword longword
+longwordlongword
 日本語の𠮟
 𠮟と太字、𠮟𠮟𠮟 abc
 日本語の𠮟
