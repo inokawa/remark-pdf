@@ -148,7 +148,7 @@ export const latexPlugin = (): RemarkPdfPlugin => {
           tagName: "div",
           properties: {
             className: [BLOCK_CLASS],
-            style: image ? "text-align: center" : "white-space: pre",
+            style: image && "text-align: center",
           },
           children: [image ?? { type: "text", value: node.value }],
         };

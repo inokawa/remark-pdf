@@ -8,6 +8,7 @@ import {
 } from "shiki";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
+import { CODE_BLOCK_CLASS } from "../../styles.js";
 import { warn } from "../../utils.js";
 
 export interface ShikiPluginOptions {
@@ -52,8 +53,7 @@ export const shikiPlugin = ({ theme }: ShikiPluginOptions): RemarkPdfPlugin => {
         }
         const pre = loaded.codeToHast(value, { lang, theme })
           .children[0] as hast.Element;
-        // the room around the code in the background
-        pre.properties["style"] += ";padding:8px";
+        pre.properties["className"] = [CODE_BLOCK_CLASS];
         return pre;
       },
     };

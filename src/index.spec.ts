@@ -347,6 +347,8 @@ describe("e2e", () => {
         "https://github.com/",
         "#header -> page 1, top 802",
         "https://example.com/",
+        "https://example.com/blocks",
+        "https://example.com/blocks",
       ],
     ]);
     expect(await getPdfText(generated)).toMatchSnapshot();
@@ -1241,6 +1243,15 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
+  });
+
+  it("toc with text styles", async () => {
+    const file = await processor({
+      toc: true,
+      textStyle: [[/\d+/g, { color: "#ff0000" }]],
+    }).process("# a");
+    // the entry and its page number
+    expect((await getPdfCharacters(file.value as Uint8Array))[0]).toBe("a2");
   });
 
   it("decorations propagated, as CSS does", async () => {

@@ -39,7 +39,7 @@ exports[`e2e > accessibility > Tagged PDF without options 3`] = `
 [
   "Heading2Text2Lists4Tables4Math6Diagrams71",
   "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation2",
-  "QuoteQuote in a quotecode(); 3",
+  "QuoteQuote in a quotecode();3",
   "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a2a4",
   "HeadLink3a4a5a6a7a8a9a10a11a12a5",
   "HeadLink13a14a15a16aOnepageCellCellMathInline  and a block:6",
@@ -820,7 +820,9 @@ exports[`e2e > link 2`] = `
 link to GitHub.com
 Sub Header
 This is link to header.
-This is link reference."
+This is link reference.
+Linked blocks
+with a paragraph"
 `;
 
 exports[`e2e > link heading 2`] = `
@@ -2223,7 +2225,7 @@ sit amet.
 exports[`e2e > toc 9`] = `
 [
   [
-    "##heading-0 -> page 3, top 258",
+    "##heading -> page 3, top 258",
     "#introductionand-overview -> page 3, top 172",
     "#introductionand-overview -> page 3, top 172",
     "#background -> page 4, top 258",
