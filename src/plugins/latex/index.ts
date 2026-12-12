@@ -17,6 +17,7 @@ const loadMathJax = async () => {
     { SVG },
     { liteAdaptor },
     { RegisterHTMLHandler },
+    { SerializedMmlVisitor },
     { MathJaxNewcmFont },
   ] = await Promise.all([
     import("@mathjax/src/js/mathjax.js"),
@@ -24,6 +25,7 @@ const loadMathJax = async () => {
     import("@mathjax/src/js/output/svg.js"),
     import("@mathjax/src/js/adaptors/liteAdaptor.js"),
     import("@mathjax/src/js/handlers/html.js"),
+    import("@mathjax/src/js/core/MmlTree/SerializedMmlVisitor.js"),
     import("@mathjax/mathjax-newcm-font/js/svg.js"),
     import("@mathjax/src/js/input/tex/base/BaseConfiguration.js"),
     import("@mathjax/src/js/input/tex/ams/AmsConfiguration.js"),
@@ -61,7 +63,7 @@ const loadMathJax = async () => {
       }),
       OutputJax: svg,
     });
-  return { adaptor, createDocument };
+  return { adaptor, createDocument, visitor: new SerializedMmlVisitor() };
 };
 
 /**
@@ -77,8 +79,13 @@ export const latexPlugin = (): RemarkPdfPlugin => {
     prefix + (type === "math" ? "$$" : "$") + value;
 
   return async ({ root, file, images, readImage }) => {
-    const { adaptor, createDocument } = await (mathJax ??= loadMathJax());
+    const { adaptor, createDocument, visitor } = await (mathJax ??=
+      loadMathJax());
     const doc = createDocument();
+    let mathml = "";
+    doc.inputJax[0]!.postFilters.add(({ data }: any) => {
+      mathml = visitor.visitTree(data.root);
+    });
 
     const nodes: MathNode[] = [];
     visit(root, (node) => {
@@ -122,6 +129,7 @@ export const latexPlugin = (): RemarkPdfPlugin => {
           ...image,
           descent: (-align / height) * image.height,
           fontSize: 12,
+          mathml,
         });
       }
     }

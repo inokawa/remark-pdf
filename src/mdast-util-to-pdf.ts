@@ -127,6 +127,8 @@ export type PdfImageData = Readonly<
     descent?: number;
     // the font size it is made for, to scale with the text around it
     fontSize?: number;
+    // what it shows, if it is math
+    mathml?: string;
   } & (
     | {
         type: "png" | "jpg";
@@ -1329,6 +1331,8 @@ const paintPages = (
   let hidden = 0;
   // of the images and the tables that are on one page
   const bboxes = new Map<Tag, PDFKit.Mixins.StructureElementOptions["bbox"]>();
+  // of the formulas
+  const mathmls = new Map<Tag, string | undefined>();
   const elementOf = (tag: Tag): PDFKit.PDFStructureElement => {
     const { type, parent, children, alt, attributes } = tag;
     const container = parent && elementOf(parent);
@@ -1352,6 +1356,18 @@ const paintPages = (
     if (type === "Note") {
       // PDF/UA requires it
       element.dictionary.data["ID"] = new String(`note-${notes++}`);
+    }
+    const mathml = mathmls.get(tag);
+    // PDF/A-2 embeds only PDF/A files
+    if (mathml && doc.options.subset !== "PDF/A-2a") {
+      element.dictionary.data["AF"] = [
+        doc.file(new TextEncoder().encode(mathml), {
+          name: "formula.mml",
+          type: "application/mathml+xml",
+          relationship: "Supplement",
+          hidden: true,
+        }),
+      ];
     }
     if (container) {
       container.add(element);
@@ -1510,6 +1526,10 @@ const paintPages = (
                 child.x + child.width,
                 top + child.height,
               ]);
+              mathmls.set(
+                child.node.tag,
+                images.get(child.node.properties.src!)?.mathml,
+              );
             }
             // pdfkit marks what a function added to an element paints as
             // its content
