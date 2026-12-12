@@ -589,13 +589,17 @@ export const layout = (
             piece.type === "image"
               ? piece.marginLeft + piece.width + piece.marginRight
               : resolveTextWidth(text, piece.font, piece.fontSize);
-          const widthOf = (from: number, to: number): number =>
-            piecesIn(from, to).reduce(
+          // as a line, which prints a hyphen for a soft one at its end
+          const widthOf = (from: number, end: number): number =>
+            piecesIn(from, end).reduce(
               (acc, { piece, from, to }) =>
                 acc +
                 partWidth(
                   piece,
-                  paragraph.slice(from, to).replaceAll(SOFT_HYPHEN, ""),
+                  paragraph.slice(from, to).replaceAll(SOFT_HYPHEN, "") +
+                    (to === end && paragraph[end - 1] === SOFT_HYPHEN
+                      ? "-"
+                      : ""),
                 ),
               0,
             );
@@ -751,22 +755,18 @@ export const layout = (
             }
             let extent = atoms.reduce((acc, { width }) => acc + width, 0);
             const tail = atoms.at(-1);
-            if (hyphenated && tail?.piece.type === "text") {
-              const { piece } = tail;
-              const hyphenWidth =
-                resolveTextWidth(tail.text + "-", piece.font, piece.fontSize) -
-                tail.width;
-              if (extent + hyphenWidth <= contentWidth) {
-                atoms.push({
-                  piece,
-                  text: "-",
-                  width: hyphenWidth,
-                  added: true,
-                  place: tail.place + 0.5,
-                  x: 0,
-                });
-                extent += hyphenWidth;
-              }
+            const piece = line.at(-1)?.piece;
+            if (hyphenated && tail && piece?.type === "text") {
+              const width = widthOf(lineFrom, end) - extent;
+              atoms.push({
+                piece,
+                text: "-",
+                width,
+                added: true,
+                place: tail.place + 0.5,
+                x: 0,
+              });
+              extent += width;
             }
             const rtl =
               embedding.paragraphs.find((p) => lineFrom <= p.end)?.level === 1;
