@@ -6,7 +6,7 @@
 
 > **ToPngFn** = (`options`) => `Promise`\<`ArrayBuffer` \| `Uint8Array`\>
 
-Defined in: [utils.ts:12](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/utils.ts#L12)
+Defined in: [utils.ts:12](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/utils.ts#L12)
 
 ## Parameters
 

@@ -4,7 +4,7 @@
 
 # Interface: PdfOptions
 
-Defined in: [mdast-util-to-pdf.ts:334](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L334)
+Defined in: [mdast-util-to-pdf.ts:339](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L339)
 
 ## Properties
 
@@ -12,7 +12,7 @@ Defined in: [mdast-util-to-pdf.ts:334](https://github.com/inokawa/remark-pdf/blo
 
 > `optional` **title?**: `string`
 
-Defined in: [mdast-util-to-pdf.ts:338](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L338)
+Defined in: [mdast-util-to-pdf.ts:343](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L343)
 
 Title of the document.
 
@@ -22,7 +22,7 @@ Title of the document.
 
 > `optional` **author?**: `string`
 
-Defined in: [mdast-util-to-pdf.ts:342](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L342)
+Defined in: [mdast-util-to-pdf.ts:347](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L347)
 
 Author of the document.
 
@@ -32,7 +32,7 @@ Author of the document.
 
 > `optional` **lang?**: `string`
 
-Defined in: [mdast-util-to-pdf.ts:346](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L346)
+Defined in: [mdast-util-to-pdf.ts:351](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L351)
 
 Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
 
@@ -42,7 +42,7 @@ Language of the document, as a BCP 47 language tag (e.g. `"en"`, `"ja"`).
 
 > `optional` **standards?**: `PdfStandard`[]
 
-Defined in: [mdast-util-to-pdf.ts:352](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L352)
+Defined in: [mdast-util-to-pdf.ts:357](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L357)
 
 Standards to declare the document conforms to, one of PDF/A at most.
 They require all `fonts` to be custom fonts, and PDF/UA-1 requires `title` and `lang`.
@@ -54,7 +54,7 @@ PDF/UA-1 isn't declared, with a warning, for headings that don't start at h1 or 
 
 > `optional` **fonts?**: (`StandardFontType` \| `CustomFont`)[]
 
-Defined in: [mdast-util-to-pdf.ts:357](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L357)
+Defined in: [mdast-util-to-pdf.ts:362](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L362)
 
 Standard fonts or provided custom fonts.
 
@@ -70,7 +70,7 @@ Standard fonts or provided custom fonts.
 
 > `optional` **size?**: `"A0"` \| `"A1"` \| `"A2"` \| `"A3"` \| `"A4"` \| `"A5"` \| `"A6"` \| `"A7"` \| `"A8"` \| `"A9"` \| `"A10"` \| `"B0"` \| `"B1"` \| `"B2"` \| `"B3"` \| `"B4"` \| `"B5"` \| `"B6"` \| `"B7"` \| `"B8"` \| `"B9"` \| `"B10"` \| `"C0"` \| `"C1"` \| `"C2"` \| `"C3"` \| `"C4"` \| `"C5"` \| `"C6"` \| `"C7"` \| `"C8"` \| `"C9"` \| `"C10"`
 
-Defined in: [mdast-util-to-pdf.ts:363](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L363)
+Defined in: [mdast-util-to-pdf.ts:368](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L368)
 
 Page size.
 https://pdfkit.org/docs/paper_sizes.html
@@ -87,7 +87,7 @@ A4
 
 > `optional` **margin?**: `number` \| \{ `top?`: `number`; `left?`: `number`; `bottom?`: `number`; `right?`: `number`; \}
 
-Defined in: [mdast-util-to-pdf.ts:401](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L401)
+Defined in: [mdast-util-to-pdf.ts:406](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L406)
 
 Page margin.
 
@@ -103,7 +103,7 @@ Page margin.
 
 > `optional` **orientation?**: `"portrait"` \| `"landscape"`
 
-Defined in: [mdast-util-to-pdf.ts:407](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L407)
+Defined in: [mdast-util-to-pdf.ts:412](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L412)
 
 Page orientation.
 
@@ -119,7 +119,7 @@ Page orientation.
 
 > `optional` **pageNumbers?**: `boolean`
 
-Defined in: [mdast-util-to-pdf.ts:412](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L412)
+Defined in: [mdast-util-to-pdf.ts:417](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L417)
 
 Print the number of each page at the bottom center, in the default style.
 
@@ -135,7 +135,7 @@ false
 
 > `optional` **toc?**: `boolean` \| \{ `title?`: `string`; `depth?`: `1` \| `5` \| `2` \| `4` \| `6` \| `3`; \}
 
-Defined in: [mdast-util-to-pdf.ts:418](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L418)
+Defined in: [mdast-util-to-pdf.ts:423](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L423)
 
 Put a table of contents at the start, followed by a page break: the
 headings down to `depth`, with their page numbers.
@@ -152,7 +152,7 @@ false
 
 > `optional` **spacing?**: `number`
 
-Defined in: [mdast-util-to-pdf.ts:423](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L423)
+Defined in: [mdast-util-to-pdf.ts:428](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L428)
 
 Spacing after Paragraphs.
 
@@ -168,7 +168,7 @@ undefined
 
 > `optional` **thematicBreak?**: `ThematicBreakStyle`
 
-Defined in: [mdast-util-to-pdf.ts:430](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L430)
+Defined in: [mdast-util-to-pdf.ts:435](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L435)
 
 How thematic break (`---`) is rendered.
 - `"line"`: a horizontal line.
@@ -186,7 +186,7 @@ How thematic break (`---`) is rendered.
 
 > `optional` **styles?**: `Partial`\<`StyleOption`\> & `object`
 
-Defined in: [mdast-util-to-pdf.ts:434](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L434)
+Defined in: [mdast-util-to-pdf.ts:439](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L439)
 
 Styles that override the defaults.
 
@@ -202,7 +202,7 @@ Styles that override the defaults.
 
 > `optional` **textStyle?**: `TextStyleMatcher`[]
 
-Defined in: [mdast-util-to-pdf.ts:438](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L438)
+Defined in: [mdast-util-to-pdf.ts:443](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L443)
 
 An option to find text and apply style (e.g. font to emoji)
 
@@ -212,7 +212,7 @@ An option to find text and apply style (e.g. font to emoji)
 
 > `optional` **image?**: `boolean` \| [`ImageOptions`](ImageOptions.md)
 
-Defined in: [mdast-util-to-pdf.ts:443](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L443)
+Defined in: [mdast-util-to-pdf.ts:448](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L448)
 
 Embed images of `image` / `imageReference` nodes and of html. `png`, `jpg` and `svg` are supported.
 Images are not embedded if not set.
@@ -223,6 +223,6 @@ Images are not embedded if not set.
 
 > `optional` **plugins?**: [`RemarkPdfPlugin`](../type-aliases/RemarkPdfPlugin.md)[]
 
-Defined in: [mdast-util-to-pdf.ts:447](https://github.com/inokawa/remark-pdf/blob/71bac5d199e904872efcac6e0d4bb095c8d247cb/src/mdast-util-to-pdf.ts#L447)
+Defined in: [mdast-util-to-pdf.ts:452](https://github.com/inokawa/remark-pdf/blob/464eadcc14ea433b26f5442019f6f06e3e469ef5/src/mdast-util-to-pdf.ts#L452)
 
 Plugins to customize how mdast nodes are compiled.
