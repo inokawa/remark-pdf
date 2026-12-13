@@ -293,6 +293,199 @@ i bi 太字
 日本語 abc def"
 `;
 
+exports[`e2e > font fallback > custom 2`] = `
+"Heading 日本     
+Hello 日本 and         , bold 日本 שלום,
+italic 日本, code 日本 and link 日本.
+日本 and English: 日本日本日本日本日本日本日本日本日本 English 日本日本日本日本日本日本
+日本日本日本 English 日本日本日本日本日本日本日本日本日本 English 日本日本日本日本日本日
+本日本日本日本 English
+• item
+• 日本
+1.     
+head 日本     
+cell 日本 1
+const a = "日本"; // 日本
+− // a tab
+- // a tab
+xa日b ya日b a日b a日b
+composed: résumé が ḗ ğ, variants of characters: ά 神神葛󠄀
+hyphens and spaces: −10 a-b 1 234 5 km c
+breaking no line: 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km
+in some fonts: Dvořák, Łódź,  stanbul, Müller, a → b, x   y, ✓ α
+a line break between ideographs: 日本日本日本日本
+in no font: a b  
+日 → 本 end
+1"
+`;
+
+exports[`e2e > font fallback > custom 3`] = `
+[
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "ש"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "ל"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "ו"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "ם"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "ḗ"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "ğ"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "İ"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "≤"",
+  "Font "ipaexg00401/ipaexg.ttf" has no glyph for "😀"",
+]
+`;
+
+exports[`e2e > font fallback > custom to standard 2`] = `
+"Heading    שלום
+Hello    and שלוםשלום , bold    שלום, italic
+  , code    and link   .
+   and English:                    English                    English                   
+English                    English
+• item
+•   
+1. שלום
+head    שלום
+cell    1
+const a = "  "; //   
+- // a tab
+- // a tab
+xa b ya b a b a b
+composed: résumé      , variants of characters:      
+hyphens and spaces: -10 a-b 1 234 5 km c
+breaking no line: 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km
+in some fonts: Dvo ák,  ód ,  stanbul, Müller, a   b, x   y,    
+a line break between ideographs:         
+in no font: a b  
+end
+1"
+`;
+
+exports[`e2e > font fallback > custom to standard 3`] = `
+[
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "日"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "本"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "が"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "ḗ"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "ğ"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "ά"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "神"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "神"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "葛"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "ř"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "Ł"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "ź"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "İ"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "→"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "≤"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "✓"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "α"",
+  "Font "NotoSansHebrew/NotoSansHebrew-Regular.ttf" has no glyph for "😀"",
+  "Font "Helvetica" has no glyph for "日"",
+  "Font "Helvetica" has no glyph for "→"",
+  "Font "Helvetica" has no glyph for "本"",
+]
+`;
+
+exports[`e2e > font fallback > standard 2`] = `
+"Heading
+Hello and , bold , italic , code and link .
+and English: English English English English
+• item
+•
+1.
+head
+cell 1
+const a = ""; //
+- // a tab
+- // a tab
+xab yab ab ab
+composed: résumé , variants of characters:
+hyphens and spaces: -10 a-b 1 234 5 km c
+breaking no line: 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km
+in some fonts: Dvoák, ód, stanbul, Müller, a b, x y,
+a line break between ideographs:
+in no font: ab
+end
+1"
+`;
+
+exports[`e2e > font fallback > standard 3`] = `
+[
+  "Font "Helvetica" has no glyph for "日"",
+  "Font "Helvetica" has no glyph for "本"",
+  "Font "Helvetica" has no glyph for "ש"",
+  "Font "Helvetica" has no glyph for "ל"",
+  "Font "Helvetica" has no glyph for "ו"",
+  "Font "Helvetica" has no glyph for "ם"",
+  "Font "Helvetica-Bold" has no glyph for "日"",
+  "Font "Helvetica-Bold" has no glyph for "本"",
+  "Font "Helvetica-Bold" has no glyph for "ש"",
+  "Font "Helvetica-Bold" has no glyph for "ל"",
+  "Font "Helvetica-Bold" has no glyph for "ו"",
+  "Font "Helvetica-Bold" has no glyph for "ם"",
+  "Font "Helvetica-Oblique" has no glyph for "日"",
+  "Font "Helvetica-Oblique" has no glyph for "本"",
+  "Font "Helvetica" has no glyph for "が"",
+  "Font "Helvetica" has no glyph for "ḗ"",
+  "Font "Helvetica" has no glyph for "ğ"",
+  "Font "Helvetica" has no glyph for "ά"",
+  "Font "Helvetica" has no glyph for "神"",
+  "Font "Helvetica" has no glyph for "神"",
+  "Font "Helvetica" has no glyph for "葛"",
+  "Font "Helvetica" has no glyph for "ř"",
+  "Font "Helvetica" has no glyph for "Ł"",
+  "Font "Helvetica" has no glyph for "ź"",
+  "Font "Helvetica" has no glyph for "İ"",
+  "Font "Helvetica" has no glyph for "→"",
+  "Font "Helvetica" has no glyph for "≤"",
+  "Font "Helvetica" has no glyph for "✓"",
+  "Font "Helvetica" has no glyph for "α"",
+  "Font "Helvetica" has no glyph for "😀"",
+]
+`;
+
+exports[`e2e > font fallback > standard to custom 2`] = `
+"Heading 日本 שלום
+Hello 日本 and שלוםשלום , bold 日本 שלום, italic
+日本, code 日本 and link 日本.
+日本 and English: 日本日本日本日本日本日本日本日本日本 English 日本日本日本日本日本日本日
+本日本日本 English 日本日本日本日本日本日本日本日本日本 English 日本日本日本日本日本日本
+日本日本日本 English
+• item
+• 日本
+1. שלום
+head 日本 שלום
+cell 日本 1
+const a = "日本"; // 日本
+− // a tab
+- // a tab
+xa日b ya日b a日b a日b
+composed: résumé が , variants of characters: ά 神神葛󠄀
+hyphens and spaces: −10 a-b 1 234 5 km c
+breaking no line: 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km 1 234 567 km
+1 234 567 km
+in some fonts: Dvořák, Łódź, stanbul, Müller, a → b, x y, ✓ α
+a line break between ideographs: 日本日本日本日本
+in no font: ab
+日 → 本 end
+1"
+`;
+
+exports[`e2e > font fallback > standard to custom 3`] = `
+[
+  "Font "Helvetica" has no glyph for "ḗ"",
+  "Font "Helvetica" has no glyph for "ğ"",
+  "Font "Helvetica" has no glyph for "İ"",
+  "Font "Helvetica" has no glyph for "≤"",
+  "Font "Helvetica" has no glyph for "😀"",
+]
+`;
+
 exports[`e2e > fonts not registered 2`] = `
 "a
 b
@@ -317,7 +510,7 @@ Here is a link to the footnotes, whose heading is not printed.
 Complex Nested Footnotes
 This is a bold text11 and italic12.
 Footnotes with Labels of Any Characters
-Here is café13 and lè14 and html15.
+Here is café13 and 14 and html15.
 1. Here is the footnote definition.
 2. Heading.
 3. Footnote definition.
@@ -1654,14 +1847,14 @@ deserunt mollit anim id est laborum."
 `;
 
 exports[`e2e > right to left 2`] = `
-"      אבגדהו  
+"x abc אבגדהו y
 שלום א
 עולם ב
- 
+1
 שלום
 שלום
- 
-   "
+1
+abc"
 `;
 
 exports[`e2e > right to left 3`] = `
@@ -2164,7 +2357,7 @@ aaaaaa"
 `;
 
 exports[`e2e > text of svg in fonts 2`] = `
-"日本語 default
+"default
 courier
 bold"
 `;
@@ -2186,8 +2379,8 @@ A bold emoji: , an emphatic one: , a deleted one: , in inline code:
 • emphatic emoji:
 • deleted emoji:
 • inline code emoji:
-not checked: &
-checked: & _qõõ _•"
+not checked:
+checked:"
 `;
 
 exports[`e2e > toc 11`] = `

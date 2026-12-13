@@ -35,12 +35,14 @@ import GithubSlugger from "github-slugger";
 import { create as openFont } from "fontkit";
 import { toArrayBuffer, warn, type ToPngFn } from "./utils.js";
 import {
+  CONTROLS,
   layout,
   paginate,
   type Box,
   type TextBox,
   type Font,
   type Page,
+  type PrintedText,
 } from "./layout.js";
 import {
   buildTree,
@@ -84,12 +86,22 @@ type RegisteredFont = {
   bolditalic?: string;
 };
 
+// the characters no glyph is painted for
+const GLYPHLESS = /[\p{Cc}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
+
+// the hyphens and spaces no line breaks after
+const NO_BREAK = /[\u00a0\u2007\u2011\u202f\u2212]/;
+
+// isn't printed, and keeps a line from breaking there
+const WORD_JOINER = "\u2060";
+
 // in em; below the baseline, the middles of the lines
-interface FaceMetrics {
+interface Face {
   readonly descent: number;
   readonly underline: number;
   readonly strike: number;
   readonly thickness: number;
+  readonly hasGlyph: (char: string) => boolean;
 }
 
 /**
@@ -291,6 +303,7 @@ export interface PdfOptions {
   standards?: PdfStandard[];
   /**
    * Standard fonts or provided custom fonts.
+   * The first is the default. A character that a font doesn't have is printed in the first of the others that has it.
    * @default "Helvetica"
    */
   fonts?: (StandardFontType | CustomFont)[];
@@ -720,7 +733,7 @@ export async function mdastToPdf(
     return name;
   };
   // a custom font's read once used, as pdfkit reads it
-  const faces = new Map<string, FaceMetrics>(
+  const faces = new Map<string, Face>(
     STANDARD_FONTS.map((font) => [
       font.name,
       // the AFM files' underline
@@ -729,9 +742,32 @@ export async function mdastToPdf(
         underline: 0.1,
         strike: -font.xHeight / 2000,
         thickness: 0.05,
+        // pdfkit documents no coverage of standard fonts; a character they
+        // lack measures 0
+        hasGlyph: (char) => doc.font(font.name).widthOfString(char) > 0,
       },
     ]),
   );
+  const faceOf = (name: string): Face => {
+    let face = faces.get(name);
+    if (!face) {
+      const file = openFont(new Uint8Array(fontFiles.get(name)!));
+      const em = file.unitsPerEm;
+      const thickness = file.underlineThickness / em;
+      const strike =
+        file["OS/2"]?.yStrikeoutPosition ?? (file.ascent + file.descent) / 2;
+      face = {
+        descent: -file.descent / em,
+        // the font's are the tops of the lines
+        underline: -file.underlinePosition / em + thickness / 2,
+        strike: -strike / em + thickness / 2,
+        thickness,
+        hasGlyph: (char) => file.hasGlyphForCodePoint(char.codePointAt(0)!),
+      };
+      faces.set(name, face);
+    }
+    return face;
+  };
   const fontMap = new Map<string, RegisteredFont>();
   for (const font of fonts) {
     if (typeof font !== "string") {
@@ -802,24 +838,74 @@ export async function mdastToPdf(
       italic: italic && face !== family.italic && face !== family.bolditalic,
     };
   };
+  // tried after a style's own font; Symbol and ZapfDingbats print other
+  // characters than the text's
+  const fallbacks = Array.from(fontMap.keys()).filter(
+    (name) => name !== "Symbol" && name !== "ZapfDingbats",
+  );
+  // kept, as it's asked for each grapheme cluster
+  const printedTexts = new Map<string, PrintedText>();
+  const missingGlyphs = new Set<string>();
+  // in the first font with the glyphs of the text, or else the style's own
+  const toPrinted = (
+    style: Pick<ComputedStyle, "font" | "bold" | "italic">,
+    source: string,
+  ): PrintedText => {
+    const key = [style.font, style.bold, style.italic, source].join("\0");
+    const known = printedTexts.get(key);
+    if (known) {
+      return known;
+    }
+    // pdfkit composes nothing in a standard font. Not a character alone, as
+    // normalize replaces some, such as \uFA19, with others
+    let chars = Array.from(source);
+    if (chars.length > 1) {
+      chars = Array.from(source.normalize());
+    }
+    const font =
+      [style.font, ...fallbacks]
+        .flatMap((font) => [
+          fontOf({ ...style, font }),
+          // a face may have fewer characters than its family's normal one
+          {
+            name: fontMap.get(font)!.normal,
+            bold: !!style.bold,
+            italic: !!style.italic,
+          },
+        ])
+        .find(({ name }) =>
+          chars.every(
+            (char) => GLYPHLESS.test(char) || faceOf(name).hasGlyph(char),
+          ),
+        ) ?? fontOf(style);
+    const { hasGlyph } = faceOf(font.name);
+    const text = chars
+      .map((char) => {
+        if (char.match(CONTROLS) || hasGlyph(char)) {
+          return char;
+        }
+        const plain = char
+          .replace(/[\u2010\u2011\u2212]/, "-")
+          .replace(/\p{Zs}/u, " ");
+        if (hasGlyph(plain)) {
+          return NO_BREAK.test(char) ? plain + WORD_JOINER : plain;
+        }
+        const message = `Font "${font.name}" has no glyph for "${char}"`;
+        if (!GLYPHLESS.test(char) && !missingGlyphs.has(message)) {
+          missingGlyphs.add(message);
+          warn(file, message);
+        }
+        // pdfkit writes a character a standard font lacks as other characters
+        return fontFiles.has(font.name) ? char : WORD_JOINER;
+      })
+      .join("");
+    const result = { text, font };
+    printedTexts.set(key, result);
+    return result;
+  };
   const metrics = (font: Font, fontSize: number) => {
     doc.font(font.name).fontSize(fontSize);
-    let face = faces.get(font.name);
-    if (!face) {
-      const file = openFont(new Uint8Array(fontFiles.get(font.name)!));
-      const em = file.unitsPerEm;
-      const thickness = file.underlineThickness / em;
-      const strike =
-        file["OS/2"]?.yStrikeoutPosition ?? (file.ascent + file.descent) / 2;
-      face = {
-        descent: -file.descent / em,
-        // the font's are the tops of the lines
-        underline: -file.underlinePosition / em + thickness / 2,
-        strike: -strike / em + thickness / 2,
-        thickness,
-      };
-      faces.set(font.name, face);
-    }
+    const face = faceOf(font.name);
     const descent = face.descent * fontSize;
     return {
       ascent: doc.currentLineHeight() - descent,
@@ -830,8 +916,7 @@ export async function mdastToPdf(
       thickness: face.thickness * fontSize,
     };
   };
-  const rootFont = fontOf(rootStyle);
-  const { ascent, descent } = metrics(rootFont, baseFontSize);
+  const { descent } = metrics(fontOf(rootStyle), baseFontSize);
   // as large and as low as the text of its item
   const checkbox = {
     type: "svg",
@@ -950,6 +1035,7 @@ export async function mdastToPdf(
       // the elements links and the outline go to
       isAnchor: (node) => !!(node.properties.id || node.properties[TITLE]),
       font: fontOf,
+      toPrinted,
       metrics,
       textWidth,
       imageSize: (node, fontSize) => {
@@ -968,17 +1054,14 @@ export async function mdastToPdf(
   // centered in the bottom margin
   const numbers = pageNumbers
     ? pages.map((_, i): TextBox => {
-        const text = String(i + 1);
+        const { text, font } = toPrinted(rootStyle, String(i + 1));
+        const { ascent, descent } = metrics(font, baseFontSize);
         return {
           type: "text",
-          x: (width - textWidth(text, rootFont, baseFontSize)) / 2,
+          x: (width - textWidth(text, font, baseFontSize)) / 2,
           y: height - (margins.bottom + ascent + descent) / 2,
           text,
-          format: {
-            font: rootFont,
-            fontSize: baseFontSize,
-            color: rootStyle.color,
-          },
+          format: { font, fontSize: baseFontSize, color: rootStyle.color },
         };
       })
     : [];
@@ -1023,19 +1106,17 @@ export async function mdastToPdf(
     numbers,
     pageTexts,
     images,
-    // the first font of an svg text's font-family list that is in fonts, or
-    // else the default font, which svg-to-pdfkit would replace with a
-    // standard font
-    (families, bold, italic) =>
-      fontOf({
-        font:
-          families
-            .split(",")
-            .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"))
-            .find((f) => fontMap.has(f)) ?? rootStyle.font,
-        bold,
-        italic,
-      }),
+    // the first font with the glyphs of all the svg's text, from the first of
+    // the font-family list that is in fonts, as svg-to-pdfkit takes a font for
+    // a text element, not for a glyph
+    (families, bold, italic, text) => {
+      const named = families
+        .split(",")
+        .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"))
+        .find((f) => fontMap.has(f));
+      return toPrinted({ font: named ?? rootStyle.font, bold, italic }, text)
+        .font;
+    },
   );
 
   if (hidden) {
@@ -1300,7 +1381,12 @@ const paintPages = (
   // the text and x some text boxes are painted with in place of their own
   pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
-  svgFont: (families: string, bold: boolean, italic: boolean) => Font,
+  svgFont: (
+    families: string,
+    bold: boolean,
+    italic: boolean,
+    text: string,
+  ) => Font,
 ): {
   // the levels of the headings that are in the structure
   readonly headings: readonly number[];
@@ -1442,6 +1528,23 @@ const paintPages = (
           // own, so that is passed on
           // image-size has found the tag
           const svgTag = /<svg\b[^>]*>/.exec(data.data)![0];
+          // what its text elements print
+          let text = "";
+          let depth = 0;
+          new Parser(
+            {
+              onopentag(name) {
+                if (name === "text") depth++;
+              },
+              onclosetag(name) {
+                if (name === "text") depth--;
+              },
+              ontext(value) {
+                if (depth) text += value;
+              },
+            },
+            { xmlMode: true },
+          ).end(data.data);
           SVGtoPDF(doc, data.data, box.x, y, {
             width: box.width,
             height: box.height,
@@ -1450,7 +1553,7 @@ const paintPages = (
                 svgTag,
               )?.[1] || "xMidYMid meet",
             fontCallback: (families, bold, italic, faux) => {
-              const font = svgFont(families, bold, italic);
+              const font = svgFont(families, bold, italic, text);
               faux.fauxBold = font.bold;
               faux.fauxItalic = font.italic;
               return font.name;

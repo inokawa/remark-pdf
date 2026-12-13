@@ -30,6 +30,11 @@ export interface Font {
   readonly italic: boolean;
 }
 
+export interface PrintedText {
+  readonly text: string;
+  readonly font: Font;
+}
+
 interface Decoration {
   readonly line: "underline" | "strike";
   // its middle, below the top of the text
@@ -95,6 +100,8 @@ interface Marker {
 interface LayoutOptions {
   readonly isAnchor: (node: ElementNode) => boolean;
   readonly font: (style: ComputedStyle) => Font;
+  // in the font of the style, or another that has its characters
+  readonly toPrinted: (style: ComputedStyle, text: string) => PrintedText;
   // lineHeight with the font's line gap, which ascent and descent are without
   readonly metrics: (
     font: Font,
@@ -140,6 +147,7 @@ export const layout = (
   {
     isAnchor,
     font: resolveFont,
+    toPrinted,
     metrics: resolveMetrics,
     textWidth: resolveTextWidth,
     imageSize,
@@ -173,8 +181,7 @@ export const layout = (
     const { fontSize, color, marginRight = 0 } = node.style;
     const end = contentX - marginRight;
     if (node.type === "text") {
-      const { text } = node;
-      const font = resolveFont(node.style);
+      const { text, font } = toPrinted(node.style, node.text);
       const { ascent, descent } = resolveMetrics(font, fontSize);
       const x = end - resolveTextWidth(text, font, fontSize);
       const format = { font, fontSize, color };
@@ -256,7 +263,6 @@ export const layout = (
     let paragraph = "";
     let column = 0;
     const visit = (inline: Node, outer: Inherited): void => {
-      const start = paragraph.length;
       const inherited = enter(inline, outer);
       const { scale, rise, decorations, link } = inherited;
       const fontSize = inline.style.fontSize * scale;
@@ -283,8 +289,8 @@ export const layout = (
           const descent = (natural.descent * height) / natural.height;
           pieces.push({
             type: "image",
-            start,
-            end: start + 1,
+            start: paragraph.length,
+            end: paragraph.length + 1,
             width: size.width * scale,
             ascent: height - descent + rise,
             descent: descent - rise,
@@ -309,29 +315,42 @@ export const layout = (
               }
             }
           }
-          if (!fontSize || !text) {
+          if (!fontSize) {
             return;
           }
-          const font = resolveFont(inline.style);
-          const metrics = resolveMetrics(font, fontSize);
-          const ascent = metrics.ascent + rise;
-          pieces.push({
-            type: "text",
-            start,
-            end: start + text.length,
-            font,
-            fontSize,
-            ascent,
-            descent: metrics.descent - rise,
-            color: inline.style.color,
-            decorations: decorations.map((d) => ({
-              ...d,
-              y: ascent + d.y,
-            })),
-            node: inline,
-            link,
-          });
-          paragraph += text;
+          // a piece per run of grapheme clusters in one font
+          const runs: { text: string; readonly font: Font }[] = [];
+          for (const { segment } of graphemes.segment(text)) {
+            const { text, font } = toPrinted(inline.style, segment);
+            const run = runs.at(-1);
+            if (run?.font.name === font.name) {
+              run.text += text;
+            } else {
+              runs.push({ text, font });
+            }
+          }
+          for (const { text, font } of runs) {
+            const metrics = resolveMetrics(font, fontSize);
+            const ascent = metrics.ascent + rise;
+            const start = paragraph.length;
+            paragraph += text;
+            pieces.push({
+              type: "text",
+              start,
+              end: paragraph.length,
+              font,
+              fontSize,
+              ascent,
+              descent: metrics.descent - rise,
+              color: inline.style.color,
+              decorations: decorations.map((d) => ({
+                ...d,
+                y: ascent + d.y,
+              })),
+              node: inline,
+              link,
+            });
+          }
           break;
         }
         default:
@@ -383,7 +402,7 @@ export const layout = (
           acc +
           partWidth(
             piece,
-            paragraph.slice(from, to).replaceAll(SOFT_HYPHEN, "") +
+            paragraph.slice(from, to).replace(CONTROLS, "") +
               (to === end && paragraph[end - 1] === SOFT_HYPHEN ? "-" : ""),
           ),
         0,
@@ -500,7 +519,7 @@ export const layout = (
               (justified || (odd && /\s/.test(paragraph[i - 1]!))))
           ) {
             const chars = Array.from(
-              paragraph.slice(start, i).replaceAll(SOFT_HYPHEN, ""),
+              paragraph.slice(start, i).replace(CONTROLS, ""),
               (c) => (odd && bidi.getMirroredCharacter(c)) || c,
             );
             if (chars.length) {
@@ -880,6 +899,10 @@ const marginsAt = (node: ElementNode, side: Side): number[] => {
 };
 
 const SOFT_HYPHEN = "\u00ad";
+
+// what only breaks and orders the text of lines, and isn't printed
+export const CONTROLS =
+  /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}\u00ad\u200b\u2060\ufeff]/gu;
 
 const NEWLINES = /[\r\n\u2028\u2029]+$/;
 
