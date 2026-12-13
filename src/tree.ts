@@ -316,11 +316,8 @@ export const buildTree = (
     whiteSpace: style.whiteSpace ?? parent.whiteSpace,
     textAlign: style.textAlign ?? parent.textAlign,
   });
-  // the text before in the line, which white space collapses with: a space
-  // at the line's start
-  let before = " ";
-  // the text before, if the space it ends with is a line break
-  let broken: TextNode | undefined;
+  // the texts and images of a line, as white space collapses across elements
+  let line: Node[] = [];
   // of the next item of each list
   const numbers = new Map<ElementNode, number>();
   const toMarker = (
@@ -361,26 +358,21 @@ export const buildTree = (
       parent: list,
     };
   };
-  const append = (
-    parent: ElementNode,
-    content: hast.RootContent,
-    ancestors: readonly hast.Element[],
-  ): void => {
-    if (content.type === "text") {
-      const pre = parent.style.whiteSpace === "pre";
-      const value = pre
-        ? content.value
-        : collapseWhiteSpace(before + content.value).slice(before.length);
-      // which isn't one before this text, as between East Asian scripts
-      const unspaced = broken?.text.slice(0, -1);
-      if (
-        broken &&
-        value &&
-        collapseWhiteSpace(`${unspaced}\n${value}`) === unspaced + value
-      ) {
-        const { children } = broken.parent;
-        children[children.indexOf(broken)] = { ...broken, text: unspaced! };
+  const endLine = (): void => {
+    const source = line
+      .map((node) => (node.type === "text" ? node.text : "\ufffc"))
+      .join("");
+    const pre = line[0]?.parent!.style.whiteSpace === "pre";
+    const collapsed = pre ? source : markWhiteSpace(source);
+    let end = 0;
+    for (const node of line) {
+      const from = end;
+      if (node.type !== "text") {
+        end++;
+        continue;
       }
+      end += node.text.length;
+      const value = collapsed.slice(from, end).replaceAll("\0", "");
       const matches = textStyles.flatMap(([pattern, style]) =>
         Array.from(value.matchAll(pattern), (match) => ({
           start: match.index,
@@ -390,36 +382,40 @@ export const buildTree = (
       );
       const cuts = new Set([0, ...matches.flatMap((m) => [m.start, m.end])]);
       const starts = Array.from(cuts).sort((a, b) => a - b);
-      starts.forEach((start, i) => {
+      // a node per style
+      const texts = starts.flatMap((start, i) => {
         const text = value.slice(start, starts[i + 1]);
-        if (!text) {
-          return;
-        }
-        parent.children.push({
-          type: "text",
-          style: computeStyle(
-            Object.assign(
-              {},
-              ...matches
-                .filter((m) => m.start <= start && start < m.end)
-                .map((m) => m.style),
-            ),
-            parent.style,
-          ),
-          tag: parent.tag,
-          parent,
-          text,
-        });
+        const style = Object.assign(
+          {},
+          ...matches
+            .filter((m) => m.start <= start && start < m.end)
+            .map((m) => m.style),
+        );
+        return text
+          ? { ...node, text, style: computeStyle(style, node.style) }
+          : [];
       });
-      if (value) {
-        const space = !pre && value.endsWith(" ");
-        before = pre ? "" : space ? " " : value;
-        const last = parent.children.at(-1);
-        broken =
-          space && last?.type === "text" && /[\r\n\f]\s*$/.test(content.value)
-            ? last
-            : undefined;
-      }
+      const { children } = node.parent;
+      children.splice(children.indexOf(node), 1, ...texts);
+    }
+    line = [];
+  };
+  const append = (
+    parent: ElementNode,
+    content: hast.RootContent,
+    ancestors: readonly hast.Element[],
+  ): void => {
+    if (content.type === "text") {
+      const { style, tag } = parent;
+      const text: TextNode = {
+        type: "text",
+        text: content.value,
+        style,
+        tag,
+        parent,
+      };
+      parent.children.push(text);
+      line.push(text);
     }
     if (content.type !== "element") {
       return;
@@ -471,17 +467,17 @@ export const buildTree = (
       marker: toMarker(content, tag, parent),
       children: [],
     };
-    if (type !== "inline") {
-      before = type === "image" ? "" : " ";
-      broken = undefined;
+    if (type === "image") {
+      line.push(node);
+    } else if (type !== "inline") {
+      endLine();
     }
     const path = [...ancestors, content];
     for (const child of children) {
       append(node, child, path);
     }
     if (type === "block") {
-      before = " ";
-      broken = undefined;
+      endLine();
     }
     parent.children.push(node);
   };
@@ -496,6 +492,7 @@ export const buildTree = (
   for (const content of contents) {
     append(root, content, []);
   }
+  endLine();
   return root;
 };
 
@@ -504,16 +501,23 @@ export const buildTree = (
 const EAST_ASIAN =
   "[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Bopomofo}\\p{scx=Yi}\\u3000-\\u303F\\uFF00-\\uFFEF]";
 const UNSPACED_BREAK = new RegExp(
-  `(?<=\\u200B)\\n|\\n(?=\\u200B)|(?<=${EAST_ASIAN})\\n(?=${EAST_ASIAN})`,
+  `(?<=\\u200B)\\n|\\n(?=\\0*\\u200B)|(?<=${EAST_ASIAN})\\n(?=\\0*${EAST_ASIAN})`,
   "gu",
 );
 
-// the white space of text collapsed as CSS does, but for the start of a line
-export const collapseWhiteSpace = (value: string): string =>
+// the white space of a line collapsed as CSS does, as long as it was, with
+// NULs, which HTML and markdown have none of, for what is removed
+const markWhiteSpace = (value: string): string =>
   value
-    .replace(/[ \t\r\n\f]+/g, (run) => (/[\r\n\f]/.test(run) ? "\n" : " "))
-    .replace(UNSPACED_BREAK, "")
+    .replace(/[ \t\r\n\f]+/g, (run) =>
+      (/[\r\n\f]/.test(run) ? "\n" : " ").padEnd(run.length, "\0"),
+    )
+    .replace(UNSPACED_BREAK, "\0")
+    .replace(/^[ \n]/, "\0")
     .replaceAll("\n", " ");
+
+export const collapseWhiteSpace = (value: string): string =>
+  markWhiteSpace(value).replaceAll("\0", "");
 
 // HTML's rules for parsing dimension values: a number, a percentage if "%"
 // follows, ignoring anything else after it
