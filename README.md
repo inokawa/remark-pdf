@@ -106,7 +106,7 @@ npx remark input.md --use remark-embed-images --use remark-pdf=image:true --outp
 
 ## Custom fonts
 
-[Standard fonts](https://pdfkit.org/docs/text.html#fonts) (`"Helvetica"` by default, `"Times"` and `"Courier"`) are built in, but only support Western European languages. For other languages such as Japanese, set a custom font that supports them to `fonts` option.
+[Standard fonts](https://pdfkit.org/docs/text.html#fonts) (`"Helvetica"` by default, `"Times"` and `"Courier"`) are built in, but only have characters for Western European languages such as English. For other characters such as Japanese, set a custom font that has them to `fonts` option.
 
 ```javascript
 const processor = unified()
