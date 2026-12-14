@@ -1,5 +1,5 @@
 import { VFile } from 'vfile';
-import { ToPngFn } from './utils.js';
+import { ToPngFn } from './shared.js';
 import { TextStyle } from './tree.js';
 import type * as mdast from "mdast";
 import type * as hast from "hast";
@@ -51,9 +51,11 @@ export type NodeBuilder<T extends KnownNodeType> = (node: Extract<mdast.RootCont
 export type NodeBuilders = {
     [K in KnownNodeType]?: NodeBuilder<K>;
 };
+export type WarnFn = (reason: string, node?: mdast.Nodes | hast.Nodes) => void;
 export type RemarkPdfPlugin = (ctx: Readonly<{
     root: mdast.Root;
     file: VFile;
+    warn: WarnFn;
     images: Map<string, PdfImageData | null>;
     readImage: (data: ArrayBuffer | Uint8Array, name: string) => Promise<PdfImageData | undefined>;
 }>) => Promise<NodeBuilders>;
