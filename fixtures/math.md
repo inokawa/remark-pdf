@@ -36,3 +36,7 @@ $$
 x<sup>$L$</sup>
 
 not LaTeX: $a & b$
+
+$$
+\label{a} \mathscr{L} = \mathbb{R}
+$$

@@ -60,6 +60,8 @@ const loadMathJax = async () => {
           "textmacros",
           "unicode",
         ],
+        // MathJax processes math again once the glyphs it needs are loaded
+        ignoreDuplicateLabels: true,
       }),
       OutputJax: svg,
     });
