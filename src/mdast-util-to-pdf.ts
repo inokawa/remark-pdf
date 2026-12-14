@@ -454,7 +454,6 @@ export async function mdastToPdf(
     );
   }
 
-  const baseColor = toColor(defaultColor) ? defaultColor : "black";
   const definition = definitions(root);
   const slugger = new GithubSlugger();
   const { load = loadWithFetch, toPng } =
@@ -653,14 +652,10 @@ export async function mdastToPdf(
       }
       const children: hast.ElementContent[] = [];
       (levels.at(-1)?.children ?? entries).push(
-        toTocEntry(String(properties["id"]), title, children, {
-          fontSize: baseFontSize,
-          color: baseColor,
-        }),
+        toTocEntry(String(properties["id"]), title, children, baseFontSize),
       );
       levels.push({ level, children });
     }
-    return;
   });
   if (entries.length) {
     if (caption) {
@@ -810,6 +805,7 @@ export async function mdastToPdf(
     }
   }
 
+  const baseColor = toColor(defaultColor) ? defaultColor : "black";
   // the first font, unless the default style has one registered
   const rootStyle: ComputedStyle = {
     ...defaultStyle,
@@ -1218,7 +1214,7 @@ const toTocEntry = (
   slug: string,
   title: string,
   nested: hast.ElementContent[],
-  { fontSize, color }: Pick<TextStyle, "fontSize" | "color">,
+  fontSize: number,
 ): hast.Element => ({
   type: "element",
   tagName: "div",
@@ -1247,7 +1243,7 @@ const toTocEntry = (
               type: "element",
               tagName: "a",
               properties: { href: "#" + slug },
-              data: { style: { color, underline: false } },
+              data: { style: { color: undefined, underline: false } },
               children: [{ type: "text", value: title }],
             },
           ],
@@ -1333,8 +1329,8 @@ const resolveLinks = (root: hast.Root): boolean => {
         ids.add(key);
       }
     }
-    const href = String(element.properties["href"] ?? "");
     if (element.tagName === "a") {
+      const href = String(element.properties["href"] ?? "");
       element.properties[CONTENTS] =
         collapseWhiteSpace(element.children.map(titleOf).join("")).trim() ||
         href;

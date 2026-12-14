@@ -100,8 +100,8 @@ const toTag = (element: hast.Element, parent: Tag): Tag => {
   const type =
     data?.structure !== undefined
       ? data.structure
-      : (STRUCTURE_TYPES.get(tagName) ?? null);
-  if (type === null) {
+      : STRUCTURE_TYPES.get(tagName);
+  if (!type) {
     return parent;
   }
   switch (type) {
@@ -222,9 +222,6 @@ export interface TextNode {
 }
 
 export type Node = ElementNode | TextNode;
-
-export const elementsOf = (node: ElementNode): ElementNode[] =>
-  node.children.filter((child) => child.type !== "text");
 
 // how an element is laid out, by HTML's phrasing content
 // https://html.spec.whatwg.org/multipage/dom.html#phrasing-content

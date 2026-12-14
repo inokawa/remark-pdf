@@ -1,7 +1,6 @@
 import { LineBreaker } from "linebreak";
 import bidiFactory from "bidi-js";
 import {
-  elementsOf,
   type Color,
   type ComputedStyle,
   type ElementNode,
@@ -675,8 +674,6 @@ export const layout = (
       paddingLeft = padding,
     } = node.style;
     const { tagName, children: childNodes } = node;
-    const font = resolveFont(node.style);
-    const { ascent, lineHeight } = resolveMetrics(font, node.style.fontSize);
     // the left padding, widened to fit the markers, numbers of as many digits
     // being as wide
     const left = childNodes.reduce((acc, child) => {
@@ -699,7 +696,7 @@ export const layout = (
     const inherited = enter(node, outer);
 
     if (display === "table-row") {
-      const cells = elementsOf(node);
+      const cells = childNodes.filter((child) => child.type !== "text");
       // the cells without a width share what the others leave
       const widths = cells.map(
         ({ style }) => style.width && lengthOf(style.width, contentWidth),
@@ -749,6 +746,10 @@ export const layout = (
           nextY += collapse(pending);
           pending = [];
 
+          const { ascent, lineHeight } = resolveMetrics(
+            resolveFont(node.style),
+            node.style.fontSize,
+          );
           // whole, as sums of fractions may exceed the page
           const maxHeight = Math.floor(
             roomBeside(nextY - (leadTop ?? nextY), contentHeight) -
