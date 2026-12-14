@@ -16,13 +16,6 @@ export type ToPngFn = (options: {
 }) => Promise<ArrayBuffer | Uint8Array>;
 
 /**
- * @internal
- */
-export const toArrayBuffer = (data: ArrayBuffer | Uint8Array): ArrayBuffer =>
-  // copies a view, as Node.js Buffer may be one of a shared pool
-  new Uint8Array(data).buffer;
-
-/**
  * Converts images to PNG with canvas. Works only on browser.
  */
 export const browserToPng = (async ({ buffer, width, height }) => {

@@ -1,7 +1,7 @@
 import type * as mdast from "mdast";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
-import { warn } from "../../utils.js";
+import { warn } from "../../shared.js";
 
 type ImageSource = ArrayBuffer | Uint8Array;
 

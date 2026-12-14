@@ -33,7 +33,7 @@ import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { create as openFont } from "fontkit";
-import { toArrayBuffer, warn, type ToPngFn } from "./utils.js";
+import { warn, type ToPngFn } from "./shared.js";
 import {
   CONTROLS,
   layout,
@@ -217,6 +217,10 @@ const CHECKED_CHECKBOX = "\0checkbox\0checked";
 
 const checkboxSvg = (checked: boolean, color: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${checked ? '<path d="M4.5 8.2 7 10.8 11.8 5.2" stroke-width="1.6"/>' : ""}</svg>`;
+
+const toArrayBuffer = (data: ArrayBuffer | Uint8Array): ArrayBuffer =>
+  // copies a view, as Node.js Buffer may be one of a shared pool
+  new Uint8Array(data).buffer;
 
 const PDF_A_STANDARDS = ["PDF/A-2a", "PDF/A-3a"] as const;
 

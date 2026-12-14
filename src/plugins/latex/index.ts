@@ -2,7 +2,7 @@ import type * as hast from "hast";
 import type { InlineMath, Math } from "mdast-util-math";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
-import { warn } from "../../utils.js";
+import { warn } from "../../shared.js";
 
 type MathNode = InlineMath | Math;
 
