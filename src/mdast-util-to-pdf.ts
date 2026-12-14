@@ -218,66 +218,6 @@ const CHECKED_CHECKBOX = "\0checkbox\0checked";
 const checkboxSvg = (checked: boolean, color: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-width="1.2"/>${checked ? '<path d="M4.5 8.2 7 10.8 11.8 5.2" stroke-width="1.6"/>' : ""}</svg>`;
 
-const readImage = async (
-  data: ArrayBuffer,
-  toPng: ToPngFn | undefined,
-  name: string,
-  file: VFile,
-  node?: hast.Element,
-): Promise<PdfImageData | undefined> => {
-  let size: ReturnType<typeof imageSize>;
-  try {
-    size = imageSize(new Uint8Array(data));
-  } catch (e) {
-    warn(file, `Failed to detect image type: ${name} ${e}`, node);
-    return;
-  }
-  const type = size.type!;
-  let { width, height } = size;
-  if (!width || !height) {
-    // an svg without a size of its own
-    warn(file, `Failed to load image: ${name} has no size`, node);
-    return;
-  }
-  if (type === "png" || type === "jpg") {
-    if (type === "jpg" && size.orientation != null && size.orientation > 4) {
-      // pdfkit applies EXIF orientation of jpeg only, drawing it rotated by 90 degrees
-      [width, height] = [height, width];
-    }
-    return {
-      type,
-      width: width * PX_TO_PT,
-      height: height * PX_TO_PT,
-      data,
-    };
-  }
-  if (type === "svg") {
-    return {
-      type,
-      width: width * PX_TO_PT,
-      height: height * PX_TO_PT,
-      data: new TextDecoder().decode(data),
-    };
-  }
-  if (!toPng) {
-    warn(file, `toPng option is required to embed ${type}: ${name}`, node);
-    return;
-  }
-  let png: ArrayBuffer;
-  try {
-    png = toArrayBuffer(await toPng({ buffer: data, width, height }));
-  } catch (e) {
-    warn(file, `Failed to convert image to png: ${name} ${e}`, node);
-    return;
-  }
-  return {
-    type: "png",
-    width: width * PX_TO_PT,
-    height: height * PX_TO_PT,
-    data: png,
-  };
-};
-
 const PDF_A_STANDARDS = ["PDF/A-2a", "PDF/A-3a"] as const;
 
 export type PdfStandard = (typeof PDF_A_STANDARDS)[number] | "PDF/UA-1";
@@ -458,6 +398,63 @@ export async function mdastToPdf(
   const slugger = new GithubSlugger();
   const { load = loadWithFetch, toPng } =
     typeof image === "object" ? image : {};
+  const readImage = async (
+    data: ArrayBuffer,
+    name: string,
+    node?: hast.Element,
+  ): Promise<PdfImageData | undefined> => {
+    let size: ReturnType<typeof imageSize>;
+    try {
+      size = imageSize(new Uint8Array(data));
+    } catch (e) {
+      warn(file, `Failed to detect image type: ${name} ${e}`, node);
+      return;
+    }
+    const type = size.type!;
+    let { width, height } = size;
+    if (!width || !height) {
+      // an svg without a size of its own
+      warn(file, `Failed to load image: ${name} has no size`, node);
+      return;
+    }
+    if (type === "png" || type === "jpg") {
+      if (type === "jpg" && size.orientation != null && size.orientation > 4) {
+        // pdfkit applies EXIF orientation of jpeg only, drawing it rotated by 90 degrees
+        [width, height] = [height, width];
+      }
+      return {
+        type,
+        width: width * PX_TO_PT,
+        height: height * PX_TO_PT,
+        data,
+      };
+    }
+    if (type === "svg") {
+      return {
+        type,
+        width: width * PX_TO_PT,
+        height: height * PX_TO_PT,
+        data: new TextDecoder().decode(data),
+      };
+    }
+    if (!toPng) {
+      warn(file, `toPng option is required to embed ${type}: ${name}`, node);
+      return;
+    }
+    let png: ArrayBuffer;
+    try {
+      png = toArrayBuffer(await toPng({ buffer: data, width, height }));
+    } catch (e) {
+      warn(file, `Failed to convert image to png: ${name} ${e}`, node);
+      return;
+    }
+    return {
+      type: "png",
+      width: width * PX_TO_PT,
+      height: height * PX_TO_PT,
+      data: png,
+    };
+  };
   const images = new Map<string, PdfImageData | null>();
   const pluginBuilders = await Promise.all(
     plugins.map((p) =>
@@ -465,8 +462,7 @@ export async function mdastToPdf(
         root,
         file,
         images,
-        readImage: (data, name) =>
-          readImage(toArrayBuffer(data), toPng, name, file),
+        readImage: (data, name) => readImage(toArrayBuffer(data), name),
       }),
     ),
   );
@@ -617,7 +613,7 @@ export async function mdastToPdf(
           warn(file, `Failed to load image: ${url} ${e}`, element);
           return;
         }
-        const loaded = await readImage(data, toPng, url, file, element);
+        const loaded = await readImage(data, url, element);
         if (loaded) {
           images.set(url, loaded);
         }
