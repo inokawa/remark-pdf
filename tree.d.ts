@@ -74,7 +74,6 @@ export interface TextNode {
     readonly parent: ElementNode;
 }
 export type Node = ElementNode | TextNode;
-export declare const elementsOf: (node: ElementNode) => ElementNode[];
 export declare const buildTree: (contents: readonly hast.RootContent[], rootStyle: ComputedStyle, hasFont: (font: string) => boolean, styleOf: (element: hast.Element, ancestors: readonly hast.Element[]) => Style, textStyles: readonly (readonly [pattern: RegExp, style: Style])[]) => ElementNode;
 export declare const collapseWhiteSpace: (value: string) => string;
 export declare const toColor: (value: string) => Color | undefined;
