@@ -15,6 +15,10 @@ export interface Font {
     readonly bold: boolean;
     readonly italic: boolean;
 }
+export interface PrintedText {
+    readonly text: string;
+    readonly font: Font;
+}
 interface Decoration {
     readonly line: "underline" | "strike";
     readonly y: number;
@@ -57,6 +61,7 @@ export type Box = FlowBox | LineChild;
 interface LayoutOptions {
     readonly isAnchor: (node: ElementNode) => boolean;
     readonly font: (style: ComputedStyle) => Font;
+    readonly toPrinted: (style: ComputedStyle, text: string) => PrintedText;
     readonly metrics: (font: Font, fontSize: number) => {
         readonly ascent: number;
         readonly descent: number;
@@ -72,7 +77,8 @@ interface LayoutOptions {
         readonly descent: number;
     };
 }
-export declare const layout: (root: ElementNode, x: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => BlockBox;
+export declare const layout: (root: ElementNode, x: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, toPrinted, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => BlockBox;
+export declare const CONTROLS: RegExp;
 interface Slice {
     readonly boxes: readonly FlowBox[];
     readonly frames: readonly BlockBox[];

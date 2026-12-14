@@ -97,6 +97,7 @@ export interface PdfOptions {
     standards?: PdfStandard[];
     /**
      * Standard fonts or provided custom fonts.
+     * The first is the default. A character that a font doesn't have is printed in the first of the others that has it.
      * @default "Helvetica"
      */
     fonts?: (StandardFontType | CustomFont)[];
