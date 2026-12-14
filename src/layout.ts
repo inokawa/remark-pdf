@@ -409,68 +409,19 @@ export const layout = (
       );
 
     // the lines by UAX #14; a forced break ending one isn't printed
-    const breakLines = (): {
-      readonly from: number;
-      readonly end: number;
-      readonly breakEnd: number;
+    let lineFrom = 0;
+    const breakLine = (to: number, breakEnd = to, forced = false): void => {
+      // spaces at the end don't count, nor, in pre, the ones past the line
+      let end = to;
+      while (
+        end > lineFrom &&
+        /\s/.test(paragraph[end - 1]!) &&
+        (!pre || widthOf(lineFrom, end) > width)
+      ) {
+        end--;
+      }
       // the last of the text or before a forced break, not justified
-      readonly last: boolean;
-    }[] => {
-      const lines: ReturnType<typeof breakLines> = [];
-      let lineFrom = 0;
-      const breakLine = (to: number, breakEnd = to, forced = false): void => {
-        // spaces at the end don't count, nor, in pre, the ones past the line
-        let end = to;
-        while (
-          end > lineFrom &&
-          /\s/.test(paragraph[end - 1]!) &&
-          (!pre || widthOf(lineFrom, end) > width)
-        ) {
-          end--;
-        }
-        lines.push({
-          from: lineFrom,
-          end,
-          breakEnd,
-          last: forced || breakEnd === paragraph.length,
-        });
-        lineFrom = breakEnd;
-      };
-      const breaker = new LineBreaker(paragraph);
-      let from = 0;
-      let opportunity;
-      while ((opportunity = breaker.nextBreak())) {
-        const { position, required } = opportunity;
-        const to =
-          from + paragraph.slice(from, position).replace(NEWLINES, "").length;
-        const visibleEnd = from + paragraph.slice(from, to).trimEnd().length;
-        if (widthOf(lineFrom, visibleEnd) > width) {
-          if (to > from && from > lineFrom) {
-            breakLine(from);
-          }
-          for (const { index, segment } of graphemes.segment(
-            paragraph.slice(from, visibleEnd),
-          )) {
-            const start = from + index;
-            if (
-              start > lineFrom &&
-              widthOf(lineFrom, start + segment.length) > width
-            ) {
-              breakLine(start);
-            }
-          }
-        }
-        if (required) {
-          breakLine(to, position, true);
-        }
-        from = position;
-      }
-      if (from > lineFrom) {
-        breakLine(from);
-      }
-      return lines;
-    };
-    for (const { from: lineFrom, end, breakEnd, last } of breakLines()) {
+      const last = forced || breakEnd === paragraph.length;
       const line = piecesIn(lineFrom, end);
       // placed in visual order, painted in reading order, by the
       // embedding levels of the paragraph and UAX #9's rules for a line.
@@ -649,6 +600,39 @@ export const layout = (
       }
       lines.push({ type: "line", y: nextY, height, children: boxes });
       nextY += height;
+      lineFrom = breakEnd;
+    };
+    const breaker = new LineBreaker(paragraph);
+    let from = 0;
+    let opportunity;
+    while ((opportunity = breaker.nextBreak())) {
+      const { position, required } = opportunity;
+      const to =
+        from + paragraph.slice(from, position).replace(NEWLINES, "").length;
+      const visibleEnd = from + paragraph.slice(from, to).trimEnd().length;
+      if (widthOf(lineFrom, visibleEnd) > width) {
+        if (to > from && from > lineFrom) {
+          breakLine(from);
+        }
+        for (const { index, segment } of graphemes.segment(
+          paragraph.slice(from, visibleEnd),
+        )) {
+          const start = from + index;
+          if (
+            start > lineFrom &&
+            widthOf(lineFrom, start + segment.length) > width
+          ) {
+            breakLine(start);
+          }
+        }
+      }
+      if (required) {
+        breakLine(to, position, true);
+      }
+      from = position;
+    }
+    if (from > lineFrom) {
+      breakLine(from);
     }
     return lines;
   };
