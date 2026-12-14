@@ -2,7 +2,6 @@ import type * as hast from "hast";
 import type { InlineMath, Math } from "mdast-util-math";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
-import { warn } from "../../shared.js";
 
 type MathNode = InlineMath | Math;
 
@@ -80,7 +79,7 @@ export const latexPlugin = (): RemarkPdfPlugin => {
   const keyOf = ({ type, value }: MathNode): string =>
     prefix + (type === "math" ? "$$" : "$") + value;
 
-  return async ({ root, file, images, readImage }) => {
+  return async ({ root, warn, images, readImage }) => {
     const { adaptor, createDocument, visitor } = await (mathJax ??=
       loadMathJax());
     const doc = createDocument();
@@ -116,7 +115,6 @@ export const latexPlugin = (): RemarkPdfPlugin => {
         }
       } catch (e) {
         warn(
-          file,
           `Failed to render LaTeX, falling back to text: ${e instanceof Error ? e.message : String(e)}`,
           node,
         );

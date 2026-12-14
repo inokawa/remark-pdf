@@ -33,7 +33,7 @@ import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
 import GithubSlugger from "github-slugger";
 import { create as openFont } from "fontkit";
-import { warn, type ToPngFn } from "./shared.js";
+import type { ToPngFn } from "./shared.js";
 import {
   CONTROLS,
   layout,
@@ -168,10 +168,13 @@ export type NodeBuilders = {
   [K in KnownNodeType]?: NodeBuilder<K>;
 };
 
+export type WarnFn = (reason: string, node?: mdast.Nodes | hast.Nodes) => void;
+
 export type RemarkPdfPlugin = (
   ctx: Readonly<{
     root: mdast.Root;
     file: VFile;
+    warn: WarnFn;
     images: Map<string, PdfImageData | null>;
     readImage: (
       data: ArrayBuffer | Uint8Array,
@@ -398,6 +401,9 @@ export async function mdastToPdf(
     );
   }
 
+  const warn: WarnFn = (reason, node) => {
+    file.message(reason, { place: node?.position, source: "remark-pdf" });
+  };
   const definition = definitions(root);
   const slugger = new GithubSlugger();
   const { load = loadWithFetch, toPng } =
@@ -411,14 +417,14 @@ export async function mdastToPdf(
     try {
       size = imageSize(new Uint8Array(data));
     } catch (e) {
-      warn(file, `Failed to detect image type: ${name} ${e}`, node);
+      warn(`Failed to detect image type: ${name} ${e}`, node);
       return;
     }
     const type = size.type!;
     let { width, height } = size;
     if (!width || !height) {
       // an svg without a size of its own
-      warn(file, `Failed to load image: ${name} has no size`, node);
+      warn(`Failed to load image: ${name} has no size`, node);
       return;
     }
     if (type === "png" || type === "jpg") {
@@ -442,14 +448,14 @@ export async function mdastToPdf(
       };
     }
     if (!toPng) {
-      warn(file, `toPng option is required to embed ${type}: ${name}`, node);
+      warn(`toPng option is required to embed ${type}: ${name}`, node);
       return;
     }
     let png: ArrayBuffer;
     try {
       png = toArrayBuffer(await toPng({ buffer: data, width, height }));
     } catch (e) {
-      warn(file, `Failed to convert image to png: ${name} ${e}`, node);
+      warn(`Failed to convert image to png: ${name} ${e}`, node);
       return;
     }
     return {
@@ -465,6 +471,7 @@ export async function mdastToPdf(
       p({
         root,
         file,
+        warn,
         images,
         readImage: (data, name) => readImage(toArrayBuffer(data), name),
       }),
@@ -528,15 +535,15 @@ export async function mdastToPdf(
         type: "element",
         tagName: "pre",
         properties: {},
-        children: [fallBackToText(node, file)],
+        children: [fallBackToText(node, warn)],
       }),
-      inlineMath: (_, node: InlineMath) => fallBackToText(node, file),
+      inlineMath: (_, node: InlineMath) => fallBackToText(node, warn),
       thematicBreak: (state, node: mdast.ThematicBreak) =>
         thematicBreak === "pagebreak"
           ? toPageBreak()
           : defaultHandlers.thematicBreak(state, node),
-      yaml: (_, node) => dropUnsupported(node, file),
-      toml: (_, node) => dropUnsupported(node, file),
+      yaml: (_, node) => dropUnsupported(node, warn),
+      toml: (_, node) => dropUnsupported(node, warn),
     }),
   }) as hast.Root;
   const footnotes = hastRoot.children.at(-1);
@@ -614,7 +621,7 @@ export async function mdastToPdf(
         try {
           data = toArrayBuffer(await load(url, file));
         } catch (e) {
-          warn(file, `Failed to load image: ${url} ${e}`, element);
+          warn(`Failed to load image: ${url} ${e}`, element);
           return;
         }
         const loaded = await readImage(data, url, element);
@@ -889,7 +896,7 @@ export async function mdastToPdf(
         const message = `Font "${font.name}" has no glyph for "${char}"`;
         if (!GLYPHLESS.test(char) && !missingGlyphs.has(message)) {
           missingGlyphs.add(message);
-          warn(file, message);
+          warn(message);
         }
         // pdfkit writes a character a standard font lacks as other characters
         return fontFiles.has(font.name) ? char : WORD_JOINER;
@@ -1117,7 +1124,6 @@ export async function mdastToPdf(
 
   if (hidden) {
     warn(
-      file,
       `Images without alt text are skipped by screen readers, as decoration: ${hidden}`,
     );
   }
@@ -1126,10 +1132,7 @@ export async function mdastToPdf(
       (level, i) => level <= (headings[i - 1] ?? 0) + 1,
     );
     if (!nested) {
-      warn(
-        file,
-        "Not declared PDF/UA-1: headings don't start at h1 or skip levels",
-      );
+      warn("Not declared PDF/UA-1: headings don't start at h1 or skip levels");
     } else {
       doc.appendXML(`
 <rdf:Description xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/" rdf:about="">
@@ -1180,13 +1183,12 @@ const titleOf = (node: hast.ElementContent): string =>
           ? " "
           : node.children.map(titleOf).join("");
 
-const dropUnsupported = (node: mdast.Nodes, file: VFile): undefined => {
-  warn(file, `${node.type} node is not supported without plugins.`, node);
+const dropUnsupported = (node: mdast.Nodes, warn: WarnFn): undefined => {
+  warn(`${node.type} node is not supported without plugins.`, node);
 };
 
-const fallBackToText = (node: Math | InlineMath, file: VFile): hast.Text => {
+const fallBackToText = (node: Math | InlineMath, warn: WarnFn): hast.Text => {
   warn(
-    file,
     `${node.type} node is not supported without plugins, falling back to text.`,
     node,
   );

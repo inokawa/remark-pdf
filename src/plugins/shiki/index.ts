@@ -8,7 +8,6 @@ import {
 } from "shiki";
 import { visit } from "unist-util-visit";
 import type { RemarkPdfPlugin } from "../../mdast-util-to-pdf.js";
-import { warn } from "../../shared.js";
 
 export interface ShikiPluginOptions {
   /**
@@ -23,7 +22,7 @@ export interface ShikiPluginOptions {
 export const shikiPlugin = ({ theme }: ShikiPluginOptions): RemarkPdfPlugin => {
   let highlighter: Promise<Highlighter> | undefined;
 
-  return async ({ root, file }) => {
+  return async ({ root, warn }) => {
     const langs = new Map<string, mdast.Code>();
     visit(root, "code", (node) => {
       if (node.lang) {
@@ -40,7 +39,7 @@ export const shikiPlugin = ({ theme }: ShikiPluginOptions): RemarkPdfPlugin => {
           await loaded.loadLanguage(lang as BundledLanguage);
         } catch (e) {
           // falling back to plain code
-          warn(file, String(e), node);
+          warn(String(e), node);
         }
       }),
     );
