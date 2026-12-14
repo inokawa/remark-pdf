@@ -106,7 +106,21 @@ npx remark input.md --use remark-embed-images --use remark-pdf=image:true --outp
 
 ## Custom fonts
 
-Use custom fonts by providing a `fonts` option. Use the fonts by name in your `styles` configurations; the font file will be autoselected based on the chosen `bold` and `italic` style specifications.
+[Standard fonts](https://pdfkit.org/docs/text.html#fonts) (`"Helvetica"` by default, `"Times"` and `"Courier"`) are built in, but only support Western European languages. For other languages such as Japanese, set a custom font that supports them to `fonts` option.
+
+```javascript
+const processor = unified()
+  .use(markdown)
+  .use(pdf, {
+    fonts: [
+      { name: "IPAex", normal: fs.readFileSync("/path/to/fonts/ipaexg.ttf") },
+    ],
+  });
+```
+
+If you set multiple fonts, the first one is the default, and characters it doesn't have are printed in the next font that has them.
+
+You can also use the fonts by name in your `styles` configurations; the font file will be autoselected based on the chosen `bold` and `italic` style specifications.
 
 For a variable font, set only `normal`. Bold and italic are synthesized from it.
 
@@ -121,10 +135,6 @@ const processor = unified()
   .use(pdf, {
     fonts: [
       {
-        name: "National Park",
-        normal: fs.readFileSync("/path/to/fonts/nationalpark-variablevf.ttf"),
-      },
-      {
         name: "Merriweather Sans",
         normal: fs.readFileSync("/path/to/fonts/merriweathersans-light.ttf"),
         bold: fs.readFileSync("/path/to/fonts/merriweathersans-bold.ttf"),
@@ -133,9 +143,13 @@ const processor = unified()
           "/path/to/fonts/merriweathersans-bolditalic.ttf",
         ),
       },
+      {
+        name: "National Park",
+        normal: fs.readFileSync("/path/to/fonts/nationalpark-variablevf.ttf"),
+      },
     ],
     styles: {
-      default: { font: "Merriweather Sans", italic: true },
+      default: { italic: true },
       head1: {
         bold: true,
         font: "National Park",
@@ -336,7 +350,7 @@ const processor = unified()
   });
 ```
 
-`fonts` have to be [custom fonts](#custom-fonts): the standards require fonts to be inside the PDF, which the default Helvetica can't be.
+`fonts` have to be [custom fonts](#custom-fonts): the standards require fonts to be inside the PDF, which the built-in fonts can't be.
 
 A missing or wrong option is an error. Headings that don't start at h1 or skip levels are reported in the [messages of the file](https://github.com/vfile/vfile#filemessages), and the PDF isn't marked as PDF/UA.
 

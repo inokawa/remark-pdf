@@ -63,5 +63,6 @@ declare module "fontkit" {
     readonly underlinePosition: number;
     readonly underlineThickness: number;
     readonly "OS/2"?: { readonly yStrikeoutPosition: number };
+    hasGlyphForCodePoint(codePoint: number): boolean;
   };
 }

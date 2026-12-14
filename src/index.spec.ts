@@ -340,6 +340,46 @@ describe("e2e", () => {
     expect(await getPdfLinks(generated)).toMatchSnapshot();
   });
 
+  describe("font fallback", () => {
+    const ipa = "ipaexg00401/ipaexg.ttf";
+    const hebrew = "NotoSansHebrew/NotoSansHebrew-Regular.ttf";
+    it.each([
+      ["standard", ["Helvetica"]],
+      ["custom", [ipa]],
+      ["standard to custom", ["Helvetica", ipa, hebrew, "Courier"]],
+      // not to Symbol, which has other characters at the codes of letters
+      ["custom to standard", [hebrew, "Symbol", "Helvetica"]],
+    ] as const)("%s", async (_, fonts) => {
+      const md = await fs.readFile(path.join(fixturesDir, "font-fallback.md"));
+      const svg = await fs.readFile(path.join(fixturesDir, "images/text.svg"));
+      const readFont = (font: string) =>
+        fs.readFile(path.join(fixturesDir, "fonts", font));
+      const file = await processor({
+        fonts: await Promise.all(
+          fonts.map(async (font) =>
+            font === ipa || font === hebrew
+              ? {
+                  name: font,
+                  normal: await readFont(font),
+                  // a bold without most characters of the normal
+                  bold: font === ipa ? await readFont(hebrew) : undefined,
+                }
+              : font,
+          ),
+        ),
+        styles: { code: { font: "Courier" }, inlineCode: { font: "Courier" } },
+        pageNumbers: true,
+        image: { load: async () => svg },
+      }).process(md);
+      const generated = file.value as Uint8Array;
+      for await (const page of await pdfToImage(generated)) {
+        expect(page).toMatchImageSnapshot();
+      }
+      expect(await getPdfText(generated)).toMatchSnapshot();
+      expect(file.messages.map((m) => m.reason)).toMatchSnapshot();
+    });
+  });
+
   it("heading", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading.md"));
     const file = await processor().process(md);
@@ -1507,7 +1547,7 @@ describe("e2e", () => {
         load: async () =>
           new TextEncoder().encode(
             '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100">' +
-              '<text x="0" y="20" font-family="Inter, sans-serif">日本語 default</text>' +
+              '<text x="0" y="20" font-family="Inter, sans-serif">default</text>' +
               '<text x="0" y="50" font-family="\'No Such\', Courier, monospace">courier</text>' +
               '<text x="0" y="80" font-family="Courier" font-weight="bold">bold</text>' +
               "</svg>",
