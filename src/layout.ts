@@ -141,6 +141,7 @@ const SUB_DROP = 1 / 6;
 export const layout = (
   root: ElementNode,
   x: number,
+  y: number,
   width: number,
   pageHeight: number,
   {
@@ -840,7 +841,7 @@ export const layout = (
       node,
     };
   };
-  return layoutBlock(root, x, 0, width, pageHeight, {
+  return layoutBlock(root, x, y, width, pageHeight, {
     scale: 1,
     rise: 0,
     decorations: [],
@@ -983,8 +984,8 @@ interface BreakableBox {
 export const paginate = (
   root: BlockBox,
   contentHeight: number,
-  contentTop: number,
 ): readonly Page[] => {
+  const contentTop = root.y;
   const breakables: BreakableBox[] = [];
   let order = 0;
   // the next box stays with the one before it

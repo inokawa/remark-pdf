@@ -1032,6 +1032,7 @@ export async function mdastToPdf(
   const flow = layout(
     tree,
     margins.left,
+    margins.top,
     width - margins.left - margins.right,
     contentHeight,
     {
@@ -1053,7 +1054,7 @@ export async function mdastToPdf(
     },
   );
 
-  const pages = paginate(flow, contentHeight, margins.top);
+  const pages = paginate(flow, contentHeight);
   // centered in the bottom margin
   const numbers = pageNumbers
     ? pages.map((_, i): TextBox => {
