@@ -533,7 +533,10 @@ const toTextAlign = (value: string): TextAlign | undefined =>
 const parseStyle = (css: string): Style => {
   const style: Style = {};
   for (const declaration of css.toLowerCase().split(";")) {
-    const [name, value = ""] = declaration.split(":").map((s) => s.trim());
+    const [name, value = ""] = declaration
+      .replace(/!\s*important\s*$/, "")
+      .split(":")
+      .map((s) => s.trim());
     if (!value || /var\(|currentcolor/.test(value)) {
       continue;
     }

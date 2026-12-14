@@ -101,16 +101,16 @@ export const latexPlugin = (): RemarkPdfPlugin => {
         continue;
       }
       images.set(key, null);
-      let svg: string;
+      let container;
       try {
-        svg = adaptor.innerHTML(
-          await doc.convertPromise(node.value, {
-            display: node.type === "math",
-          }),
-        );
-        const error = /\sdata-mjx-error="([^"]*)"/.exec(svg)?.[1];
-        if (error != null) {
-          throw new Error(error);
+        container = await doc.convertPromise(node.value, {
+          display: node.type === "math",
+        });
+        for (const g of adaptor.tags(container, "g")) {
+          const error = adaptor.getAttribute(g, "data-mjx-error");
+          if (error != null) {
+            throw new Error(error);
+          }
         }
       } catch (e) {
         warn(
@@ -120,11 +120,15 @@ export const latexPlugin = (): RemarkPdfPlugin => {
         );
         continue;
       }
-      const image = await readImage(new TextEncoder().encode(svg), node.value);
+      const image = await readImage(
+        new TextEncoder().encode(adaptor.innerHTML(container)),
+        node.value,
+      );
       if (image) {
         // both in ex, which is 6pt here as in text of 12pt
-        const align = Number(/vertical-align: ([-\d.]+)/.exec(svg)?.[1] ?? 0);
-        const height = Number(/\sheight="([\d.]+)/.exec(svg)?.[1]);
+        const svg = adaptor.tags(container, "svg")[0]!;
+        const align = parseFloat(adaptor.getStyle(svg, "vertical-align")) || 0;
+        const height = parseFloat(adaptor.getAttribute(svg, "height"));
         images.set(key, {
           ...image,
           descent: (-align / height) * image.height,

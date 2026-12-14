@@ -1526,14 +1526,14 @@ const paintPages = (
           // svg-to-pdfkit takes the width and height attributes of the svg,
           // in px, unless given preserveAspectRatio, which replaces the svg's
           // own, so that is passed on
-          // image-size has found the tag
-          const svgTag = /<svg\b[^>]*>/.exec(data.data)![0];
+          let svg: Record<string, string> | undefined;
           // what its text elements print
           let text = "";
           let depth = 0;
           new Parser(
             {
-              onopentag(name) {
+              onopentag(name, attributes) {
+                svg ??= attributes;
                 if (name === "text") depth++;
               },
               onclosetag(name) {
@@ -1549,9 +1549,7 @@ const paintPages = (
             width: box.width,
             height: box.height,
             preserveAspectRatio:
-              /\spreserveAspectRatio\s*=\s*["']([^"']*)["']/.exec(
-                svgTag,
-              )?.[1] || "xMidYMid meet",
+              svg?.["preserveAspectRatio"] || "xMidYMid meet",
             fontCallback: (families, bold, italic, faux) => {
               const font = svgFont(families, bold, italic, text);
               faux.fauxBold = font.bold;

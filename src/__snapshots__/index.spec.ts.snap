@@ -1455,7 +1455,8 @@ o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
 \\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega
 Lift L = C_L in a heading
-xL"
+xL
+not LaTeX: a & b"
 `;
 
 exports[`e2e > math with latexPlugin 2`] = `
@@ -1464,14 +1465,15 @@ exports[`e2e > math with latexPlugin 2`] = `
 ^\\infty\\f\\hat\\xi\\,e^{2 \\pi i \\xi x}
 \\,d\\xi
 Lift in a heading
-x"
+x
+not LaTeX: a & b"
 `;
 
 exports[`e2e > math with latexPlugin 3`] = `
 [
   "Root(Document(P(# Formula[L]{L}(#) # Formula[C_L]{CL}(#) #) P(Formula[L = \\frac{1}{2} \\rho v^2 S C_L]{L=12&#x3C1;v2SCL}(#)) P(Formula[i hbar \\frac{partial psi}{partial t} = H psi(x,t)]{ihbarpartialpsipartialt=Hpsi(x,t)}(#)) P(#) P(Formula[\\frac{a+b}{c+d}]{a+bc+d}(#)) P(Formula[\\sqrt[30]{a+\\sqrt{b+c}}]{a+b+c30}(#)) P(Formula[\\sum_{k=1}^{n} k=\\frac{n(n+1)}{2}]{&#x2211;k=1nk=n(n+1)2}(#)) P(Formula[ \\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\iota\\kappa\\lambda\\mu\\nu\\xi o\\pi\\rho\\sigma\\tau\\upsilon\\phi\\chi\\psi\\omega
 \\varepsilon\\vartheta\\varrho\\varsigma\\varphi
-\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega]{&#x3B1;&#x3B2;&#x3B3;&#x3B4;&#x3F5;&#x3B6;&#x3B7;&#x3B8;&#x3B9;&#x3BA;&#x3BB;&#x3BC;&#x3BD;&#x3BE;o&#x3C0;&#x3C1;&#x3C3;&#x3C4;&#x3C5;&#x3D5;&#x3C7;&#x3C8;&#x3C9;&#x3B5;&#x3D1;&#x3F1;&#x3C2;&#x3C6;&#x393;&#x394;&#x398;&#x39B;&#x39E;&#x3A0;&#x3A3;&#x3A5;&#x3A6;&#x3A8;&#x3A9;}(#)) H1(# Formula[L = C_L]{L=CL}(#) #) P(# Formula[L]{L}(#))))",
+\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Upsilon\\Phi\\Psi\\Omega]{&#x3B1;&#x3B2;&#x3B3;&#x3B4;&#x3F5;&#x3B6;&#x3B7;&#x3B8;&#x3B9;&#x3BA;&#x3BB;&#x3BC;&#x3BD;&#x3BE;o&#x3C0;&#x3C1;&#x3C3;&#x3C4;&#x3C5;&#x3D5;&#x3C7;&#x3C8;&#x3C9;&#x3B5;&#x3D1;&#x3F1;&#x3C2;&#x3C6;&#x393;&#x394;&#x398;&#x39B;&#x39E;&#x3A0;&#x3A3;&#x3A5;&#x3A6;&#x3A8;&#x3A9;}(#)) H1(# Formula[L = C_L]{L=CL}(#) #) P(# Formula[L]{L}(#)) P(#)))",
 ]
 `;
 

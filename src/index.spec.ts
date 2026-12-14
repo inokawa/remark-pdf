@@ -887,6 +887,10 @@ describe("e2e", () => {
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
     expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(file.messages.map((m) => m.reason)).toEqual([
+      "Failed to render LaTeX, falling back to text: Undefined control sequence \\f",
+      "Failed to render LaTeX, falling back to text: Misplaced &",
+    ]);
   });
 
   it("latex with latexPlugin", async () => {
@@ -1306,7 +1310,7 @@ describe("e2e", () => {
       "tall.svg":
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="2000"><rect width="200" height="2000" fill="red"/><rect width="100" height="100" fill="blue"/></svg>',
       "none.svg":
-        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100" viewBox="0 0 100 100" preserveAspectRatio="none"><circle cx="50" cy="50" r="50" fill="blue"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100" viewBox="0 0 100 100" aria-label="a > b" preserveAspectRatio="none"><circle cx="50" cy="50" r="50" fill="blue"/></svg>',
       "page.svg":
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 2000"><rect width="50" height="2000" fill="red"/></svg>',
     };
