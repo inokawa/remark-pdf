@@ -77,7 +77,7 @@ interface LayoutOptions {
         readonly descent: number;
     };
 }
-export declare const layout: (root: ElementNode, x: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, toPrinted, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => BlockBox;
+export declare const layout: (root: ElementNode, x: number, y: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, toPrinted, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => BlockBox;
 export declare const CONTROLS: RegExp;
 interface Slice {
     readonly boxes: readonly FlowBox[];
@@ -88,5 +88,5 @@ interface Slice {
     readonly repeated: boolean;
 }
 export type Page = readonly Slice[];
-export declare const paginate: (root: BlockBox, contentHeight: number, contentTop: number) => readonly Page[];
+export declare const paginate: (root: BlockBox, contentHeight: number) => readonly Page[];
 export {};
