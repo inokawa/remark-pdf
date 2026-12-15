@@ -771,7 +771,7 @@ exports[`e2e > heading pages 5`] = `
 ]
 `;
 
-exports[`e2e > html 3`] = `
+exports[`e2e > html 4`] = `
 "HTML
 Heading 1
 Heading 2
@@ -831,14 +831,14 @@ Picture in a link.
 custom content"
 `;
 
-exports[`e2e > html 4`] = `
+exports[`e2e > html 5`] = `
 [
   "HTML -> page 1, left 40, top 802, expanded",
   "  Markdown heading -> page 1, left 40, top 721",
 ]
 `;
 
-exports[`e2e > html 5`] = `
+exports[`e2e > html 6`] = `
 [
   [
     "#markdown-heading -> page 1, top 721",
@@ -848,6 +848,8 @@ exports[`e2e > html 5`] = `
   ],
   [
     "https://github.com/inokawa/remark-pdf",
+  ],
+  [
     "https://github.com/inokawa/remark-pdf",
   ],
 ]

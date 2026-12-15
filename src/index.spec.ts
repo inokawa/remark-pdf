@@ -1029,6 +1029,22 @@ describe("e2e", () => {
     expect(await getPdfLinks(generated)).toMatchSnapshot();
   });
 
+  it("cover", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "cover.md"));
+    const file = await processor().process(md);
+    for await (const page of await pdfToImage(file.value as Uint8Array)) {
+      expect(page).toMatchImageSnapshot();
+    }
+  });
+
+  it("background at a page break", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "background-break.md"));
+    const file = await processor().process(md);
+    for await (const page of await pdfToImage(file.value as Uint8Array)) {
+      expect(page).toMatchImageSnapshot();
+    }
+  });
+
   it("tag", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "tag.md"));
     const file = await processor().process(md);
