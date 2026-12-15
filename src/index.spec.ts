@@ -1037,6 +1037,50 @@ describe("e2e", () => {
     }
   });
 
+  it("cover with toc and page numbers", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "cover-toc.md"));
+    const file = await processor({
+      cover: true,
+      toc: { title: "Contents" },
+      pageNumbers: true,
+      // the cover page ends with a page break also then
+      thematicBreak: "line",
+    }).process(md);
+    const generated = file.value as Uint8Array;
+    for await (const page of await pdfToImage(generated)) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfOutline(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(file.messages).toEqual([]);
+  });
+
+  it("cover over pages", async () => {
+    const file = await processor({ cover: true, pageNumbers: true }).process(
+      "a\n\n".repeat(60) + "---\n\nb\n\n---\n\nc",
+    );
+    const pages = await getPdfCharacters(file.value as Uint8Array);
+    expect(pages.map((page) => page.replace(/a+/, "a"))).toEqual([
+      "a",
+      "a",
+      "b3",
+      "c4",
+    ]);
+  });
+
+  it("cover without a thematic break after it", async () => {
+    for (const md of ["# a", "<div>\n\na\n\n---\n\nb\n\n</div>"]) {
+      const file = await processor({ cover: true, pageNumbers: true }).process(
+        md,
+      );
+      expect(file.messages.map(({ reason }) => reason)).toEqual([
+        "No cover page because there is no thematicBreak after it.",
+      ]);
+      expect((await getPdfCharacters(file.value as Uint8Array))[0]).toBe("a1");
+    }
+  });
+
   it("background at a page break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "background-break.md"));
     const file = await processor().process(md);

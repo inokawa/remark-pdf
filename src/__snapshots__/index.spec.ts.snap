@@ -273,6 +273,36 @@ a b
 c d"
 `;
 
+exports[`e2e > cover with toc and page numbers 4`] = `
+"Annual Report 2026
+Example Inc.
+Contents
+Introduction 3
+Details 3
+2
+Introduction
+The body starts after the cover page.
+Details
+Lorem ipsum dolor sit amet.
+3"
+`;
+
+exports[`e2e > cover with toc and page numbers 5`] = `
+[
+  "Annual Report 2026 -> page 1, left 40, top 802",
+  "Introduction -> page 3, left 40, top 802, expanded",
+  "  Details -> page 3, left 40, top 747",
+]
+`;
+
+exports[`e2e > cover with toc and page numbers 6`] = `
+[
+  "Root(Document(H1(#) P(#)))",
+  "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(H1(#) P(#) H2(#) P(#)))",
+]
+`;
+
 exports[`e2e > decoration 2`] = `
 "aaa aaaaaaa aaaaaa aaaaaaaa aaaaaaaa aaaaaaa aaaa aaaaaaaa aaa aaaaaaaaaa aa a aa
 aa aaa aaaaa aaaa aaa*aa*aa_aa_a~~aa~~a
