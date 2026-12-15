@@ -674,8 +674,8 @@
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (76:0)
-&gt; 76 | export default {
+stories/playground.stories.tsx: (78:0)
+&gt; 78 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -698,6 +698,8 @@ import { shikiPlugin } from &quot;../src/plugins/shiki&quot;;
 import { mermaidPlugin } from &quot;../src/plugins/mermaid&quot;;
 // @ts-expect-error no type definition
 import readmeMd from &quot;../README.md?raw&quot;;
+// @ts-expect-error no type definition
+import coverMd from &quot;../fixtures/cover.md?raw&quot;;
 // @ts-expect-error no type definition
 import codeTs from &quot;../src/mdast-util-to-pdf.ts?raw&quot;;
 // @ts-expect-error no type definition
@@ -1075,6 +1077,10 @@ export const Readme: StoryObj = {
   render: () =&gt; &lt;Component text={readmeMd} /&gt;,
 };
 
+export const Cover: StoryObj = {
+  render: () =&gt; &lt;Component text={coverMd} /&gt;,
+};
+
 export const Code: StoryObj = {
   render: () =&gt; &lt;Component text={&quot;```ts\n&quot; + codeTs + &quot;\n```&quot;} /&gt;,
 };
@@ -1085,39 +1091,6 @@ export const Latex: StoryObj = {
 
 export const Mermaid: StoryObj = {
   render: () =&gt; &lt;Component text={mermaidMd} /&gt;,
-};
-
-export const Html: StoryObj = {
-  render: () =&gt; {
-    const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
-    const [html, setHtml] = useState(&quot;&quot;);
-    useEffect(() =&gt; {
-      (async () =&gt; {
-        const res = await fetch(url);
-        if (res.ok) {
-          const h = await res.text();
-          const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
-          const serializer = new XMLSerializer();
-          setHtml(
-            [...dom.body.childNodes]
-              .map((t) =&gt; serializer.serializeToString(t))
-              .join(&quot;\n&quot;),
-          );
-        } else {
-          setHtml(`${res.status}: ${res.statusText}`);
-        }
-      })();
-    }, []);
-    return html ? (
-      &lt;Component
-        text={`${url}
-
-${html}`}
-      /&gt;
-    ) : (
-      &lt;div&gt;loading...&lt;/div&gt;
-    );
-  },
 };
 </code></pre></div>
     </div>
@@ -1156,6 +1129,16 @@ ${html}`}
             </div>
             <div class="note ok">
               <div class="row">
+                <span class="ex-name">Cover</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const Cover = () =&gt; &lt;Component text={coverMd} /&gt;;</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
                 <span class="ex-name">Code</span>
                 <span class="badge ok">story ok</span>
               </div>
@@ -1182,45 +1165,6 @@ ${html}`}
               
               
               <pre><code>const Mermaid = () =&gt; &lt;Component text={mermaidMd} /&gt;;</code></pre>
-              
-            </div>
-            <div class="note ok">
-              <div class="row">
-                <span class="ex-name">Html</span>
-                <span class="badge ok">story ok</span>
-              </div>
-              
-              
-              <pre><code>const Html = () =&gt; {
-  const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
-  const [html, setHtml] = useState(&quot;&quot;);
-  useEffect(() =&gt; {
-    (async () =&gt; {
-      const res = await fetch(url);
-      if (res.ok) {
-        const h = await res.text();
-        const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
-        const serializer = new XMLSerializer();
-        setHtml(
-          [...dom.body.childNodes]
-            .map((t) =&gt; serializer.serializeToString(t))
-            .join(&quot;\n&quot;),
-        );
-      } else {
-        setHtml(`${res.status}: ${res.statusText}`);
-      }
-    })();
-  }, []);
-  return html ? (
-    &lt;Component
-      text={`${url}
-
-${html}`}
-    /&gt;
-  ) : (
-    &lt;div&gt;loading...&lt;/div&gt;
-  );
-};</code></pre>
               
             </div>
         </div>
@@ -1281,8 +1225,8 @@ ${html}`}
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/playground.stories.tsx: (76:0)
-&gt; 76 | export default {
+stories/playground.stories.tsx: (78:0)
+&gt; 78 | export default {
      | ^
 
 ./stories/playground.stories.tsx:
@@ -1305,6 +1249,8 @@ import { shikiPlugin } from &quot;../src/plugins/shiki&quot;;
 import { mermaidPlugin } from &quot;../src/plugins/mermaid&quot;;
 // @ts-expect-error no type definition
 import readmeMd from &quot;../README.md?raw&quot;;
+// @ts-expect-error no type definition
+import coverMd from &quot;../fixtures/cover.md?raw&quot;;
 // @ts-expect-error no type definition
 import codeTs from &quot;../src/mdast-util-to-pdf.ts?raw&quot;;
 // @ts-expect-error no type definition
@@ -1682,6 +1628,10 @@ export const Readme: StoryObj = {
   render: () =&gt; &lt;Component text={readmeMd} /&gt;,
 };
 
+export const Cover: StoryObj = {
+  render: () =&gt; &lt;Component text={coverMd} /&gt;,
+};
+
 export const Code: StoryObj = {
   render: () =&gt; &lt;Component text={&quot;```ts\n&quot; + codeTs + &quot;\n```&quot;} /&gt;,
 };
@@ -1692,39 +1642,6 @@ export const Latex: StoryObj = {
 
 export const Mermaid: StoryObj = {
   render: () =&gt; &lt;Component text={mermaidMd} /&gt;,
-};
-
-export const Html: StoryObj = {
-  render: () =&gt; {
-    const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
-    const [html, setHtml] = useState(&quot;&quot;);
-    useEffect(() =&gt; {
-      (async () =&gt; {
-        const res = await fetch(url);
-        if (res.ok) {
-          const h = await res.text();
-          const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
-          const serializer = new XMLSerializer();
-          setHtml(
-            [...dom.body.childNodes]
-              .map((t) =&gt; serializer.serializeToString(t))
-              .join(&quot;\n&quot;),
-          );
-        } else {
-          setHtml(`${res.status}: ${res.statusText}`);
-        }
-      })();
-    }, []);
-    return html ? (
-      &lt;Component
-        text={`${url}
-
-${html}`}
-      /&gt;
-    ) : (
-      &lt;div&gt;loading...&lt;/div&gt;
-    );
-  },
 };
 </code></pre></div>
     </div>
@@ -1763,6 +1680,16 @@ ${html}`}
             </div>
             <div class="note ok">
               <div class="row">
+                <span class="ex-name">Cover</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const Cover = () =&gt; &lt;Component text={coverMd} /&gt;;</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
                 <span class="ex-name">Code</span>
                 <span class="badge ok">story ok</span>
               </div>
@@ -1789,45 +1716,6 @@ ${html}`}
               
               
               <pre><code>const Mermaid = () =&gt; &lt;Component text={mermaidMd} /&gt;;</code></pre>
-              
-            </div>
-            <div class="note ok">
-              <div class="row">
-                <span class="ex-name">Html</span>
-                <span class="badge ok">story ok</span>
-              </div>
-              
-              
-              <pre><code>const Html = () =&gt; {
-  const url = &quot;https://en.wikipedia.org/w/rest.php/v1/page/HTML/html&quot;;
-  const [html, setHtml] = useState(&quot;&quot;);
-  useEffect(() =&gt; {
-    (async () =&gt; {
-      const res = await fetch(url);
-      if (res.ok) {
-        const h = await res.text();
-        const dom = new DOMParser().parseFromString(h, &quot;text/html&quot;);
-        const serializer = new XMLSerializer();
-        setHtml(
-          [...dom.body.childNodes]
-            .map((t) =&gt; serializer.serializeToString(t))
-            .join(&quot;\n&quot;),
-        );
-      } else {
-        setHtml(`${res.status}: ${res.statusText}`);
-      }
-    })();
-  }, []);
-  return html ? (
-    &lt;Component
-      text={`${url}
-
-${html}`}
-    /&gt;
-  ) : (
-    &lt;div&gt;loading...&lt;/div&gt;
-  );
-};</code></pre>
               
             </div>
         </div>

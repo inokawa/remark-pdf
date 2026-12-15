@@ -40,7 +40,11 @@ export interface Style extends Partial<TextStyle> {
     marginTop?: number;
     marginRight?: number;
     marginBottom?: number;
+    marginLeft?: number;
     padding?: number;
+    paddingTop?: number;
+    paddingRight?: number;
+    paddingBottom?: number;
     paddingLeft?: number;
     borderTopWidth?: number;
     borderRightWidth?: number;
