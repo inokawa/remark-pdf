@@ -656,6 +656,9 @@ export const layout = (
       borderBottomWidth = 0,
       borderLeftWidth = 0,
       padding = 0,
+      paddingTop = padding,
+      paddingRight = padding,
+      paddingBottom = padding,
       paddingLeft = padding,
     } = node.style;
     const { tagName, children: childNodes } = node;
@@ -673,10 +676,15 @@ export const layout = (
       return Math.max(acc, Math.ceil(-toMarker(widest, 0).box.x));
     }, borderLeftWidth + paddingLeft);
     const contentX = x + left;
-    const contentWidth = width - left - borderRightWidth - padding;
-    let contentHeight =
-      height - borderTopWidth - padding * 2 - borderBottomWidth;
-    let nextY = y + borderTopWidth + padding;
+    const contentWidth = Math.max(
+      0,
+      width - left - borderRightWidth - paddingRight,
+    );
+    let contentHeight = Math.max(
+      0,
+      height - borderTopWidth - paddingTop - paddingBottom - borderBottomWidth,
+    );
+    let nextY = y + borderTopWidth + paddingTop;
     const children: FlowBox[] = [];
     const inherited = enter(node, outer);
 
@@ -762,14 +770,17 @@ export const layout = (
           nextY += collapse([...pending, ...marginsAt(child, "Top")]);
         }
         if (child.marker) {
-          leadMarkers.push(toMarker(child.marker, contentX));
+          leadMarkers.push(
+            toMarker(child.marker, contentX + (child.style.marginLeft ?? 0)),
+          );
         }
         const lead = leadTop;
+        const { marginLeft = 0, marginRight = 0 } = child.style;
         const box = layoutBlock(
           child,
-          contentX,
+          contentX + marginLeft,
           nextY,
-          contentWidth,
+          Math.max(0, contentWidth - marginLeft - marginRight),
           contentHeight,
           inherited,
         );
@@ -820,7 +831,7 @@ export const layout = (
       x,
       y,
       width,
-      height: nextY - y + borderBottomWidth + padding,
+      height: nextY - y + borderBottomWidth + paddingBottom,
       children,
       node,
     };
@@ -870,7 +881,7 @@ const adjoined = (node: ElementNode, side: Side): ElementNode | undefined => {
   return node.parent &&
     child?.type === "block" &&
     !node.style[`border${side}Width`] &&
-    !node.style.padding &&
+    !(node.style[`padding${side}`] ?? node.style.padding) &&
     node.style.display !== "table-row" &&
     node.parent.style.display !== "table-row"
     ? child
@@ -1081,7 +1092,13 @@ export const paginate = (
       from++;
       continue;
     }
-    const { top } = first;
+    // margins after a page break are kept, but push nothing out of the page
+    const { box } = first;
+    const before = breaksAt(from - 1) && breakables[from - 1]!.bottom;
+    const top = Math.max(
+      before === false ? first.top : before,
+      box.y + box.height - contentHeight,
+    );
     // the head of the table the page continues, if it fits with the first box
     const header =
       first.header && first.header.height + first.bottom - top <= contentHeight
@@ -1106,12 +1123,15 @@ export const paginate = (
       }
       end = at > from ? at : end;
     }
-    // a frame shows up to where the next page with content starts
+    // a frame shows up to where the next page with content starts, which is
+    // the page break before it, if any
     let next = end;
     while (breaksAt(next)) {
       next++;
     }
-    const bottom = Math.min(top + room, breakables[next]?.top ?? Infinity);
+    const nextTop =
+      next > end ? breakables[next - 1]!.bottom : breakables[next]?.top;
+    const bottom = Math.min(top + room, nextTop ?? Infinity);
     const slices: Slice[] = [];
     if (header) {
       slices.push({

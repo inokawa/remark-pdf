@@ -220,6 +220,24 @@ const processor = unified()
 
 Images that are not embedded are replaced with their alt text.
 
+## Cover page
+
+Write the cover page in HTML to set its layout, and place `---` after it, which is rendered as a page break by default.
+
+```markdown
+<h1 align="center" style="margin-top: 200pt">Annual Report 2026</h1>
+
+<p align="center" style="color: #595959">Growth, Resilience and Innovation</p>
+
+<p align="center" style="margin-top: 200pt">Example Inc.<br>Corporate Planning Division<br>January 1, 2027</p>
+
+---
+
+# Introduction
+
+The body starts on the second page.
+```
+
 ## Plugins
 
 ### Math

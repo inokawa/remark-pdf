@@ -171,7 +171,12 @@ export interface Style extends Partial<TextStyle> {
   marginTop?: number;
   marginRight?: number;
   marginBottom?: number;
+  marginLeft?: number;
   padding?: number;
+  // over the padding
+  paddingTop?: number;
+  paddingRight?: number;
+  paddingBottom?: number;
   paddingLeft?: number;
   borderTopWidth?: number;
   borderRightWidth?: number;
@@ -456,7 +461,13 @@ export const buildTree = (
         ),
       ),
       style: computeStyle(
-        Object.assign(style, parseStyle(String(properties["style"]))),
+        Object.assign(
+          style,
+          parseStyle(
+            String(properties["style"]),
+            style.fontSize ?? parent.style.fontSize,
+          ),
+        ),
         parent.style,
       ),
       tag,
@@ -525,9 +536,29 @@ const DIMENSION = /^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%)?/;
 const toTextAlign = (value: string): TextAlign | undefined =>
   TEXT_ALIGNS.find((align) => align === value.toLowerCase());
 
+// in pt
+const UNITS: Readonly<Record<string, number>> = {
+  px: 0.75,
+  pt: 1,
+  in: 72,
+  cm: 72 / 2.54,
+  mm: 72 / 25.4,
+};
+
+// none for another value, such as a percentage or a negative length
+const toLength = (value: string, fontSize: number): number | undefined => {
+  const [, number, unit = ""] =
+    /^\+?(\d+\.?\d*|\.\d+)([a-z]*)$/.exec(value) ?? [];
+  if (Number(number) === 0 || value === "auto") {
+    return 0;
+  }
+  const scale = unit === "em" ? fontSize : UNITS[unit];
+  return number && scale ? Number(number) * scale : undefined;
+};
+
 // the declarations of a style attribute that are printed, undefined for the
 // parent's
-const parseStyle = (css: string): Style => {
+const parseStyle = (css: string, fontSize: number): Style => {
   const style: Style = {};
   for (const declaration of css.toLowerCase().split(";")) {
     const [name, value = ""] = declaration
@@ -557,6 +588,38 @@ const parseStyle = (css: string): Style => {
       case "text-align":
         style.textAlign = toTextAlign(value);
         break;
+      case "margin":
+      case "padding": {
+        const lengths = value.split(/\s+/).map((v) => toLength(v, fontSize));
+        if (lengths.length <= 4 && !lengths.includes(undefined)) {
+          const [top, right = top, bottom = top, left = right] = lengths;
+          style[`${name}Top`] = top;
+          style[`${name}Right`] = right;
+          style[`${name}Bottom`] = bottom;
+          style[`${name}Left`] = left;
+        }
+        break;
+      }
+      case "margin-top":
+      case "margin-right":
+      case "margin-bottom":
+      case "margin-left":
+      case "padding-top":
+      case "padding-right":
+      case "padding-bottom":
+      case "padding-left": {
+        const length = toLength(value, fontSize);
+        if (length != null) {
+          const [box, side] = name.split("-") as [
+            "margin" | "padding",
+            "top" | "right" | "bottom" | "left",
+          ];
+          style[
+            `${box}${(side[0]!.toUpperCase() + side.slice(1)) as Capitalize<typeof side>}`
+          ] = length;
+        }
+        break;
+      }
     }
   }
   return style;
