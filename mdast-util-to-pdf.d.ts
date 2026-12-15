@@ -130,8 +130,14 @@ export interface PdfOptions {
      */
     pageNumbers?: boolean;
     /**
-     * Put a table of contents at the start, followed by a page break: the
-     * headings down to `depth`, with their page numbers.
+     * Treat the contents before the first thematic break (`---`) as a cover page, followed by a page break.
+     * It has no page number, though it is counted, and its headings are not listed in the table of contents.
+     * @default false
+     */
+    cover?: boolean;
+    /**
+     * Put a table of contents at the start, or after the cover page, followed by
+     * a page break: the headings down to `depth`, with their page numbers.
      * @default false
      */
     toc?: boolean | {
@@ -170,5 +176,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: defaultColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: defaultColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, cover, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
 export {};
