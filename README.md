@@ -238,6 +238,14 @@ Write the cover page in HTML to set its layout, and place `---` after it, which 
 The body starts on the second page.
 ```
 
+Set `cover` option to place the table of contents after the cover page, and to omit the page number from it. Its headings are not listed in the table of contents.
+
+```javascript
+const processor = unified()
+  .use(markdown)
+  .use(pdf, { cover: true, toc: true, pageNumbers: true });
+```
+
 ## Plugins
 
 ### Math

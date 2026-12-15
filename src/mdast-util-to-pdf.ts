@@ -310,8 +310,14 @@ export interface PdfOptions {
    */
   pageNumbers?: boolean;
   /**
-   * Put a table of contents at the start, followed by a page break: the
-   * headings down to `depth`, with their page numbers.
+   * Treat the contents before the first thematic break (`---`) as a cover page, followed by a page break.
+   * It has no page number, though it is counted, and its headings are not listed in the table of contents.
+   * @default false
+   */
+  cover?: boolean;
+  /**
+   * Put a table of contents at the start, or after the cover page, followed by
+   * a page break: the headings down to `depth`, with their page numbers.
    * @default false
    */
   toc?: boolean | { title?: string; depth?: 1 | 2 | 3 | 4 | 5 | 6 };
@@ -372,6 +378,7 @@ export async function mdastToPdf(
     textStyle = [],
     pageNumbers = false,
     toc = false,
+    cover = false,
   }: PdfOptions = {},
   file: VFile,
 ): Promise<Uint8Array> {
@@ -477,6 +484,9 @@ export async function mdastToPdf(
       }),
     ),
   );
+  const coverEnd =
+    cover && root.children.find((node) => node.type === "thematicBreak");
+  const coverBreak = toPageBreak();
   const hastRoot = toHast(root, {
     allowDangerousHtml: true,
     // printed footnotes need no links back, whose "↩" standard fonts lack
@@ -539,9 +549,11 @@ export async function mdastToPdf(
       }),
       inlineMath: (_, node: InlineMath) => fallBackToText(node, warn),
       thematicBreak: (state, node: mdast.ThematicBreak) =>
-        thematicBreak === "pagebreak"
-          ? toPageBreak()
-          : defaultHandlers.thematicBreak(state, node),
+        node === coverEnd
+          ? coverBreak
+          : thematicBreak === "pagebreak"
+            ? toPageBreak()
+            : defaultHandlers.thematicBreak(state, node),
       yaml: (_, node) => dropUnsupported(node, warn),
       toml: (_, node) => dropUnsupported(node, warn),
     }),
@@ -639,12 +651,22 @@ export async function mdastToPdf(
     }
   });
 
+  // none in an element of html that isn't closed before it
+  const hasCover = hastRoot.children.includes(coverBreak);
+  if (cover && !hasCover) {
+    warn("No cover page because there is no thematicBreak after it.");
+  }
+
   // The headings as printed, titled by their text, and a table of contents of
   // them, nested as the outline is
   const { title: caption, depth = 3 } = typeof toc === "object" ? toc : {};
   const entries: hast.ElementContent[] = [];
   const levels: { level: number; children: hast.ElementContent[] }[] = [];
+  let inCover = hasCover;
   visit(hastRoot, "element", (element) => {
+    if (element === coverBreak) {
+      inCover = false;
+    }
     const { properties } = element;
     const level = headingLevel(element.tagName);
     // markdown's, which have ids
@@ -653,7 +675,7 @@ export async function mdastToPdf(
     }
     const title = collapseWhiteSpace(titleOf(element)).trim();
     properties[TITLE] = title;
-    if (toc && title && level <= depth) {
+    if (toc && !inCover && title && level <= depth) {
       while ((levels.at(-1)?.level ?? 0) >= level) {
         levels.pop();
       }
@@ -681,7 +703,9 @@ export async function mdastToPdf(
         children: [{ type: "text", value: caption }],
       });
     }
-    hastRoot.children.unshift(
+    hastRoot.children.splice(
+      hasCover ? hastRoot.children.indexOf(coverBreak) + 1 : 0,
+      0,
       {
         type: "element",
         tagName: "nav",
@@ -1055,9 +1079,23 @@ export async function mdastToPdf(
   );
 
   const pages = paginate(flow, contentHeight);
+  // up to the first page break, which ends the cover
+  const coverBox = hasCover
+    ? flow.children.find(
+        (box) => box.type === "block" && box.node.style.breakAfter === "page",
+      )
+    : undefined;
+  const bodyPage = coverBox
+    ? pages.findIndex(
+        ([slice]) => slice && slice.offsetY >= coverBox.y - flow.y,
+      )
+    : 0;
   // centered in the bottom margin
   const numbers = pageNumbers
-    ? pages.map((_, i): TextBox => {
+    ? pages.map((_, i): TextBox | undefined => {
+        if (bodyPage < 0 || i < bodyPage) {
+          return;
+        }
         const { text, font } = toPrinted(rootStyle, String(i + 1));
         const { ascent, descent } = metrics(font, baseFontSize);
         return {
@@ -1376,7 +1414,7 @@ const paintPages = (
   doc: PDFKit.PDFDocument,
   pages: readonly Page[],
   // of the pages, if they are numbered
-  numbers: readonly TextBox[],
+  numbers: readonly (TextBox | undefined)[],
   // the text and x some text boxes are painted with in place of their own
   pageTexts: ReadonlyMap<TextBox, Pick<TextBox, "text" | "x">>,
   images: ReadonlyMap<string, PdfImageData | null>,
