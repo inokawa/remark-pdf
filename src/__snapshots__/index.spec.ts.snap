@@ -277,14 +277,14 @@ exports[`e2e > cover with toc and page numbers 4`] = `
 "Annual Report 2026
 Example Inc.
 Contents
-Introduction 3
-Details 3
-2
+Introduction 2
+Details 2
+1
 Introduction
 The body starts after the cover page.
 Details
 Lorem ipsum dolor sit amet.
-3"
+2"
 `;
 
 exports[`e2e > cover with toc and page numbers 5`] = `

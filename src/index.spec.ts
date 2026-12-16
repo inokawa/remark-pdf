@@ -181,6 +181,13 @@ const getPdfOutline = async (buffer: Uint8Array): Promise<string[]> => {
   return lines;
 };
 
+const getPdfPageLabels = async (
+  buffer: Uint8Array,
+): Promise<string[] | null> => {
+  const pdf = await pdfjsLib.getDocument({ data: buffer.slice() }).promise;
+  return pdf.getPageLabels();
+};
+
 // The characters as written, in their order: pdf.js adds none where words are
 // apart
 const getPdfCharacters = async (buffer: Uint8Array): Promise<string[]> => {
@@ -1053,6 +1060,7 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
     expect(await getPdfOutline(generated)).toMatchSnapshot();
     expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(await getPdfPageLabels(generated)).toEqual(["i", "1", "2"]);
     expect(file.messages).toEqual([]);
   });
 
@@ -1060,13 +1068,15 @@ describe("e2e", () => {
     const file = await processor({ cover: true, pageNumbers: true }).process(
       "a\n\n".repeat(60) + "---\n\nb\n\n---\n\nc",
     );
-    const pages = await getPdfCharacters(file.value as Uint8Array);
+    const generated = file.value as Uint8Array;
+    const pages = await getPdfCharacters(generated);
     expect(pages.map((page) => page.replace(/a+/, "a"))).toEqual([
       "a",
       "a",
-      "b3",
-      "c4",
+      "b1",
+      "c2",
     ]);
+    expect(await getPdfPageLabels(generated)).toEqual(["i", "ii", "1", "2"]);
   });
 
   it("cover without a thematic break after it", async () => {

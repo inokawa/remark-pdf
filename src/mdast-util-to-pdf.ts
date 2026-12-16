@@ -311,7 +311,7 @@ export interface PdfOptions {
   pageNumbers?: boolean;
   /**
    * Treat the contents before the first thematic break (`---`) as a cover page, followed by a page break.
-   * It has no page number, though it is counted, and its headings are not listed in the table of contents.
+   * It has no page number, the next page being page 1, and its headings are not listed in the table of contents.
    * @default false
    */
   cover?: boolean;
@@ -1090,13 +1090,21 @@ export async function mdastToPdf(
         ([slice]) => slice && slice.offsetY >= coverBox.y - flow.y,
       )
     : 0;
+  const coverPages = bodyPage < 0 ? pages.length : bodyPage;
+  if (coverPages) {
+    // the numbers viewers show: i, ii... for the cover, then those printed
+    doc.addPageLabel(0, { style: "lowerRoman" });
+    if (coverPages < pages.length) {
+      doc.addPageLabel(coverPages, { style: "decimal" });
+    }
+  }
   // centered in the bottom margin
   const numbers = pageNumbers
     ? pages.map((_, i): TextBox | undefined => {
-        if (bodyPage < 0 || i < bodyPage) {
+        if (i < coverPages) {
           return;
         }
-        const { text, font } = toPrinted(rootStyle, String(i + 1));
+        const { text, font } = toPrinted(rootStyle, String(i + 1 - coverPages));
         const { ascent, descent } = metrics(font, baseFontSize);
         return {
           type: "text",
@@ -1126,7 +1134,7 @@ export async function mdastToPdf(
     };
     pages.forEach((slices, i) => {
       for (const { boxes } of slices) {
-        boxes.forEach((box) => collect(box, i + 1));
+        boxes.forEach((box) => collect(box, i + 1 - coverPages));
       }
     });
     for (const { box, id } of placeholders) {

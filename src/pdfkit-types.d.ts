@@ -29,6 +29,12 @@ declare namespace PDFKit {
       },
     ): PDFOutline;
   }
+  interface PDFDocument {
+    addPageLabel(
+      pageIndex: number,
+      options: { style: "decimal" | "lowerRoman" },
+    ): this;
+  }
   interface PDFStructureElement {
     readonly dictionary: { readonly data: Record<string, unknown> };
   }
