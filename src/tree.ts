@@ -95,7 +95,11 @@ const STRUCTURE_TYPES: ReadonlyMap<string, StructureType> = new Map([
 ]);
 
 // the tag the content of an element is in: the parent's, unless it has its own
-const toTag = (element: hast.Element, parent: Tag): Tag => {
+const toTag = (
+  element: hast.Element,
+  { listStyleType }: ComputedStyle,
+  parent: Tag,
+): Tag => {
   const { tagName, properties, data } = element;
   const type =
     data?.structure !== undefined
@@ -129,7 +133,11 @@ const toTag = (element: hast.Element, parent: Tag): Tag => {
             ? undefined
             : {
                 O: "List",
-                ListNumbering: tagName === "ol" ? "Decimal" : "Disc",
+                ListNumbering: {
+                  none: "None",
+                  disc: "Disc",
+                  decimal: "Decimal",
+                }[listStyleType ?? "none"],
               },
       });
     case "Span":
@@ -151,29 +159,59 @@ export interface TextStyle {
   strike: boolean;
 }
 
+// the keywords of CSS it takes
+
 const TEXT_ALIGNS = ["left", "right", "center", "justify", "start"] as const;
 
-type TextAlign = (typeof TEXT_ALIGNS)[number];
+const LIST_STYLE_TYPES = ["none", "disc", "decimal"] as const;
+
+const DISPLAYS = [
+  "none",
+  "inline",
+  "block",
+  "list-item",
+  "table",
+  "table-header-group",
+  "table-row-group",
+  "table-footer-group",
+  "table-row",
+  "table-cell",
+] as const;
+
+const VERTICAL_ALIGNS = [
+  "baseline",
+  "super",
+  "sub",
+  "top",
+  "middle",
+  "bottom",
+] as const;
+
+const BREAKS = ["auto", "avoid", "page"] as const;
+
+export const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
+
+export type Side = (typeof SIDES)[number];
 
 // in the terms of CSS
-export interface Style extends Partial<TextStyle> {
+export interface Style extends Partial<Omit<TextStyle, "fontSize">> {
+  fontSize?: number | `${number}em`;
   backgroundColor?: string;
-  whiteSpace?: "pre";
-  textAlign?: TextAlign;
-  // of a table and its parts
-  display?: "table" | "table-header-group" | "table-row";
-  // of a cell in its row, or of a superscript or subscript
-  verticalAlign?: "bottom" | "super" | "sub";
-  breakAfter?: "avoid" | "page";
-  // of an image or a cell
+  letterSpacing?: number;
+  whiteSpace?: "normal" | "pre";
+  textAlign?: (typeof TEXT_ALIGNS)[number];
+  listStyleType?: (typeof LIST_STYLE_TYPES)[number];
+  display?: (typeof DISPLAYS)[number];
+  verticalAlign?: (typeof VERTICAL_ALIGNS)[number];
+  breakBefore?: (typeof BREAKS)[number];
+  breakAfter?: (typeof BREAKS)[number];
   width?: number | `${number}%`;
   height?: number;
-  marginTop?: number;
-  marginRight?: number;
-  marginBottom?: number;
-  marginLeft?: number;
+  marginTop?: number | "auto";
+  marginRight?: number | "auto";
+  marginBottom?: number | "auto";
+  marginLeft?: number | "auto";
   padding?: number;
-  // over the padding
   paddingTop?: number;
   paddingRight?: number;
   paddingBottom?: number;
@@ -182,6 +220,10 @@ export interface Style extends Partial<TextStyle> {
   borderRightWidth?: number;
   borderBottomWidth?: number;
   borderLeftWidth?: number;
+  borderTopColor?: Color;
+  borderRightColor?: Color;
+  borderBottomColor?: Color;
+  borderLeftColor?: Color;
 }
 
 export type StyleOf = (
@@ -199,7 +241,7 @@ export type Color = readonly [
 ];
 
 export type ComputedStyle = Readonly<
-  Omit<Style, "color" | "backgroundColor"> &
+  Omit<Style, "fontSize" | "color" | "backgroundColor"> &
     Pick<TextStyle, "font" | "fontSize"> & {
       color: Color;
       backgroundColor?: Color;
@@ -215,7 +257,7 @@ type Attributes = Readonly<
 
 // with the style CSS computes for it, and the tag its content is in
 export interface ElementNode {
-  readonly type: "block" | "inline" | "image" | "break";
+  type: "block" | "inline" | "image" | "break";
   readonly tagName: string;
   readonly properties: Attributes;
   readonly style: ComputedStyle;
@@ -236,73 +278,12 @@ export interface TextNode {
 
 export type Node = ElementNode | TextNode;
 
-// how an element is laid out, by HTML's phrasing content
-// https://html.spec.whatwg.org/multipage/dom.html#phrasing-content
-const typeOf = (
-  { tagName, children }: hast.Element,
-  parent?: ElementNode["type"],
-): ElementNode["type"] => {
-  switch (tagName) {
-    case "br":
-      return "break";
-    case "img":
-      return "image";
-    case "address":
-    case "article":
-    case "aside":
-    case "blockquote":
-    case "body":
-    case "center":
-    case "dd":
-    case "details":
-    case "div":
-    case "dl":
-    case "dt":
-    case "figcaption":
-    case "figure":
-    case "footer":
-    case "h1":
-    case "h2":
-    case "h3":
-    case "h4":
-    case "h5":
-    case "h6":
-    case "header":
-    case "hgroup":
-    case "hr":
-    case "li":
-    case "main":
-    case "menu":
-    case "nav":
-    case "ol":
-    case "p":
-    case "pre":
-    case "section":
-    case "summary":
-    case "table":
-    case "tbody":
-    case "td":
-    case "tfoot":
-    case "th":
-    case "thead":
-    case "tr":
-    case "ul":
-      return "block";
-    default:
-      // a block breaks the inline elements around it, which are blocks then
-      return parent !== "inline" &&
-        children.some((c) => c.type === "element" && typeOf(c) === "block")
-        ? "block"
-        : "inline";
-  }
-};
-
 // The styled tree of the elements, with white space collapsed as CSS does
 // https://www.w3.org/TR/css-text-3/#white-space-processing
 export const buildTree = (
   contents: readonly hast.RootContent[],
   rootStyle: ComputedStyle,
-  hasFont: (font: string) => boolean,
+  resolveFont: (families: string) => string | undefined,
   styles: Styles,
   // later ones win
   textStyles: readonly (readonly [pattern: RegExp, style: Style])[],
@@ -314,17 +295,33 @@ export const buildTree = (
     parent: ComputedStyle,
   ): ComputedStyle => ({
     ...style,
-    font: style.font != null && hasFont(style.font) ? style.font : parent.font,
-    fontSize: style.fontSize ?? parent.fontSize,
+    display: style.display ?? "inline",
+    font: resolveFont(style.font ?? "") ?? parent.font,
+    fontSize: toFontSize(style.fontSize, parent),
     color: (style.color != null && toColor(style.color)) || parent.color,
     backgroundColor:
       style.backgroundColor != null
         ? toColor(style.backgroundColor)
         : undefined,
+    letterSpacing: style.letterSpacing ?? parent.letterSpacing,
     bold: style.bold ?? parent.bold,
     italic: style.italic ?? parent.italic,
     whiteSpace: style.whiteSpace ?? parent.whiteSpace,
     textAlign: style.textAlign ?? parent.textAlign,
+    listStyleType: style.listStyleType ?? parent.listStyleType,
+  });
+  const toAnonymousBlock = (
+    parent: ElementNode,
+    children: Node[],
+    style: Style = {},
+  ): ElementNode => ({
+    type: "block",
+    tagName: "div",
+    properties: {},
+    style: computeStyle({ ...style, display: "block" }, parent.style),
+    tag: parent.tag,
+    parent,
+    children,
   });
   // the texts and images of a line, as white space collapses across elements
   let line: Node[] = [];
@@ -336,15 +333,18 @@ export const buildTree = (
     tag: Tag,
     list: ElementNode,
   ): ElementNode["marker"] => {
-    const ordered = list.tagName === "ol";
-    if (item.tagName !== "li" || !(ordered || list.tagName === "ul")) {
+    const { display, listStyleType, fontSize } = style;
+    if (display !== "list-item") {
       return;
     }
     // those with an image are counted too, as CSS does; a list has a start
     // only when it isn't 1
     const number = numbers.get(list) ?? Number(list.properties.start ?? 1);
     numbers.set(list, number + 1);
-    const { fontSize } = style;
+    if (!listStyleType || listStyleType === "none") {
+      return;
+    }
+    const ordered = listStyleType === "decimal";
     // beside the body of its item, or in its note
     const label = addTag("Lbl", tag.type === "LBody" ? tag.parent! : tag);
     const image = item.data?.marker;
@@ -370,20 +370,24 @@ export const buildTree = (
     };
   };
   const endLine = (): void => {
-    const source = line
-      .map((node) => (node.type === "text" ? node.text : "\ufffc"))
-      .join("");
-    const pre = line[0]?.parent!.style.whiteSpace === "pre";
-    const collapsed = pre ? source : markWhiteSpace(source);
+    // what is not collapsed stands as a character
+    const sources = line.map((node) =>
+      node.type === "text" && node.style.whiteSpace !== "pre"
+        ? node.text
+        : "\ufffc",
+    );
+    const collapsed = markWhiteSpace(sources.join(""));
     let end = 0;
-    for (const node of line) {
+    for (const [i, node] of line.entries()) {
       const from = end;
+      end += sources[i]!.length;
       if (node.type !== "text") {
-        end++;
         continue;
       }
-      end += node.text.length;
-      const value = collapsed.slice(from, end).replaceAll("\0", "");
+      const value =
+        node.style.whiteSpace === "pre"
+          ? node.text
+          : collapsed.slice(from, end).replaceAll("\0", "");
       const matches = textStyles.flatMap(([pattern, style]) =>
         Array.from(value.matchAll(pattern), (match) => ({
           start: match.index,
@@ -411,6 +415,43 @@ export const buildTree = (
     }
     line = [];
   };
+  // the boxes of CSS: lines, of which white space is collapsed, and cells
+  const normalize = (node: ElementNode): void => {
+    const { type, children } = node;
+    if (type !== "inline") {
+      endLine();
+    }
+    for (const child of [...children]) {
+      if (child.type === "text" || child.type === "image") {
+        line.push(child);
+      } else {
+        normalize(child);
+      }
+    }
+    if (type !== "inline") {
+      endLine();
+    }
+    if (node.style.display === "table-row") {
+      // what can't be a cell is in one with what is next to it
+      const isCell = ({ type, style }: Node): boolean =>
+        type === "block" && style.display !== "table-row";
+      const cells: Node[][] = [];
+      children.forEach((child, i) => {
+        if (i > 0 && !isCell(child) && !isCell(children[i - 1]!)) {
+          cells.at(-1)!.push(child);
+        } else {
+          cells.push([child]);
+        }
+      });
+      children.splice(
+        0,
+        Infinity,
+        ...cells.map((cell) =>
+          isCell(cell[0]!) ? cell[0]! : toAnonymousBlock(node, cell),
+        ),
+      );
+    }
+  };
   const append = (
     parent: ElementNode,
     content: hast.RootContent,
@@ -418,62 +459,68 @@ export const buildTree = (
   ): void => {
     if (content.type === "text") {
       const { style, tag } = parent;
-      const text: TextNode = {
+      parent.children.push({
         type: "text",
         text: content.value,
         style,
         tag,
         parent,
-      };
-      parent.children.push(text);
-      line.push(text);
+      });
     }
     if (content.type !== "element") {
       return;
     }
     const { tagName, properties, children } = content;
     const rule = Object.hasOwn(styles, tagName) && styles[tagName];
-    const style: Style = {
+    const base: Style = {
       ...(typeof rule === "function" ? rule(content, ancestors) : rule),
       ...content.data?.style,
     };
     // html's alignment, under the style attribute
-    const align = toTextAlign(String(properties["align"]));
+    const align = oneOf(TEXT_ALIGNS, String(properties["align"]).toLowerCase());
     if (align) {
-      style.textAlign = align;
+      base.textAlign = align;
     }
-    const type = typeOf(content, parent.type);
-    if (type === "image") {
+    const isImage = tagName === "img";
+    if (isImage) {
       // html's size: in CSS px, which are 0.75pt, or a percentage of the
       // width, a height having none as its block's is auto
       const [, width, percent] =
         DIMENSION.exec(String(properties["width"])) ?? [];
       if (width) {
-        style.width = percent ? `${Number(width)}%` : Number(width) * 0.75;
+        base.width = percent ? `${Number(width)}%` : Number(width) * 0.75;
       }
       const [, height, auto] =
         DIMENSION.exec(String(properties["height"])) ?? [];
       if (height && !auto) {
-        style.height = Number(height) * 0.75;
-      }
-      // as HTML's 0 is not for the reader
-      if (Number(width) === 0 || style.height === 0) {
-        return;
+        base.height = Number(height) * 0.75;
       }
     }
-    const computed = computeStyle(
-      {
-        ...style,
-        ...parseStyle(
-          String(properties["style"]),
-          style.fontSize ?? parent.style.fontSize,
-        ),
-      },
-      parent.style,
-    );
-    const tag = toTag(content, parent.tag);
+    const style: Style = {
+      ...base,
+      ...parseStyle(
+        String(properties["style"]),
+        toFontSize(base.fontSize, parent.style),
+        parent.style.fontSize,
+      ),
+    };
+    // as HTML's 0 is not for the reader
+    if (
+      isImage &&
+      (parseFloat(String(style.width)) === 0 || style.height === 0)
+    ) {
+      return;
+    }
+    const computed = computeStyle(style, parent.style);
+    const tag = toTag(content, computed, parent.tag);
     const node: ElementNode = {
-      type,
+      type: isImage
+        ? "image"
+        : tagName === "br"
+          ? "break"
+          : computed.display === "inline"
+            ? "inline"
+            : "block",
       tagName,
       properties: Object.fromEntries(
         Object.entries(properties).flatMap(([name, value]) =>
@@ -486,44 +533,46 @@ export const buildTree = (
       marker: toMarker(content, computed, tag, parent),
       children: [],
     };
-    if (type === "image") {
-      line.push(node);
-    } else if (type !== "inline") {
-      endLine();
-    }
     const path = [...ancestors, content];
     for (const child of children) {
       append(node, child, path);
     }
-    if (type === "block") {
-      endLine();
+    // a block breaks the inline elements around it, which are blocks then
+    if (
+      node.type === "inline" &&
+      node.children.some((child) => child.type === "block")
+    ) {
+      node.type = "block";
     }
-    if (computed.display === "table-row") {
-      // what isn't a block is in a cell with what is next to it, as in CSS
-      const cells: Node[] = [];
-      let cell: ElementNode | undefined;
-      for (const child of node.children) {
-        if (child.type === "block") {
-          cell = undefined;
-          cells.push(child);
-        } else if (cell) {
-          cell.children.push(child);
-        } else {
-          cell = {
-            type: "block",
-            tagName: "div",
-            properties: {},
-            style: computeStyle({}, computed),
-            tag,
-            parent: node,
-            children: [child],
-          };
-          cells.push(cell);
-        }
-      }
-      node.children.splice(0, Infinity, ...cells);
-    }
-    parent.children.push(node);
+    const {
+      marginTop,
+      marginRight,
+      marginBottom,
+      marginLeft,
+      breakBefore,
+      breakAfter,
+      ...imageStyle
+    } = computed;
+    parent.children.push(
+      isImage && style.display === "block"
+        ? // a line of it alone, as high as it, with its margins
+          toAnonymousBlock(parent, [{ ...node, style: imageStyle }], {
+            fontSize: 0,
+            textAlign:
+              marginLeft !== "auto"
+                ? "left"
+                : marginRight === "auto"
+                  ? "center"
+                  : "right",
+            marginTop,
+            marginRight,
+            marginBottom,
+            marginLeft,
+            breakBefore,
+            breakAfter,
+          })
+        : node,
+    );
   };
   const root: ElementNode = {
     type: "block",
@@ -536,7 +585,7 @@ export const buildTree = (
   for (const content of contents) {
     append(root, content, []);
   }
-  endLine();
+  normalize(root);
   return root;
 };
 
@@ -568,9 +617,18 @@ export const collapseWhiteSpace = (value: string): string =>
 // https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-dimension-values
 const DIMENSION = /^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%)?/;
 
-// none for another value
-const toTextAlign = (value: string): TextAlign | undefined =>
-  TEXT_ALIGNS.find((align) => align === value.toLowerCase());
+const oneOf = <T extends string>(
+  keywords: readonly T[],
+  value: string,
+): T | undefined => keywords.find((keyword) => keyword === value);
+
+const toFontSize = (
+  fontSize: Style["fontSize"] = "1em",
+  parent: ComputedStyle,
+): number =>
+  typeof fontSize === "string"
+    ? parseFloat(fontSize) * parent.fontSize
+    : fontSize;
 
 // in pt
 const UNITS: ReadonlyMap<string, number> = new Map([
@@ -585,23 +643,56 @@ const UNITS: ReadonlyMap<string, number> = new Map([
 const toLength = (value: string, fontSize: number): number | undefined => {
   const [, number, unit = ""] =
     /^\+?(\d+\.?\d*|\.\d+)([a-z]*)$/.exec(value) ?? [];
-  if (Number(number) === 0 || value === "auto") {
+  if (Number(number) === 0) {
     return 0;
   }
   const scale = unit === "em" ? fontSize : UNITS.get(unit);
   return number && scale ? Number(number) * scale : undefined;
 };
 
+const BORDER_WIDTHS: ReadonlyMap<string, number> = new Map([
+  ["thin", 0.75],
+  ["medium", 2.25],
+  ["thick", 3.75],
+]);
+
+// all printed solid
+const BORDER_STYLE = /^(solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
+
 // the declarations of a style attribute that are printed, undefined for the
 // parent's
-const parseStyle = (css: string, fontSize: number): Style => {
+const parseStyle = (
+  css: string,
+  fontSize: number,
+  parentFontSize: number,
+): Style => {
   const style: Style = {};
+  const set = <K extends keyof Style>(
+    key: K,
+    value: Style[K] | undefined,
+  ): void => {
+    if (value !== undefined) {
+      style[key] = value;
+    }
+  };
+  // read first, as the em of the others is of it
+  for (const [, size = ""] of css
+    .toLowerCase()
+    .matchAll(/(?:^|;)\s*font-size\s*:([^;!]*)/g)) {
+    const length = toLength(
+      size.trim().replace(/^([\d.]+)%$/, (_, percent) => `${percent / 100}em`),
+      parentFontSize,
+    );
+    if (length != null) {
+      style.fontSize = fontSize = length;
+    }
+  }
   for (const declaration of css.toLowerCase().split(";")) {
     const [name, value = ""] = declaration
       .replace(/!\s*important\s*$/, "")
       .split(":")
       .map((s) => s.trim());
-    if (!value || /var\(|currentcolor/.test(value)) {
+    if (!value || value.includes("var(") || value === "currentcolor") {
       continue;
     }
     switch (name) {
@@ -622,45 +713,127 @@ const parseStyle = (css: string, fontSize: number): Style => {
         style.strike = value.includes("line-through");
         break;
       case "text-align":
-        if (value === "inherit" || toTextAlign(value)) {
-          style.textAlign = toTextAlign(value);
+        if (value === "inherit") {
+          style.textAlign = undefined;
         }
+        set("textAlign", oneOf(TEXT_ALIGNS, value));
         break;
-      case "margin":
-      case "padding": {
-        const lengths = value.split(/\s+/).map((v) => toLength(v, fontSize));
-        if (lengths.length <= 4 && !lengths.includes(undefined)) {
-          const [top, right = top, bottom = top, left = right] = lengths;
-          style[`${name}Top`] = top;
-          style[`${name}Right`] = right;
-          style[`${name}Bottom`] = bottom;
-          style[`${name}Left`] = left;
+      case "white-space":
+        set(
+          "whiteSpace",
+          value === "pre-wrap" ? "pre" : oneOf(["normal", "pre"], value),
+        );
+        break;
+      case "display":
+        set("display", oneOf(DISPLAYS, value));
+        break;
+      case "list-style":
+      case "list-style-type":
+        set(
+          "listStyleType",
+          LIST_STYLE_TYPES.find((type) => value.split(/\s+/).includes(type)),
+        );
+        break;
+      case "break-before":
+      case "page-break-before":
+      case "break-after":
+      case "page-break-after":
+        set(
+          name.endsWith("before") ? "breakBefore" : "breakAfter",
+          value === "always" ? "page" : oneOf(BREAKS, value),
+        );
+        break;
+      case "font-family":
+        style.font = value;
+        break;
+      case "letter-spacing":
+        set("letterSpacing", toLength(value, fontSize));
+        break;
+      case "vertical-align":
+        set("verticalAlign", oneOf(VERTICAL_ALIGNS, value));
+        break;
+      case "width":
+      case "height": {
+        const length = toLength(value, fontSize);
+        if (value === "auto" || (name === "height" && value.endsWith("%"))) {
+          style[name] = undefined;
+        } else if (name === "width" && /^[\d.]+%$/.test(value)) {
+          style.width = `${parseFloat(value)}%`;
+        } else if (length != null) {
+          style[name] = length;
         }
         break;
       }
+      case "border":
+      case "border-top":
+      case "border-right":
+      case "border-bottom":
+      case "border-left": {
+        const parts = value.match(/[^\s(]+(\([^)]*\))?/g) ?? [];
+        const lengths = parts.map(
+          (part) => BORDER_WIDTHS.get(part) ?? toLength(part, fontSize),
+        );
+        const color = parts.find(
+          (part, i) =>
+            lengths[i] == null &&
+            !BORDER_STYLE.test(part) &&
+            part !== "currentcolor",
+        );
+        const width = parts.some((part) => BORDER_STYLE.test(part))
+          ? (lengths.find((length) => length != null) ??
+            BORDER_WIDTHS.get("medium"))
+          : 0;
+        for (const side of SIDES) {
+          if (name === "border" || name === `border-${side.toLowerCase()}`) {
+            style[`border${side}Width`] = width;
+            style[`border${side}Color`] = color ? toColor(color) : undefined;
+          }
+        }
+        break;
+      }
+      case "margin":
       case "margin-top":
       case "margin-right":
       case "margin-bottom":
       case "margin-left":
+      case "padding":
       case "padding-top":
       case "padding-right":
       case "padding-bottom":
       case "padding-left": {
-        const length = toLength(value, fontSize);
-        if (length != null) {
-          const [box, side] = name.split("-") as [
-            "margin" | "padding",
-            "top" | "right" | "bottom" | "left",
-          ];
-          style[
-            `${box}${(side[0]!.toUpperCase() + side.slice(1)) as Capitalize<typeof side>}`
-          ] = length;
+        const [box, only] = name.split("-") as ["margin" | "padding", string?];
+        const lengths = value
+          .split(/\s+/)
+          .map((v) =>
+            box === "margin" && v === "auto" ? v : toLength(v, fontSize),
+          );
+        if (lengths.length > (only ? 1 : 4) || lengths.includes(undefined)) {
+          break;
+        }
+        const [top, right = top, bottom = top, left = right] = lengths;
+        for (const [i, length] of [top, right, bottom, left].entries()) {
+          const side = SIDES[i]!;
+          if (!only || only === side.toLowerCase()) {
+            // a padding has no "auto"
+            style[`${box}${side}`] = length as number;
+          }
         }
         break;
       }
     }
   }
   return style;
+};
+
+const declaredIn = ({ properties }: hast.Element): Style =>
+  parseStyle(String(properties["style"]), 0, 0);
+
+export const isHidden = (element: hast.Element): boolean =>
+  declaredIn(element).display === "none";
+
+export const hasBorder = (element: hast.Element): boolean => {
+  const style = declaredIn(element);
+  return SIDES.some((side) => style[`border${side}Width`] != null);
 };
 
 // pdfkit reads only hex colors without alpha and color names; none for a

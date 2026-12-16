@@ -228,19 +228,28 @@ The following tags and attributes are supported.
 | Lists  | `ul`, `ol` (`start`), `li`                                                                                                                                                                                                               |
 | Tables | `table` `thead` `tbody` `tfoot` `tr`, `th` `td` (`align`)                                                                                                                                                                                |
 | Text   | `a` (`href`), `b` `strong` `i` `em` `u` `ins` `s` `strike` `del` `sup` `sub` `code` `span` `br`                                                                                                                                          |
-| Images | `img` (`src` `alt` `width` `height`), with [`image` option](#image)                                                                                                                                                                      |
+| Images | `img` (`src` `alt` `width` `height`) (requires [`image` option](#image))                                                                                                                                                                 |
 
 The following CSS properties are supported in `style` attribute.
 
-| CSS property                                                            | Tag                              | Value                                         |
-| ----------------------------------------------------------------------- | -------------------------------- | --------------------------------------------- |
-| `color` `background-color`                                              | Blocks, lists, tables, text      | Color                                         |
-| `font-weight`                                                           | Blocks, lists, tables, text      | `normal` `bold` `100`-`900` (bold from `600`) |
-| `font-style`                                                            | Blocks, lists, tables, text      | `normal` `italic`                             |
-| `text-decoration`                                                       | Blocks, lists, tables, text      | `none` `underline` `line-through`             |
-| `text-align`                                                            | Blocks, lists, tables            | `left` `center` `right` `justify`             |
-| `margin` `margin-top` `margin-right` `margin-bottom` `margin-left`      | Blocks, lists, `table`           | Length                                        |
-| `padding` `padding-top` `padding-right` `padding-bottom` `padding-left` | Blocks, lists, `table` `th` `td` | Length                                        |
+| CSS property                                                                                                                               | Value                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `color` `background-color`                                                                                                                 | Color                                                                                                                                               |
+| `font-family`                                                                                                                              | List of names in `fonts` option or of these: `helvetica` `arial` `sans-serif` `times` `times new roman` `serif` `courier` `courier new` `monospace` |
+| `font-size`                                                                                                                                | Length, percentage                                                                                                                                  |
+| `font-weight`                                                                                                                              | `normal` `bold` `100`-`900` (bold from `600`)                                                                                                       |
+| `font-style`                                                                                                                               | `normal` `italic`                                                                                                                                   |
+| `text-decoration`                                                                                                                          | `none` `underline` `line-through`                                                                                                                   |
+| `letter-spacing`                                                                                                                           | Length                                                                                                                                              |
+| `white-space`                                                                                                                              | `normal` `pre`                                                                                                                                      |
+| `text-align`                                                                                                                               | `left` `center` `right` `justify`                                                                                                                   |
+| `vertical-align`                                                                                                                           | `baseline` `top` `middle` `bottom` `super` `sub`                                                                                                    |
+| `list-style-type`                                                                                                                          | `none` `disc` `decimal`                                                                                                                             |
+| `display`                                                                                                                                  | `none` `inline` `block` `list-item` `table` `table-header-group` `table-row-group` `table-footer-group` `table-row` `table-cell`                    |
+| `width` `height`                                                                                                                           | Length, `auto`, percentage (`width` only)                                                                                                           |
+| `margin` `margin-top` `margin-right` `margin-bottom` `margin-left` `padding` `padding-top` `padding-right` `padding-bottom` `padding-left` | Length, `auto` (`margin` only)                                                                                                                      |
+| `border` `border-top` `border-right` `border-bottom` `border-left`                                                                         | Width (length, `thin` `medium` `thick`), style (`none` `solid`), color                                                                              |
+| `break-before` `break-after`                                                                                                               | `auto` `avoid` `page`                                                                                                                               |
 
 - Color: CSS color names, `transparent`, `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`
 - Length: `0` and positive numbers in `px`, `pt`, `in`, `cm`, `mm`, `em`
@@ -252,11 +261,11 @@ The table of contents and bookmarks are made of markdown headings.
 Write the cover page in HTML to set its layout, and place `---` after it, which is rendered as a page break by default.
 
 ```markdown
-<h1 align="center" style="margin-top: 200pt">Annual Report 2026</h1>
+<h1 style="margin-top: 180pt; font-size: 32pt; font-weight: bold; color: #1f3864">Annual Report 2026</h1>
 
-<p align="center" style="color: #595959">Growth, Resilience and Innovation</p>
+<p style="font-size: 16pt; color: #595959; border-bottom: 2pt solid #1f3864; padding-bottom: 12pt">Growth, Resilience and Innovation</p>
 
-<p align="center" style="margin-top: 200pt">Example Inc.<br>Corporate Planning Division<br>January 1, 2027</p>
+<p style="margin-top: 200pt">Example Inc.<br>Corporate Planning Division<br>January 1, 2027</p>
 
 ---
 

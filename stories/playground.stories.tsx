@@ -326,11 +326,18 @@ const Preview = ({ data }: { data: Blob }) => {
   return <iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} />;
 };
 
-const Component = ({ text: initialText }: { text: string }) => {
+const Component = ({
+  text: initialText,
+  fonts,
+}: {
+  text: string;
+  fonts?: PdfOptions["fonts"];
+}) => {
   const [text, setText] = useState(initialText);
   const [options, setOptions] = useState<PdfOptions>({
     title: "example",
     spacing: 4,
+    fonts,
   });
   const [data, setData] = useState<Blob | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -397,7 +404,18 @@ export const Readme: StoryObj = {
 };
 
 export const Cover: StoryObj = {
-  render: () => <Component text={coverMd} />,
+  loaders: [
+    async () => ({
+      font: await (await fetch("ipaexg00401/ipaexg.ttf")).arrayBuffer(),
+    }),
+  ],
+  render: (_, { loaded }) => (
+    <Component
+      text={coverMd}
+      // for the Japanese page
+      fonts={["Helvetica", { name: "IPAex", normal: loaded.font }]}
+    />
+  ),
 };
 
 export const Code: StoryObj = {

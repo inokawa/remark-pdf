@@ -25,15 +25,15 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 123 169 162] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 123 169 162] >>",
   "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 86 124 98] >>",
   "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 43 111 67] >>",
   "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 184 160 232] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 86 169 125] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 86 169 125] >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [41 205 169 257] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 205 169 257] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
@@ -801,7 +801,7 @@ exports[`e2e > heading pages 5`] = `
 ]
 `;
 
-exports[`e2e > html 4`] = `
+exports[`e2e > html 11`] = `
 "HTML
 Heading 1
 Heading 2
@@ -850,6 +850,15 @@ row
 header cell
 header cell
 nested after nested
+l a r g e a n d s p a c e d , s m a l l i n C o u r i e r , x 2
+bordered
+bordered outside
+c d
+a b
+c d
+no room left
+middle bottom
+top
 Anchor, link to it and class.
 Summary
 Content of details
@@ -864,17 +873,51 @@ On a background, one on another
 • red disc
 centered
 a cell alone cell
-lengths"
+lengths
+Shown,
+a block
+inline
+Inline blocks, one on another
+no marker
+• a red disc
+1. one
+not an item
+2. two
+• a disc
+bare cell cell
+kept spaces
+and not these here
+Code a b and xsmallsupersublarge
+content box
+as high as given
+a cell alone
+a row in it
+overflowing
+its height
+below the height
+Boxes code , on lines that break, as lorem ipsum dolor sit amet consectetur does, with
+another box in it, up to its end and link . Sign .
+Image in a box, in the middle, at the top and at the bottom.
+high row
+rows
+as high
+Heading
+Before a page break
+
+After a blank page
+At the end of a page
+Before a heading
+Heading on a new page"
 `;
 
-exports[`e2e > html 5`] = `
+exports[`e2e > html 12`] = `
 [
   "HTML -> page 1, left 40, top 802, expanded",
   "  Markdown heading -> page 1, left 40, top 721",
 ]
 `;
 
-exports[`e2e > html 6`] = `
+exports[`e2e > html 13`] = `
 [
   [
     "#markdown-heading -> page 1, top 721",
@@ -887,7 +930,17 @@ exports[`e2e > html 6`] = `
   ],
   [
     "https://github.com/inokawa/remark-pdf",
+    "https://github.com/inokawa/remark-pdf",
   ],
+  [],
+  [
+    "https://github.com/inokawa/remark-pdf",
+  ],
+  [],
+  [],
+  [],
+  [],
+  [],
 ]
 `;
 
