@@ -59,16 +59,3 @@ declare namespace PDFKit.Mixins {
     placement?: "Block" | "Inline";
   }
 }
-
-// fontkit 3 has no types
-declare module "fontkit" {
-  export function create(data: Uint8Array): {
-    readonly unitsPerEm: number;
-    readonly ascent: number;
-    readonly descent: number;
-    readonly underlinePosition: number;
-    readonly underlineThickness: number;
-    readonly "OS/2"?: { readonly yStrikeoutPosition: number };
-    hasGlyphForCodePoint(codePoint: number): boolean;
-  };
-}
