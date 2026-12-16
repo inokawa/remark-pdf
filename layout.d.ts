@@ -20,7 +20,7 @@ export interface PrintedText {
     readonly font: Font;
 }
 interface Decoration {
-    readonly line: "underline" | "strike";
+    readonly line: "background" | "underline" | "strike";
     readonly y: number;
     readonly thickness: number;
     readonly color: Color;
