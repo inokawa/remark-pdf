@@ -784,6 +784,7 @@ export async function mdastToPdf(
       const em = file.unitsPerEm;
       const thickness = file.underlineThickness / em;
       const strike =
+        // undefined if the font has no OS/2 table (e.g. AppleGothic), though fontkit's type says otherwise
         file["OS/2"]?.yStrikeoutPosition ?? (file.ascent + file.descent) / 2;
       face = {
         descent: -file.descent / em,
