@@ -6,7 +6,7 @@
 
 > **mermaidPlugin**(): [`RemarkPdfPlugin`](../../../index/type-aliases/RemarkPdfPlugin.md)
 
-Defined in: [plugins/mermaid/index.ts:8](https://github.com/inokawa/remark-pdf/blob/f2c61a651703ee6f23bba2ea5b941f30e35d8989/src/plugins/mermaid/index.ts#L8)
+Defined in: [plugins/mermaid/index.ts:8](https://github.com/inokawa/remark-pdf/blob/ed11d50334e2ba7eff06db029c38cce54b94be91/src/plugins/mermaid/index.ts#L8)
 
 A plugin to render Mermaid inside "code" nodes with "mermaid" language, with [pele](https://github.com/obsidianmd/pele), as vector graphics in the fonts of the document.
 
