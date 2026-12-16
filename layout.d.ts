@@ -1,14 +1,18 @@
-import { Color, ComputedStyle, ElementNode, TextNode } from './tree.js';
+import { Color, ComputedStyle, ElementNode, Side, TextNode } from './tree.js';
 interface Rect {
     readonly x: number;
     readonly y: number;
     readonly width: number;
     readonly height: number;
 }
-interface BlockBox extends Rect {
+type Borders = Record<Side, number>;
+export interface FramedRect extends Rect {
+    readonly node: ElementNode;
+    readonly borders: Readonly<Borders>;
+}
+interface BlockBox extends FramedRect {
     readonly type: "block";
     readonly children: readonly FlowBox[];
-    readonly node: ElementNode;
 }
 export interface Font {
     readonly name: string;
@@ -20,7 +24,7 @@ export interface PrintedText {
     readonly font: Font;
 }
 interface Decoration {
-    readonly line: "background" | "underline" | "strike";
+    readonly line: "underline" | "strike";
     readonly y: number;
     readonly thickness: number;
     readonly color: Color;
@@ -29,9 +33,10 @@ interface TextFormat {
     readonly font: Font;
     readonly fontSize: number;
     readonly color: Color;
+    readonly letterSpacing?: number;
     readonly decorations?: readonly Decoration[];
 }
-export interface TextBox extends Pick<Rect, "x" | "y"> {
+export interface TextBox extends Omit<Rect, "height"> {
     readonly type: "text";
     readonly text: string;
     readonly format: TextFormat;
@@ -51,7 +56,10 @@ interface LinkBox extends Rect {
     readonly type: "link";
     readonly link: ElementNode;
 }
-type LineChild = TextBox | ImageBox | AnchorBox | LinkBox;
+interface FrameBox extends FramedRect {
+    readonly type: "frame";
+}
+type LineChild = TextBox | ImageBox | AnchorBox | LinkBox | FrameBox;
 interface LineBox extends Pick<Rect, "y" | "height"> {
     readonly type: "line";
     readonly children: readonly LineChild[];
@@ -70,7 +78,7 @@ interface LayoutOptions {
         readonly strike: number;
         readonly thickness: number;
     };
-    readonly textWidth: (text: string, font: Font, fontSize: number) => number;
+    readonly textWidth: (text: string, font: Font, fontSize: number, letterSpacing?: number) => number;
     readonly imageSize: (node: ElementNode, fontSize: number) => {
         readonly width: number;
         readonly height: number;

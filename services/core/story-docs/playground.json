@@ -17,9 +17,9 @@
         "playground--cover": {
           "id": "playground--cover",
           "name": "Cover",
-          "snippet": "const Cover = () => <Component text={coverMd} />;",
+          "snippet": "const Cover = (_, { loaded }) => (\n  <Component\n    text={coverMd}\n    // for the Japanese page\n    fonts={[\"Helvetica\", { name: \"IPAex\", normal: loaded.font }]}\n  />\n);",
           "template": [
-            "const Cover = () => <Component text={coverMd} />;"
+            "const Cover = (_, { loaded }) => (\n  <Component\n    text={coverMd}\n    // for the Japanese page\n    fonts={[\"Helvetica\", { name: \"IPAex\", normal: loaded.font }]}\n  />\n);"
           ]
         },
         "playground--code": {

@@ -1007,11 +1007,18 @@ const Preview = ({ data }: { data: Blob }) =&gt; {
   return &lt;iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} /&gt;;
 };
 
-const Component = ({ text: initialText }: { text: string }) =&gt; {
+const Component = ({
+  text: initialText,
+  fonts,
+}: {
+  text: string;
+  fonts?: PdfOptions[&quot;fonts&quot;];
+}) =&gt; {
   const [text, setText] = useState(initialText);
   const [options, setOptions] = useState&lt;PdfOptions&gt;({
     title: &quot;example&quot;,
     spacing: 4,
+    fonts,
   });
   const [data, setData] = useState&lt;Blob | null&gt;(null);
   const [error, setError] = useState&lt;unknown&gt;(null);
@@ -1078,7 +1085,18 @@ export const Readme: StoryObj = {
 };
 
 export const Cover: StoryObj = {
-  render: () =&gt; &lt;Component text={coverMd} /&gt;,
+  loaders: [
+    async () =&gt; ({
+      font: await (await fetch(&quot;ipaexg00401/ipaexg.ttf&quot;)).arrayBuffer(),
+    }),
+  ],
+  render: (_, { loaded }) =&gt; (
+    &lt;Component
+      text={coverMd}
+      // for the Japanese page
+      fonts={[&quot;Helvetica&quot;, { name: &quot;IPAex&quot;, normal: loaded.font }]}
+    /&gt;
+  ),
 };
 
 export const Code: StoryObj = {
@@ -1134,7 +1152,13 @@ export const Mermaid: StoryObj = {
               </div>
               
               
-              <pre><code>const Cover = () =&gt; &lt;Component text={coverMd} /&gt;;</code></pre>
+              <pre><code>const Cover = (_, { loaded }) =&gt; (
+  &lt;Component
+    text={coverMd}
+    // for the Japanese page
+    fonts={[&quot;Helvetica&quot;, { name: &quot;IPAex&quot;, normal: loaded.font }]}
+  /&gt;
+);</code></pre>
               
             </div>
             <div class="note ok">
@@ -1558,11 +1582,18 @@ const Preview = ({ data }: { data: Blob }) =&gt; {
   return &lt;iframe src={`${url}#toolbar=0`} style={{ flex: 1, minWidth: 0 }} /&gt;;
 };
 
-const Component = ({ text: initialText }: { text: string }) =&gt; {
+const Component = ({
+  text: initialText,
+  fonts,
+}: {
+  text: string;
+  fonts?: PdfOptions[&quot;fonts&quot;];
+}) =&gt; {
   const [text, setText] = useState(initialText);
   const [options, setOptions] = useState&lt;PdfOptions&gt;({
     title: &quot;example&quot;,
     spacing: 4,
+    fonts,
   });
   const [data, setData] = useState&lt;Blob | null&gt;(null);
   const [error, setError] = useState&lt;unknown&gt;(null);
@@ -1629,7 +1660,18 @@ export const Readme: StoryObj = {
 };
 
 export const Cover: StoryObj = {
-  render: () =&gt; &lt;Component text={coverMd} /&gt;,
+  loaders: [
+    async () =&gt; ({
+      font: await (await fetch(&quot;ipaexg00401/ipaexg.ttf&quot;)).arrayBuffer(),
+    }),
+  ],
+  render: (_, { loaded }) =&gt; (
+    &lt;Component
+      text={coverMd}
+      // for the Japanese page
+      fonts={[&quot;Helvetica&quot;, { name: &quot;IPAex&quot;, normal: loaded.font }]}
+    /&gt;
+  ),
 };
 
 export const Code: StoryObj = {
@@ -1685,7 +1727,13 @@ export const Mermaid: StoryObj = {
               </div>
               
               
-              <pre><code>const Cover = () =&gt; &lt;Component text={coverMd} /&gt;;</code></pre>
+              <pre><code>const Cover = (_, { loaded }) =&gt; (
+  &lt;Component
+    text={coverMd}
+    // for the Japanese page
+    fonts={[&quot;Helvetica&quot;, { name: &quot;IPAex&quot;, normal: loaded.font }]}
+  /&gt;
+);</code></pre>
               
             </div>
             <div class="note ok">
