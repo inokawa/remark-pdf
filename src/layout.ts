@@ -1,10 +1,13 @@
 import { LineBreaker } from "linebreak";
 import bidiFactory from "bidi-js";
 import {
+  SIDES,
   type Color,
   type ComputedStyle,
   type ElementNode,
   type Node,
+  type Side,
+  type Style,
   type Tag,
   type TextNode,
 } from "./tree.js";
@@ -16,10 +19,18 @@ interface Rect {
   readonly height: number;
 }
 
-interface BlockBox extends Rect {
+// the widths
+type Borders = Record<Side, number>;
+
+// painted with the background and the borders of an element
+export interface FramedRect extends Rect {
+  readonly node: ElementNode;
+  readonly borders: Readonly<Borders>;
+}
+
+interface BlockBox extends FramedRect {
   readonly type: "block";
   readonly children: readonly FlowBox[];
-  readonly node: ElementNode;
 }
 
 // `bold` and `italic` are synthesized, as the face lacks them
@@ -35,7 +46,7 @@ export interface PrintedText {
 }
 
 interface Decoration {
-  readonly line: "background" | "underline" | "strike";
+  readonly line: "underline" | "strike";
   // its middle, below the top of the text
   readonly y: number;
   readonly thickness: number;
@@ -46,10 +57,11 @@ interface TextFormat {
   readonly font: Font;
   readonly fontSize: number;
   readonly color: Color;
+  readonly letterSpacing?: number;
   readonly decorations?: readonly Decoration[];
 }
 
-export interface TextBox extends Pick<Rect, "x" | "y"> {
+export interface TextBox extends Omit<Rect, "height"> {
   readonly type: "text";
   readonly text: string;
   readonly format: TextFormat;
@@ -78,7 +90,12 @@ interface LinkBox extends Rect {
   readonly link: ElementNode;
 }
 
-type LineChild = TextBox | ImageBox | AnchorBox | LinkBox;
+// the part of an inline element or an image in a line
+interface FrameBox extends FramedRect {
+  readonly type: "frame";
+}
+
+type LineChild = TextBox | ImageBox | AnchorBox | LinkBox | FrameBox;
 
 interface LineBox extends Pick<Rect, "y" | "height"> {
   readonly type: "line";
@@ -114,7 +131,12 @@ interface LayoutOptions {
     readonly strike: number;
     readonly thickness: number;
   };
-  readonly textWidth: (text: string, font: Font, fontSize: number) => number;
+  readonly textWidth: (
+    text: string,
+    font: Font,
+    fontSize: number,
+    letterSpacing?: number,
+  ) => number;
   // in text of the font size, which an image made for one scales with
   readonly imageSize: (
     node: ElementNode,
@@ -128,15 +150,16 @@ interface LayoutOptions {
 
 // what an element passes down to its content; scripts in scripts add up
 interface Inherited {
-  readonly scale: number;
   readonly rise: number;
   readonly decorations: readonly Decoration[];
   readonly link?: ElementNode;
 }
 
-// of the font size around a superscript or subscript
-const SCRIPT_SIZE = 0.7;
+// of the ascent and the font size around it
+const SUPER_RISE = 0.3;
 const SUB_DROP = 1 / 6;
+// half the height of an x
+const MIDDLE_RISE = 1 / 4;
 
 export const layout = (
   root: ElementNode,
@@ -157,6 +180,10 @@ export const layout = (
   // items and the anchors of the elements it starts
   let leadMarkers: Marker[] = [];
   let leadAnchors: ElementNode[] = [];
+  // of the tables and their cells
+  const tableParts = new Map<ElementNode, TablePart>();
+  const partOf = (node: ElementNode): TablePart =>
+    tableParts.get(node) ?? { ...node.style, borders: bordersOf(node) };
   // the top of what stays on a page with it, as headings do
   let leadTop: number | undefined;
   const takeLead = (
@@ -178,14 +205,18 @@ export const layout = (
   };
   // right-aligned at the x of the content
   const toMarker = (node: TextNode | ElementNode, contentX: number): Marker => {
-    const { fontSize, color, marginRight = 0 } = node.style;
-    const end = contentX - marginRight;
+    const { fontSize, color, marginRight } = node.style;
+    const end = contentX - marginOf(marginRight);
     if (node.type === "text") {
       const { text, font } = toPrinted(node.style, node.text);
       const { ascent, descent } = resolveMetrics(font, fontSize);
-      const x = end - resolveTextWidth(text, font, fontSize);
+      const width = resolveTextWidth(text, font, fontSize);
       const format = { font, fontSize, color };
-      return { box: { type: "text", node, text, format, x }, ascent, descent };
+      return {
+        box: { type: "text", node, text, format, x: end - width, width },
+        ascent,
+        descent,
+      };
     }
     const { width, height, descent } = imageSize(node, fontSize);
     return {
@@ -194,34 +225,37 @@ export const layout = (
       descent,
     };
   };
-  const enter = (node: Node, outer: Inherited): Inherited => {
-    let { scale, rise, decorations } = outer;
-    const { style } = node;
-    const { verticalAlign } = style;
-    const fontSize = style.fontSize * scale;
-    const metrics = resolveMetrics(resolveFont(style), fontSize);
-    if (verticalAlign === "super" || verticalAlign === "sub") {
-      // a superscript is as high as the text around it
-      rise +=
-        verticalAlign === "super"
-          ? metrics.ascent * (1 - SCRIPT_SIZE)
-          : -fontSize * SUB_DROP;
-      scale *= SCRIPT_SIZE;
+  const metricsOf = (style: ComputedStyle) =>
+    resolveMetrics(resolveFont(style), style.fontSize);
+  // how far its vertical-align raises what is in a line
+  const shiftOf = (
+    { style: { verticalAlign }, parent }: ElementNode,
+    { ascent, descent }: { readonly ascent: number; readonly descent: number },
+  ): number => {
+    const { fontSize } = parent!.style;
+    const around = metricsOf(parent!.style);
+    switch (verticalAlign) {
+      case "super":
+        return around.ascent * SUPER_RISE;
+      case "sub":
+        return -fontSize * SUB_DROP;
+      case "middle":
+        return fontSize * MIDDLE_RISE - (ascent - descent) / 2;
+      // of the text around it, in place of the line
+      case "top":
+        return around.ascent - ascent;
+      case "bottom":
+        return descent - around.descent;
+      default:
+        return 0;
     }
-    if (node.type === "inline" && style.backgroundColor) {
-      const { ascent, descent } = resolveMetrics(
-        resolveFont(style),
-        style.fontSize * scale,
-      );
-      decorations = [
-        ...decorations,
-        {
-          line: "background",
-          y: (descent - ascent) / 2 - rise,
-          thickness: ascent + descent,
-          color: style.backgroundColor,
-        },
-      ];
+  };
+  const enter = (node: Node, outer: Inherited): Inherited => {
+    let { rise, decorations } = outer;
+    const { style } = node;
+    const metrics = metricsOf(style);
+    if (node.type === "inline") {
+      rise += shiftOf(node, metrics);
     }
     // of every ancestor, as CSS propagates them
     for (const line of ["underline", "strike"] as const) {
@@ -239,7 +273,7 @@ export const layout = (
     }
     const link =
       node.type !== "text" && node.tagName === "a" ? node : outer.link;
-    return { scale, rise, decorations, link };
+    return { rise, decorations, link };
   };
   // a line is of the block's font; its pieces and the lead's markers only extend it, where they don't fit
   const lineOf = (
@@ -247,10 +281,7 @@ export const layout = (
     top: number,
     pieces: readonly Piece[],
   ): { readonly baseline: number; readonly height: number } => {
-    const { ascent, lineHeight } = resolveMetrics(
-      resolveFont(style),
-      style.fontSize,
-    );
+    const { ascent, lineHeight } = metricsOf(style);
     const metrics = [...pieces, ...leadMarkers];
     const above = Math.max(ascent, ...metrics.map((m) => m.ascent));
     const below = Math.max(
@@ -275,12 +306,17 @@ export const layout = (
     const lines: LineBox[] = [];
     let nextY = y;
     const pieces: Piece[] = [];
+    const frames: InlineFrame[] = [];
     let paragraph = "";
     let column = 0;
-    const visit = (inline: Node, outer: Inherited): void => {
+    const visit = (
+      inline: Node,
+      outer: Inherited,
+      outerFrames: readonly InlineFrame[],
+    ): void => {
       const inherited = enter(inline, outer);
-      const { scale, rise, decorations, link } = inherited;
-      const fontSize = inline.style.fontSize * scale;
+      const { rise, decorations } = inherited;
+      const { fontSize } = inline.style;
       switch (inline.type) {
         case "break":
           paragraph += "\n";
@@ -295,32 +331,55 @@ export const layout = (
             width: givenWidth ?? (givenHeight ?? natural.height) * ratio,
             height: givenHeight ?? (givenWidth ?? natural.width) / ratio,
           };
-          if (!size.width) {
+          if (!size.width || !size.height) {
             return;
           }
-          const scale = Math.min(
-            1,
-            width / size.width,
-            maxHeight / size.height,
+          const top = edgeOf(inline, "Top");
+          const edges = top + edgeOf(inline, "Bottom");
+          const sides = edgeOf(inline, "Left") + edgeOf(inline, "Right");
+          const scale = Math.max(
+            0,
+            Math.min(
+              1,
+              (width - sides) / size.width,
+              (maxHeight - edges) / size.height,
+            ),
           );
           const height = size.height * scale;
-          const descent = (natural.descent * height) / natural.height;
+          const below = (natural.descent * height) / natural.height;
+          const above = height + edges - below;
+          const shift =
+            rise + shiftOf(inline, { ascent: above, descent: below });
+          const ascent = above + shift;
+          const descent = below - shift;
+          const start = paragraph.length;
+          const end = start + 1;
+          const frame = {
+            node: inline,
+            start,
+            end,
+            ascent: ascent - marginOf(inline.style.marginTop),
+            descent: descent - marginOf(inline.style.marginBottom),
+          };
+          frames.push(frame);
           pieces.push({
             type: "image",
-            start: paragraph.length,
-            end: paragraph.length + 1,
+            start,
+            end,
             width: size.width * scale,
-            ascent: height - descent + rise,
-            descent: descent - rise,
+            height,
+            top,
+            ascent,
+            descent,
             node: inline,
-            link,
+            frames: [...outerFrames, frame],
           });
           paragraph += "\ufffc";
           break;
         }
         case "text": {
           let text = inline.text;
-          if (pre) {
+          if (inline.style.whiteSpace === "pre") {
             text = "";
             for (const ch of inline.text) {
               if (ch === "\t") {
@@ -361,21 +420,68 @@ export const layout = (
               ascent,
               descent: metrics.descent - rise,
               color: inline.style.color,
+              letterSpacing: inline.style.letterSpacing,
               decorations: decorations.map((d) => ({
                 ...d,
                 y: ascent + d.y,
               })),
               node: inline,
-              link,
+              frames: outerFrames,
             });
           }
           break;
         }
-        default:
-          inline.children.forEach((child) => visit(child, inherited));
+        default: {
+          const { ascent, descent } = metricsOf(inline.style);
+          const start = paragraph.length;
+          const frame = {
+            node: inline,
+            start,
+            end: start,
+            ascent: ascent + rise + insetOf(inline, "Top"),
+            descent: descent - rise + insetOf(inline, "Bottom"),
+          };
+          const sides = edgeOf(inline, "Left") + edgeOf(inline, "Right");
+          const isFrame =
+            sides > 0 ||
+            inline.tagName === "a" ||
+            isFramed(inline, bordersOf(inline));
+          inline.children.forEach((child) =>
+            visit(
+              child,
+              inherited,
+              isFrame ? [...outerFrames, frame] : outerFrames,
+            ),
+          );
+          if (isFrame) {
+            if (sides && paragraph.length === start) {
+              // a blank as wide as its edges, such as a line to write on
+              pieces.push({
+                type: "image",
+                start,
+                end: start + 1,
+                width: 0,
+                height: 0,
+                top: 0,
+                ascent: ascent + rise,
+                descent: descent - rise,
+                node: inline,
+                frames: [...outerFrames, frame],
+              });
+              paragraph += "\ufffc";
+            }
+            frame.end = paragraph.length;
+            frames.push(frame);
+          }
+        }
       }
     };
-    inlines.forEach((inline) => visit(inline, inherited));
+    // a link around the block has no ends in it
+    const { link } = inherited;
+    const outerFrames = link
+      ? [{ node: link, start: -1, end: -1, ascent: 0, descent: 0 }]
+      : [];
+    inlines.forEach((inline) => visit(inline, inherited, outerFrames));
 
     const embedding = bidi.getEmbeddingLevels(paragraph);
     const { levels } = embedding;
@@ -412,7 +518,25 @@ export const layout = (
     const partWidth = (piece: Piece, text: string): number =>
       piece.type === "image"
         ? piece.width
-        : resolveTextWidth(text, piece.font, piece.fontSize);
+        : resolveTextWidth(
+            text,
+            piece.font,
+            piece.fontSize,
+            piece.letterSpacing,
+          );
+    // whether a part of the paragraph has the start or the end of a frame
+    const starts = ({ start }: InlineFrame, from: number, to: number) =>
+      from <= start && start < to;
+    const ends = ({ end }: InlineFrame, from: number, to: number) =>
+      from < end && end <= to;
+    const edgesIn = (from: number, to: number): number =>
+      frames.reduce(
+        (acc, frame) =>
+          acc +
+          (starts(frame, from, to) ? edgeOf(frame.node, "Left") : 0) +
+          (ends(frame, from, to) ? edgeOf(frame.node, "Right") : 0),
+        0,
+      );
     // as a line, which prints a hyphen for a soft one at its end
     const widthOf = (from: number, end: number): number =>
       piecesIn(from, end).reduce(
@@ -423,7 +547,7 @@ export const layout = (
             paragraph.slice(from, to).replace(CONTROLS, "") +
               (to === end && paragraph[end - 1] === SOFT_HYPHEN ? "-" : ""),
           ),
-        0,
+        edgesIn(from, end),
       );
 
     // the lines by UAX #14; a forced break ending one isn't printed
@@ -507,7 +631,10 @@ export const layout = (
           }
         }
       }
-      let extent = atoms.reduce((acc, { width }) => acc + width, 0);
+      let extent = atoms.reduce(
+        (acc, { width }) => acc + width,
+        edgesIn(lineFrom, end),
+      );
       const tail = atoms.at(-1);
       const piece = line.at(-1)?.piece;
       if (
@@ -550,32 +677,69 @@ export const layout = (
       } else if (textAlign === "right" || (textAlign !== "left" && rtl)) {
         pen += width - extent;
       }
-      const links: {
-        readonly link: ElementNode;
-        readonly atoms: typeof atoms;
+      // of each frame, what is next to each other
+      const fragments: {
+        readonly frame: InlineFrame;
+        readonly x: number;
+        width: number;
+        readonly pieces: Piece[];
       }[] = [];
-      let previous: ElementNode | undefined;
-      for (const atom of atoms.toSorted((a, b) => a.place - b.place)) {
-        atom.x = pen;
-        pen += atom.width;
-        const { link } = atom.piece;
-        if (link) {
-          if (link === previous) {
-            links.at(-1)!.atoms.push(atom);
-          } else {
-            links.push({ link, atoms: [atom] });
+      const visual = atoms.toSorted((a, b) => a.place - b.place);
+      visual.forEach((atom, i) => {
+        const { piece } = atom;
+        const previous = visual[i - 1]?.piece.frames;
+        const next = visual[i + 1]?.piece.frames;
+        for (const frame of piece.frames) {
+          if (!previous?.includes(frame)) {
+            const isStart = starts(frame, lineFrom, end);
+            pen += isStart ? marginOf(frame.node.style.marginLeft) : 0;
+            fragments.push({ frame, x: pen, width: 0, pieces: [] });
+            pen += isStart ? insetOf(frame.node, "Left") : 0;
           }
         }
-        previous = link;
-      }
+        atom.x = pen;
+        pen += atom.width;
+        for (const frame of piece.frames.toReversed()) {
+          const fragment = fragments.findLast((f) => f.frame === frame)!;
+          fragment.pieces.push(piece);
+          if (!next?.includes(frame)) {
+            const isEnd = ends(frame, lineFrom, end);
+            pen += isEnd ? insetOf(frame.node, "Right") : 0;
+            fragment.width = pen - fragment.x;
+            pen += isEnd ? marginOf(frame.node.style.marginRight) : 0;
+          }
+        }
+      });
       const { baseline, height } = lineOf(
         style,
         nextY,
         line.map(({ piece }) => piece),
       );
       const boxes = takeLead(x, nextY, baseline);
+      for (const { frame, x, width } of fragments) {
+        const { node, ascent, descent } = frame;
+        const borders = bordersOf(node);
+        if (node.type !== "block" && isFramed(node, borders)) {
+          boxes.push({
+            type: "frame",
+            node,
+            x,
+            y: baseline - ascent,
+            width,
+            height: ascent + descent,
+            borders: {
+              ...borders,
+              Left: starts(frame, lineFrom, end) ? borders.Left : 0,
+              Right: ends(frame, lineFrom, end) ? borders.Right : 0,
+            },
+          });
+        }
+      }
       for (const atom of atoms) {
         const { piece, text, added, x: partX } = atom;
+        if (piece.type === "image" && !piece.width) {
+          continue;
+        }
         const y = baseline - piece.ascent;
         boxes.push(
           piece.type === "image"
@@ -583,14 +747,15 @@ export const layout = (
                 type: "image",
                 node: piece.node,
                 x: partX,
-                y,
+                y: y + piece.top,
                 width: piece.width,
-                height: piece.ascent + piece.descent,
+                height: piece.height,
               }
             : {
                 type: "text",
                 x: partX,
                 y,
+                width: atom.width,
                 text,
                 format: piece,
                 node: added ? undefined : piece.node,
@@ -602,19 +767,18 @@ export const layout = (
               },
         );
       }
-      for (const { link, atoms: run } of links) {
-        const first = run[0]!;
-        const last = run.at(-1)!;
-        const metrics = run.map(({ piece }) => piece);
-        const top = baseline - Math.max(...metrics.map((m) => m.ascent));
-        boxes.push({
-          type: "link",
-          link,
-          x: first.x,
-          y: top,
-          width: last.x + last.width - first.x,
-          height: baseline + Math.max(...metrics.map((m) => m.descent)) - top,
-        });
+      for (const { frame, x, width, pieces } of fragments) {
+        if (frame.node.tagName === "a") {
+          const top = baseline - Math.max(...pieces.map((p) => p.ascent));
+          boxes.push({
+            type: "link",
+            link: frame.node,
+            x,
+            y: top,
+            width,
+            height: baseline + Math.max(...pieces.map((p) => p.descent)) - top,
+          });
+        }
       }
       lines.push({ type: "line", y: nextY, height, children: boxes });
       nextY += height;
@@ -667,19 +831,13 @@ export const layout = (
     if (isAnchor(node)) {
       leadAnchors.push(node);
     }
-    const {
-      display,
-      borderTopWidth = 0,
-      borderRightWidth = 0,
-      borderBottomWidth = 0,
-      borderLeftWidth = 0,
-      padding = 0,
-      paddingTop = padding,
-      paddingRight = padding,
-      paddingBottom = padding,
-      paddingLeft = padding,
-    } = node.style;
-    const { tagName, children: childNodes } = node;
+    const { display } = node.style;
+    const { children: childNodes } = node;
+    if (display === "table") {
+      resolveTable(node, tableParts);
+    }
+    const { borders } = partOf(node);
+    const inset = (side: Side): number => insetOf(node, side, borders[side]);
     // the left padding, widened to fit the markers, numbers of as many digits
     // being as wide
     const left = childNodes.reduce((acc, child) => {
@@ -692,26 +850,21 @@ export const layout = (
           ? { ...marker, text: marker.text.replace(/\d/g, "0") }
           : marker;
       return Math.max(acc, Math.ceil(-toMarker(widest, 0).box.x));
-    }, borderLeftWidth + paddingLeft);
+    }, inset("Left"));
     const contentX = x + left;
-    const contentWidth = Math.max(
-      0,
-      width - left - borderRightWidth - paddingRight,
-    );
-    let contentHeight = Math.max(
-      0,
-      height - borderTopWidth - paddingTop - paddingBottom - borderBottomWidth,
-    );
-    let nextY = y + borderTopWidth + paddingTop;
+    const contentWidth = Math.max(0, width - left - inset("Right"));
+    let contentHeight = Math.max(0, height - inset("Top") - inset("Bottom"));
+    let nextY = y + inset("Top");
     const children: FlowBox[] = [];
     const inherited = enter(node, outer);
 
     if (display === "table-row") {
-      const cells = childNodes.filter((child) => child.type !== "text");
+      const cells = blocksIn(node);
       // the cells without a width share what the others leave
-      const widths = cells.map(
-        ({ style }) => style.width && lengthOf(style.width, contentWidth),
-      );
+      const widths = cells.map((cell) => {
+        const { width } = partOf(cell);
+        return width && lengthOf(width, contentWidth);
+      });
       const free = widths.reduce<number>(
         (acc, w) => acc - (w || 0),
         contentWidth,
@@ -720,7 +873,12 @@ export const layout = (
       let nextX = contentX;
       const rowTop = leadTop;
       const boxes = cells.map((cell, i) => {
-        const cellWidth = widths[i] || free / auto;
+        // ignored if they leave nothing for the others
+        const cellWidth = !auto
+          ? (Number(widths[i]) / (contentWidth - free)) * contentWidth
+          : free > 0
+            ? widths[i] || free / auto
+            : contentWidth / cells.length;
         leadTop = rowTop;
         const box = layoutBlock(
           cell,
@@ -733,14 +891,26 @@ export const layout = (
         nextX += cellWidth;
         return box;
       });
-      const height = boxes.reduce((acc, b) => Math.max(acc, b.height), 0);
-      // a row stretches its cells to its height, or puts them at its bottom
+      const least = Math.max(
+        node.style.height ?? 0,
+        ...cells.map((cell) => partOf(cell).height ?? 0),
+      );
+      const height = Math.max(
+        Math.min(least, contentHeight),
+        ...boxes.map((b) => b.height),
+      );
+      // a row stretches its cells to its height
       children.push(
-        ...boxes.map((b) =>
-          b.node.style.verticalAlign === "bottom"
-            ? lower(b, height - b.height)
-            : { ...b, height },
-        ),
+        ...boxes.map((b) => {
+          const { verticalAlign } = b.node.style;
+          const dy =
+            verticalAlign === "bottom"
+              ? height - b.height
+              : verticalAlign === "middle"
+                ? (height - b.height) / 2
+                : 0;
+          return { ...lower(b, dy), y: b.y, height };
+        }),
       );
       nextY += height;
     } else {
@@ -757,10 +927,7 @@ export const layout = (
           nextY += collapse(pending);
           pending = [];
 
-          const { ascent, lineHeight } = resolveMetrics(
-            resolveFont(node.style),
-            node.style.fontSize,
-          );
+          const { ascent, lineHeight } = metricsOf(node.style);
           // whole, as sums of fractions may exceed the page
           const maxHeight = Math.floor(
             roomBeside(nextY - (leadTop ?? nextY), contentHeight) -
@@ -785,24 +952,42 @@ export const layout = (
           return;
         }
         if (child !== first) {
-          nextY += collapse([...pending, ...marginsAt(child, "Top")]);
+          nextY += collapse([
+            ...(child.style.breakBefore === "page" ? [] : pending),
+            ...marginsAt(child, "Top"),
+          ]);
         }
         if (child.marker) {
           leadMarkers.push(
-            toMarker(child.marker, contentX + (child.style.marginLeft ?? 0)),
+            toMarker(child.marker, contentX + marginOf(child.style.marginLeft)),
           );
         }
         const lead = leadTop;
-        const { marginLeft = 0, marginRight = 0 } = child.style;
+        const { display, marginLeft, marginRight } = child.style;
+        const left = marginOf(marginLeft);
+        const room = Math.max(0, contentWidth - left - marginOf(marginRight));
+        const given =
+          child.style.width && lengthOf(child.style.width, contentWidth);
+        const width =
+          given == null
+            ? room
+            : display === "table"
+              ? // its borders and padding are in it, as in HTML
+                Math.min(room, given)
+              : given + insetOf(child, "Left") + insetOf(child, "Right");
+        const indent =
+          marginLeft !== "auto"
+            ? left
+            : Math.max(0, room - width) / (marginRight === "auto" ? 2 : 1);
         const box = layoutBlock(
           child,
-          contentX + marginLeft,
+          contentX + indent,
           nextY,
-          Math.max(0, contentWidth - marginLeft - marginRight),
+          width,
           contentHeight,
           inherited,
         );
-        if (child.style.display === "table-header-group") {
+        if (display === "table-header-group") {
           // repeated on every page of the rows below
           contentHeight = roomBeside(box.height, contentHeight);
           // a heading above the table stays with the first row too
@@ -818,7 +1003,7 @@ export const layout = (
       }
     }
     // an item without lines is a line of its markers
-    if (tagName === "li" && leadMarkers.length) {
+    if (node.marker && leadMarkers.length) {
       const { baseline, height } = lineOf(node.style, y, []);
       children.unshift({
         type: "line",
@@ -849,13 +1034,22 @@ export const layout = (
       x,
       y,
       width,
-      height: nextY - y + borderBottomWidth + paddingBottom,
+      height: Math.max(
+        nextY - y + inset("Bottom"),
+        // the least it has; a row aligns a cell by its content
+        display === "table-cell"
+          ? 0
+          : Math.min(
+              height,
+              inset("Top") + (node.style.height ?? 0) + inset("Bottom"),
+            ),
+      ),
       children,
       node,
+      borders,
     };
   };
   return layoutBlock(root, x, y, width, pageHeight, {
-    scale: 1,
     rise: 0,
     decorations: [],
   });
@@ -869,6 +1063,9 @@ const roomBeside = (kept: number, height: number): number =>
 // in pt, a percentage being of the width
 const lengthOf = (length: number | `${number}%`, width: number): number =>
   typeof length === "string" ? (parseFloat(length) * width) / 100 : length;
+
+const marginOf = (margin: number | "auto" = 0): number =>
+  margin === "auto" ? 0 : margin;
 
 // a box and all it holds, moved down by dy
 const lower = (box: BlockBox, dy: number): BlockBox => ({
@@ -885,21 +1082,98 @@ const lower = (box: BlockBox, dy: number): BlockBox => ({
   ),
 });
 
-type Side = "Top" | "Bottom";
+const bordersOf = ({ style }: ElementNode): Borders => ({
+  Top: style.borderTopWidth ?? 0,
+  Right: style.borderRightWidth ?? 0,
+  Bottom: style.borderBottomWidth ?? 0,
+  Left: style.borderLeftWidth ?? 0,
+});
+
+// between the edge of a block and its content
+const insetOf = (
+  { style }: ElementNode,
+  side: Side,
+  border = style[`border${side}Width`] ?? 0,
+): number => border + (style[`padding${side}`] ?? style.padding ?? 0);
+
+// of an inline element or an image, beside its content
+const edgeOf = (node: ElementNode, side: Side): number =>
+  marginOf(node.style[`margin${side}`]) + insetOf(node, side);
+
+const isFramed = (
+  { style }: ElementNode,
+  borders: Readonly<Borders>,
+): boolean => !!style.backgroundColor || SIDES.some((side) => borders[side]);
+
+interface TablePart {
+  readonly borders: Borders;
+  readonly width?: Style["width"];
+  readonly height?: number;
+}
+
+const blocksIn = (node: ElementNode): ElementNode[] =>
+  node.children.filter((child): child is ElementNode => child.type === "block");
+
+const rowsOf = (node: ElementNode): ElementNode[][] =>
+  blocksIn(node).flatMap((child) =>
+    child.style.display === "table-row" ? [blocksIn(child)] : rowsOf(child),
+  );
+
+const resolveTable = (
+  table: ElementNode,
+  parts: Map<ElementNode, TablePart>,
+): void => {
+  parts.set(table, { borders: bordersOf(table) });
+  const rows = rowsOf(table);
+  rows.forEach((cells, i) => {
+    cells.forEach((cell, j) => {
+      const borders = bordersOf(cell);
+      // as in CSS's fixed table layout
+      const column = cells.length === rows[0]!.length ? rows[0]![j]! : cell;
+      parts.set(cell, {
+        borders,
+        width: column.style.width,
+        // the rows share the table's
+        height: Math.max(
+          cell.style.height ?? 0,
+          (table.style.height ?? 0) / rows.length,
+        ),
+      });
+      const edges = [
+        [cells[j - 1], "Right", "Left"],
+        [rows[i - 1]?.[j], "Bottom", "Top"],
+        [j === 0 && table, "Left", "Left"],
+        [i === 0 && table, "Top", "Top"],
+        [j === cells.length - 1 && table, "Right", "Right"],
+        [i === rows.length - 1 && table, "Bottom", "Bottom"],
+      ] as const;
+      for (const [neighbor, theirs, ours] of edges) {
+        const other = neighbor && parts.get(neighbor)?.borders;
+        // the wider one stays, as in CSS
+        if (other) {
+          if (other[theirs] < borders[ours]) {
+            other[theirs] = 0;
+          } else {
+            borders[ours] = 0;
+          }
+        }
+      }
+    });
+  });
+};
 
 // the largest positive margin and the most negative one, as CSS collapses them
 const collapse = (margins: readonly number[]): number =>
   Math.max(0, ...margins) + Math.min(0, ...margins);
 
 // the first or last child whose margin collapses with the block's, as in
-// CSS: no border or padding between them, and not the root nor a row or its
-// cell, which lay out their children on their own
+// CSS: no border or padding between them, and not the root nor a row
+// or its cell, which lay out their children on their own
 const adjoined = (node: ElementNode, side: Side): ElementNode | undefined => {
   const child = side === "Top" ? node.children[0] : node.children.at(-1);
   return node.parent &&
     child?.type === "block" &&
-    !node.style[`border${side}Width`] &&
-    !(node.style[`padding${side}`] ?? node.style.padding) &&
+    !insetOf(node, side) &&
     node.style.display !== "table-row" &&
     node.parent.style.display !== "table-row"
     ? child
@@ -907,8 +1181,12 @@ const adjoined = (node: ElementNode, side: Side): ElementNode | undefined => {
 };
 
 // a block's margin with those of the children it collapses with
-const marginsAt = (node: ElementNode, side: Side): number[] => {
-  const own = node.style[`margin${side}`] ?? 0;
+const marginsAt = (node: ElementNode, side: "Top" | "Bottom"): number[] => {
+  // a page break takes the margin before it
+  if (side === "Bottom" && node.style.breakAfter === "page") {
+    return [];
+  }
+  const own = marginOf(node.style[`margin${side}`]);
   const child = adjoined(node, side);
   return child ? [own, ...marginsAt(child, side)] : [own];
 };
@@ -931,6 +1209,17 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const SHAPED_RTL =
   /^[\p{Script=Common}\p{Script=Inherited}\p{Script=Unknown}]*[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Cypriot}\p{Script=Kharoshthi}\p{Script=Phoenician}\p{Script=Nko}\p{Script=Lydian}\p{Script=Avestan}\p{Script=Imperial_Aramaic}\p{Script=Inscriptional_Pahlavi}\p{Script=Inscriptional_Parthian}\p{Script=Old_South_Arabian}\p{Script=Old_Turkic}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Meroitic_Cursive}\p{Script=Meroitic_Hieroglyphs}\p{Script=Manichaean}\p{Script=Mende_Kikakui}\p{Script=Nabataean}\p{Script=Old_North_Arabian}\p{Script=Palmyrene}\p{Script=Psalter_Pahlavi}]/u;
 
+// an inline element or an image
+interface InlineFrame {
+  readonly node: ElementNode;
+  // its range of the paragraph
+  readonly start: number;
+  readonly end: number;
+  // of its borders, above and below the baseline
+  readonly ascent: number;
+  readonly descent: number;
+}
+
 type Piece = {
   // its range of the paragraph
   readonly start: number;
@@ -938,13 +1227,17 @@ type Piece = {
   // above and below the baseline
   readonly ascent: number;
   readonly descent: number;
-  readonly link: ElementNode | undefined;
+  // what it is in, from the outermost
+  readonly frames: readonly InlineFrame[];
 } & (
   | ({ readonly type: "text"; readonly node: TextNode } & TextFormat)
   | {
       readonly type: "image";
       readonly node: ElementNode;
       readonly width: number;
+      readonly height: number;
+      // the room above it
+      readonly top: number;
     }
 );
 
@@ -960,7 +1253,8 @@ const repeat = <T extends FlowBox>(box: T, table: Tag): T => ({
       ? box.children.map((child) => repeat(child, table))
       : box.children.filter(
           (child) =>
-            (child.type === "text" || child.type === "image") &&
+            child.type !== "anchor" &&
+            child.type !== "link" &&
             (!child.node ||
               child.node.tag.type === "Artifact" ||
               within(child.node.tag, table)),
@@ -988,6 +1282,8 @@ interface BreakableBox {
   top: number;
   bottom: number;
   breakBefore: boolean;
+  // a page ends with it
+  breakAfter: boolean;
   // of the table whose body it is in
   readonly header: BlockBox | undefined;
   // in reading order, which pages are painted in
@@ -1008,6 +1304,8 @@ export const paginate = (
     breakBefore: boolean,
     header?: BlockBox,
   ): void => {
+    const start = breakables.length;
+    kept ||= box.type === "block" && box.node.style.breakBefore === "avoid";
     const row = box.type === "block" && box.node.style.display === "table-row";
     // a row keeps together, unless it is taller than a page
     if (
@@ -1020,12 +1318,12 @@ export const paginate = (
         top: box.y,
         bottom: box.y + box.height,
         breakBefore: breakBefore && !kept,
+        breakAfter: false,
         header,
         order: order++,
       });
       kept = false;
     } else {
-      const start = breakables.length;
       if (row) {
         const keptRow = kept;
         const cells = box.children.map((cell) => {
@@ -1045,6 +1343,7 @@ export const paginate = (
         );
         sorted.forEach((breakable, i) => {
           breakable.breakBefore = breaks[i]!;
+          breakable.breakAfter = false;
           breakables.push(breakable);
         });
       } else {
@@ -1073,7 +1372,16 @@ export const paginate = (
         breakables.at(-1)!.bottom = box.y + box.height;
       }
     }
-    kept ||= box.type === "block" && box.node.style.breakAfter === "avoid";
+    if (box.type === "block") {
+      const { breakBefore, breakAfter } = box.node.style;
+      if (breakBefore === "page" && start > 0) {
+        breakables[start - 1]!.breakAfter = true;
+      }
+      kept ||= breakAfter === "avoid";
+      if (breakAfter === "page" && breakables.length > start) {
+        breakables.at(-1)!.breakAfter = true;
+      }
+    }
   };
   collect(root, true);
 
@@ -1082,11 +1390,9 @@ export const paginate = (
     if (box.type === "block") {
       const { style } = box.node;
       if (
-        style.backgroundColor ||
-        style.borderTopWidth ||
-        style.borderRightWidth ||
-        style.borderBottomWidth ||
-        style.borderLeftWidth
+        // for its bbox
+        style.display === "table" ||
+        isFramed(box.node, box.borders)
       ) {
         frames.push(box);
       }
@@ -1096,27 +1402,22 @@ export const paginate = (
   collectFrames(root);
   const framesIn = (top: number, bottom: number): BlockBox[] =>
     frames.filter((f) => f.y < bottom && f.y + f.height > top);
-  const breaksAt = (i: number): boolean => {
-    const box = breakables[i]?.box;
-    return box?.type === "block" && box.node.style.breakAfter === "page";
+  // a page break alone, which fits on any page and leaves one blank at the end
+  const isBreak = ({ box, breakAfter }: BreakableBox): boolean =>
+    breakAfter && !box.height;
+  // margins after a page break are kept
+  const topOf = (i: number): number => {
+    const { top } = breakables[i] ?? { top: Infinity };
+    const previous = breakables[i - 1];
+    return previous?.breakAfter ? Math.min(previous.bottom, top) : top;
   };
 
   const pages: Page[] = [];
-  for (let from = 0; from <= breakables.length;) {
-    const first = breakables[from];
-    // after a page break, another one or the end leaves a page blank
-    if (!first || breaksAt(from)) {
-      pages.push([]);
-      from++;
-      continue;
-    }
-    // margins after a page break are kept, but push nothing out of the page
+  for (let from = 0; from < breakables.length;) {
+    const first = breakables[from]!;
     const { box } = first;
-    const before = breaksAt(from - 1) && breakables[from - 1]!.bottom;
-    const top = Math.max(
-      before === false ? first.top : before,
-      box.y + box.height - contentHeight,
-    );
+    // but push nothing out of the page
+    const top = Math.max(topOf(from), box.y + box.height - contentHeight);
     // the head of the table the page continues, if it fits with the first box
     const header =
       first.header && first.header.height + first.bottom - top <= contentHeight
@@ -1127,13 +1428,12 @@ export const paginate = (
     let end = from + 1;
     while (
       end < breakables.length &&
-      !breaksAt(end) &&
-      breakables[end]!.bottom - top <= room
+      !breakables[end - 1]!.breakAfter &&
+      (breakables[end]!.bottom - top <= room || isBreak(breakables[end]!))
     ) {
       end++;
     }
-    const overflows = end < breakables.length && !breaksAt(end);
-    if (overflows) {
+    if (end < breakables.length && !breakables[end - 1]!.breakAfter) {
       // at the last box a page may break before, or else where it overflows
       let at = end;
       while (at > from && !breakables[at]!.breakBefore) {
@@ -1141,15 +1441,8 @@ export const paginate = (
       }
       end = at > from ? at : end;
     }
-    // a frame shows up to where the next page with content starts, which is
-    // the page break before it, if any
-    let next = end;
-    while (breaksAt(next)) {
-      next++;
-    }
-    const nextTop =
-      next > end ? breakables[next - 1]!.bottom : breakables[next]?.top;
-    const bottom = Math.min(top + room, nextTop ?? Infinity);
+    // a frame shows up to where the next page starts
+    const bottom = Math.min(top + room, topOf(end));
     const slices: Slice[] = [];
     if (header) {
       slices.push({
@@ -1173,7 +1466,11 @@ export const paginate = (
       repeated: false,
     });
     pages.push(slices);
-    from = overflows ? end : end + 1;
+    from = end;
+  }
+  // a page break alone at the end leaves a page blank
+  if (breakables.slice(-1).some(isBreak)) {
+    pages.push([]);
   }
   return pages;
 };

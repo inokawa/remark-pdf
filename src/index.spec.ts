@@ -1038,7 +1038,17 @@ describe("e2e", () => {
 
   it("cover", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "cover.md"));
-    const file = await processor().process(md);
+    const file = await processor({
+      fonts: [
+        "Helvetica",
+        {
+          name: "IPAex",
+          normal: await fs.readFile(
+            path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
+          ),
+        },
+      ],
+    }).process(md);
     for await (const page of await pdfToImage(file.value as Uint8Array)) {
       expect(page).toMatchImageSnapshot();
     }

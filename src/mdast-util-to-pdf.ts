@@ -39,6 +39,7 @@ import {
   layout,
   paginate,
   type Box,
+  type FramedRect,
   type TextBox,
   type Font,
   type Page,
@@ -47,7 +48,10 @@ import {
 import {
   buildTree,
   collapseWhiteSpace,
+  hasBorder,
+  isHidden,
   toColor,
+  type Color,
   type ComputedStyle,
   type Style,
   type StyleOf,
@@ -87,6 +91,44 @@ type RegisteredFont = {
   italic?: string;
   bolditalic?: string;
 };
+
+const STANDARD_FAMILIES: Readonly<Record<StandardFontType, RegisteredFont>> = {
+  Courier: {
+    normal: "Courier",
+    bold: "Courier-Bold",
+    italic: "Courier-Oblique",
+    bolditalic: "Courier-BoldOblique",
+  },
+  Helvetica: {
+    normal: "Helvetica",
+    bold: "Helvetica-Bold",
+    italic: "Helvetica-Oblique",
+    bolditalic: "Helvetica-BoldOblique",
+  },
+  Symbol: { normal: "Symbol" },
+  Times: {
+    normal: "Times-Roman",
+    bold: "Times-Bold",
+    italic: "Times-Italic",
+    bolditalic: "Times-BoldItalic",
+  },
+  ZapfDingbats: { normal: "ZapfDingbats" },
+};
+
+const CSS_FAMILIES: ReadonlyMap<string, StandardFontType> = new Map([
+  ["helvetica", "Helvetica"],
+  ["arial", "Helvetica"],
+  ["sans-serif", "Helvetica"],
+  ["times", "Times"],
+  ["times new roman", "Times"],
+  ["serif", "Times"],
+  ["courier", "Courier"],
+  ["courier new", "Courier"],
+  ["monospace", "Courier"],
+]);
+
+const splitFamilies = (families: string): string[] =>
+  families.split(",").map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"));
 
 // the characters no glyph is painted for
 const GLYPHLESS = /[\p{Cc}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
@@ -489,6 +531,7 @@ export async function mdastToPdf(
   const coverEnd =
     cover && root.children.find((node) => node.type === "thematicBreak");
   const coverBreak = toPageBreak();
+  coverBreak.properties[COVER_END] = true;
   const hastRoot = toHast(root, {
     allowDangerousHtml: true,
     // printed footnotes need no links back, whose "↩" standard fonts lack
@@ -600,12 +643,7 @@ export async function mdastToPdf(
         if (stack.length === 1) {
           return;
         }
-        const element = stack.pop()!;
-        // whose content isn't printed
-        if (["script", "style", "svg"].includes(element.tagName)) {
-          return;
-        }
-        append(element);
+        append(stack.pop()!);
       },
     });
     for (const child of children) {
@@ -618,6 +656,17 @@ export async function mdastToPdf(
     }
     parser.end();
     return 0;
+  });
+  // what isn't printed is neither linked to nor in the table of contents
+  visit(hastRoot, "element", (element, index, parent) => {
+    if (
+      ["script", "style", "svg"].includes(element.tagName) ||
+      isHidden(element)
+    ) {
+      parent!.children.splice(index!, 1);
+      return index;
+    }
+    return CONTINUE;
   });
 
   if (image) {
@@ -812,33 +861,7 @@ export async function mdastToPdf(
           bolditalic && registerFont(`${name}-BoldItalic`, bolditalic),
       });
     } else {
-      fontMap.set(
-        font,
-        font === "Courier"
-          ? {
-              normal: "Courier",
-              bold: "Courier-Bold",
-              italic: "Courier-Oblique",
-              bolditalic: "Courier-BoldOblique",
-            }
-          : font === "Times"
-            ? {
-                normal: "Times-Roman",
-                bold: "Times-Bold",
-                italic: "Times-Italic",
-                bolditalic: "Times-BoldItalic",
-              }
-            : font === "Symbol"
-              ? { normal: "Symbol" }
-              : font === "ZapfDingbats"
-                ? { normal: "ZapfDingbats" }
-                : {
-                    normal: "Helvetica",
-                    bold: "Helvetica-Bold",
-                    italic: "Helvetica-Oblique",
-                    bolditalic: "Helvetica-BoldOblique",
-                  },
-      );
+      fontMap.set(font, STANDARD_FAMILIES[font] ?? STANDARD_FAMILIES.Helvetica);
     }
   }
 
@@ -846,6 +869,7 @@ export async function mdastToPdf(
   // the first font, unless the default style has one registered
   const rootStyle: ComputedStyle = {
     ...defaultStyle,
+    display: "block",
     font:
       defaultStyle.font != null && fontMap.has(defaultStyle.font)
         ? defaultStyle.font
@@ -854,12 +878,25 @@ export async function mdastToPdf(
     color: toColor(baseColor)!,
   };
 
+  // the first of a font-family that is registered or, named as CSS does in lower
+  // case, standard, which can't be embedded
+  const resolveFont = (families: string): string | undefined =>
+    splitFamilies(families)
+      .map(
+        (family) =>
+          Array.from(fontMap.keys()).find(
+            (name) => name.toLowerCase() === family.toLowerCase(),
+          ) ?? (standards.length ? undefined : CSS_FAMILIES.get(family)),
+      )
+      .find((name) => name != null);
+  const familyOf = (font: string): RegisteredFont =>
+    fontMap.get(font) ?? STANDARD_FAMILIES[font as StandardFontType];
   const fontOf = ({
     font,
     bold = false,
     italic = false,
   }: Pick<ComputedStyle, "font" | "bold" | "italic">): Font => {
-    const family = fontMap.get(font)!;
+    const family = familyOf(font);
     const face =
       (bold && italic && family.bolditalic) ||
       (bold && family.bold) ||
@@ -901,7 +938,7 @@ export async function mdastToPdf(
           fontOf({ ...style, font }),
           // a face may have fewer characters than its family's normal one
           {
-            name: fontMap.get(font)!.normal,
+            name: familyOf(font).normal,
             bold: !!style.bold,
             italic: !!style.italic,
           },
@@ -965,37 +1002,39 @@ export async function mdastToPdf(
   });
 
   const cellStyle: Style = {
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
+    display: "table-cell",
     padding: 2,
   };
-  const blockSpacing: Style = { marginBottom: spacing };
+  const cellBorders: Style = {
+    borderTopWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderLeftWidth: 1,
+  };
+  const block: Style = { display: "block" };
+  const blockSpacing: Style = { ...block, marginBottom: spacing };
   const headingBlock: Style = { ...blockSpacing, breakAfter: "avoid" };
-  const toListStyle: StyleOf = (element, ancestors) => {
-    const parent = ancestors.at(-1);
-    const endsItem =
-      parent?.tagName === "li" &&
-      element === parent.children.findLast((c) => c.type === "element");
-    return {
-      ...blockSpacing,
-      // the layout widens it to fit the markers
-      paddingLeft: baseFontSize * 2,
-      marginBottom: endsItem ? 0 : spacing,
+  const toListStyle =
+    (listStyleType: Style["listStyleType"]): StyleOf =>
+    (element, ancestors) => {
+      const parent = ancestors.at(-1);
+      const endsItem =
+        parent?.tagName === "li" &&
+        element === parent.children.findLast((c) => c.type === "element");
+      return {
+        ...blockSpacing,
+        listStyleType,
+        // the layout widens it to fit the markers
+        paddingLeft: baseFontSize * 2,
+        marginBottom: endsItem ? 0 : spacing,
+      };
     };
-  };
-  // the first row of each table
-  const firstRows = new Map<hast.Element | undefined, unknown>();
-  const toCellStyle: StyleOf = (_, ancestors) => {
-    const row = ancestors.at(-1);
-    const table = ancestors.findLast((e) => e.tagName === "table");
-    if (!firstRows.has(table)) {
-      firstRows.set(table, row);
-    }
-    return {
-      ...cellStyle,
-      borderTopWidth: firstRows.get(table) === row ? 1 : 0,
-    };
-  };
+  // the tables without the default borders
+  const bordered = new Set<hast.Element | undefined>();
+  const toCellStyle: StyleOf = (_, ancestors) =>
+    bordered.has(ancestors.findLast((e) => e.tagName === "table"))
+      ? cellStyle
+      : { ...cellStyle, ...cellBorders };
   const styles: Styles = {
     p: blockSpacing,
     em: { italic: true },
@@ -1015,40 +1054,71 @@ export async function mdastToPdf(
       ...blockSpacing,
     },
     figure: blockSpacing,
-    blockquote: style.blockquote ?? {},
+    blockquote: { ...block, ...style.blockquote },
     code: (_, ancestors) =>
       ancestors.some((e) => e.tagName === "pre")
         ? {}
         : { color: "#333", ...style.inlineCode },
-    // its top edge is its first row's cells', which goes with them to their
-    // page: a table continued on a page has none there
-    table: { display: "table", borderLeftWidth: 1, ...blockSpacing },
+    table: (element) => {
+      visit(element, "element", (child) => {
+        if (hasBorder(child)) {
+          bordered.add(element);
+        }
+      });
+      return { ...blockSpacing, display: "table" };
+    },
     thead: { display: "table-header-group" },
+    tbody: { display: "table-row-group" },
+    tfoot: { display: "table-footer-group" },
     tr: { display: "table-row" },
     td: toCellStyle,
     th: toCellStyle,
     hr: {
+      ...block,
       borderTopWidth: 1,
       marginTop: baseFontSize / 2,
       marginBottom: baseFontSize / 2,
     },
-    ul: toListStyle,
-    ol: toListStyle,
+    li: { display: "list-item" },
+    ul: toListStyle("disc"),
+    ol: toListStyle("decimal"),
     // of html
-    center: { textAlign: "center" },
+    center: { ...block, textAlign: "center" },
     b: { bold: true },
     i: { italic: true },
     s: { strike: true },
     strike: { strike: true },
     u: { underline: true },
     ins: { underline: true },
-    sup: { verticalAlign: "super" },
-    sub: { verticalAlign: "sub" },
+    sup: { verticalAlign: "super", fontSize: "0.7em" },
+    sub: { verticalAlign: "sub", fontSize: "0.7em" },
+    ...Object.fromEntries(
+      [
+        "address",
+        "article",
+        "aside",
+        "body",
+        "dd",
+        "details",
+        "div",
+        "dl",
+        "dt",
+        "figcaption",
+        "footer",
+        "header",
+        "hgroup",
+        "main",
+        "menu",
+        "nav",
+        "section",
+        "summary",
+      ].map((tagName) => [tagName, block]),
+    ),
   };
   const tree = buildTree(
     hastRoot.children,
     rootStyle,
-    (font) => fontMap.has(font),
+    resolveFont,
     styles,
     textStyle.map(([{ source, flags }, style]) => [
       new RegExp(source, flags.includes("g") ? flags : flags + "g"),
@@ -1056,8 +1126,14 @@ export async function mdastToPdf(
     ]),
   );
 
-  const textWidth = (text: string, font: Font, fontSize: number): number =>
-    doc.font(font.name).fontSize(fontSize).widthOfString(text);
+  const textWidth = (
+    text: string,
+    font: Font,
+    fontSize: number,
+    letterSpacing = 0,
+  ): number =>
+    doc.font(font.name).fontSize(fontSize).widthOfString(text) +
+    Array.from(text).length * letterSpacing;
 
   const { width, height, margins } = doc.page;
   const contentHeight = height - margins.top - margins.bottom;
@@ -1088,18 +1164,15 @@ export async function mdastToPdf(
   );
 
   const pages = paginate(flow, contentHeight);
-  // up to the first page break, which ends the cover
-  const coverBox = hasCover
-    ? flow.children.find(
-        (box) => box.type === "block" && box.node.style.breakAfter === "page",
-      )
-    : undefined;
-  const bodyPage = coverBox
-    ? pages.findIndex(
-        ([slice]) => slice && slice.offsetY >= coverBox.y - flow.y,
-      )
+  const coverPages = hasCover
+    ? pages.findIndex((slices) =>
+        slices.some(({ boxes }) =>
+          boxes.some(
+            (box) => box.type === "block" && box.node.properties[COVER_END],
+          ),
+        ),
+      ) + 1
     : 0;
-  const coverPages = bodyPage < 0 ? pages.length : bodyPage;
   if (coverPages) {
     // the numbers viewers show: i, ii... for the cover, then those printed
     doc.addPageLabel(0, { style: "lowerRoman" });
@@ -1115,9 +1188,11 @@ export async function mdastToPdf(
         }
         const { text, font } = toPrinted(rootStyle, String(i + 1 - coverPages));
         const { ascent, descent } = metrics(font, baseFontSize);
+        const textExtent = textWidth(text, font, baseFontSize);
         return {
           type: "text",
-          x: (width - textWidth(text, font, baseFontSize)) / 2,
+          x: (width - textExtent) / 2,
+          width: textExtent,
           y: height - (margins.bottom + ascent + descent) / 2,
           text,
           format: { font, fontSize: baseFontSize, color: rootStyle.color },
@@ -1169,10 +1244,7 @@ export async function mdastToPdf(
     // the font-family list that is in fonts, as svg-to-pdfkit takes a font for
     // a text element, not for a glyph
     (families, bold, italic, text) => {
-      const named = families
-        .split(",")
-        .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"))
-        .find((f) => fontMap.has(f));
+      const named = splitFamilies(families).find((f) => fontMap.has(f));
       return toPrinted({ font: named ?? rootStyle.font, bold, italic }, text)
         .font;
     },
@@ -1256,11 +1328,12 @@ const headingLevel = (name: string): number =>
   Number(/^h([1-6])$/i.exec(name)?.[1] ?? 0);
 
 // The properties of elements that are the printer's own: the title of a
-// heading, the id of the heading whose page an element shows, and the text of
-// a link
+// heading, the id of the heading whose page an element shows, the text of a
+// link, and what ends the cover
 const TITLE = "dataTitle";
 const PAGE_OF = "dataPageOf";
 const CONTENTS = "dataContents";
+const COVER_END = "dataCoverEnd";
 
 // laid out with a placeholder, which the page number replaces: one character,
 // which text styles don't split
@@ -1527,7 +1600,13 @@ const paintPages = (
     const y = box.y - offsetY;
     switch (box.type) {
       case "text": {
-        const { font, fontSize, color, decorations = [] } = box.format;
+        const {
+          font,
+          fontSize,
+          color,
+          letterSpacing = 0,
+          decorations = [],
+        } = box.format;
         // set only on change, as pdfkit writes it out on every call
         if (String(color) !== fill) {
           fill = String(color);
@@ -1540,15 +1619,14 @@ const paintPages = (
         }
         doc.font(font.name).fontSize(fontSize);
         const { text, x } = pageTexts.get(box) ?? box;
-        const { stretch = 0 } = box;
-        const textWidth = doc.widthOfString(text);
+        const { width, stretch = 0 } = box;
         for (const { y: lineY, thickness, color } of decorations) {
           doc
             .save()
             .strokeColor(...color)
             .lineWidth(thickness)
             .moveTo(x, y + lineY)
-            .lineTo(x + textWidth + stretch, y + lineY)
+            .lineTo(x + width, y + lineY)
             .stroke()
             .restore();
         }
@@ -1556,7 +1634,8 @@ const paintPages = (
         doc.text(text, x, y, {
           lineBreak: false,
           // a justified space
-          horizontalScaling: stretch ? 100 * (1 + stretch / textWidth) : 100,
+          horizontalScaling: stretch ? (100 * width) / (width - stretch) : 100,
+          characterSpacing: letterSpacing,
           stroke: font.bold,
           fill: true,
           oblique: font.italic,
@@ -1628,6 +1707,17 @@ const paintPages = (
         }
         break;
       }
+      case "frame":
+        if (!repeated) {
+          doc.markContent("Artifact");
+        }
+        doc.save();
+        paintFrame(box, y);
+        doc.restore();
+        if (!repeated) {
+          doc.endMarkedContent();
+        }
+        break;
       case "anchor": {
         const { id, [TITLE]: title } = box.node.properties;
         if (id != null) {
@@ -1711,10 +1801,40 @@ const paintPages = (
     y1: number,
     x2: number,
     y2: number,
+    color: Color,
   ): void => {
     if (width > 0) {
+      doc.strokeColor(...color);
       doc.lineWidth(width).moveTo(x1, y1).lineTo(x2, y2).stroke();
     }
+  };
+
+  // the background and borders
+  const paintFrame = (
+    { node, borders, x, width, height }: FramedRect,
+    y: number,
+  ): void => {
+    const {
+      backgroundColor,
+      color,
+      borderTopColor: topColor = color,
+      borderRightColor: rightColor = color,
+      borderBottomColor: bottomColor = color,
+      borderLeftColor: leftColor = color,
+    } = node.style;
+    const { Top: t, Right: r, Bottom: b, Left: l } = borders;
+    if (backgroundColor) {
+      doc
+        .fillColor(...backgroundColor)
+        .rect(x, y, width, height)
+        .fill();
+    }
+    const right = x + width - r / 2;
+    const bottom = y + height - b / 2;
+    strokeSide(t, x, y + t / 2, x + width, y + t / 2, topColor);
+    strokeSide(r, right, y, right, y + height, rightColor);
+    strokeSide(b, x, bottom, x + width, bottom, bottomColor);
+    strokeSide(l, x + l / 2, y, x + l / 2, y + height, leftColor);
   };
 
   pages.forEach((slices, i) => {
@@ -1729,34 +1849,16 @@ const paintPages = (
         doc.save();
         doc.rect(0, top, doc.page.width, height).clip();
         for (const box of frames) {
-          const { x, width, height, node } = box;
+          const { x, width, height, node, borders } = box;
           const y = box.y - offsetY;
-          const {
-            backgroundColor,
-            color,
-            borderTopWidth: t = 0,
-            borderRightWidth: r = 0,
-            borderBottomWidth: b = 0,
-            borderLeftWidth: l = 0,
-          } = node.style;
           // a table that continues on the next page has no single box
           if (
             node.style.display === "table" &&
             !pages[i + 1]?.some((slice) => slice.frames.includes(box))
           ) {
-            bboxes.set(node.tag, [x + l, y, x + width, y + height]);
+            bboxes.set(node.tag, [x + borders.Left, y, x + width, y + height]);
           }
-          if (backgroundColor) {
-            doc
-              .fillColor(...backgroundColor)
-              .rect(x, y, width, height)
-              .fill();
-          }
-          doc.strokeColor(...color);
-          strokeSide(t, x, y + t / 2, x + width, y + t / 2);
-          strokeSide(r, x + width - r / 2, y, x + width - r / 2, y + height);
-          strokeSide(b, x, y + height - b / 2, x + width, y + height - b / 2);
-          strokeSide(l, x + l / 2, y, x + l / 2, y + height);
+          paintFrame(box, y);
         }
         doc.restore();
         doc.endMarkedContent();
