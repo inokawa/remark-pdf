@@ -28,7 +28,7 @@
 - [x] link / linkReference (links to headings like `[text](#heading-text)` are resolved by [github-slugger](https://github.com/Flet/github-slugger))
 - [x] footnoteReference / footnoteDefinition (requires [remark-gfm](https://github.com/remarkjs/remark-gfm))
 - [x] image / imageReference (requires [`image` option](#image))
-- [x] html
+- [x] html ([supported tags and CSS](#html))
 - [x] code
 - [x] math / inlineMath (requires [remark-math](https://github.com/remarkjs/remark-math) and [plugin](#math))
 
@@ -217,6 +217,35 @@ const processor = unified()
 ```
 
 Images that are not embedded are replaced with their alt text.
+
+## HTML
+
+The following tags and attributes are supported.
+
+|        | Tag (attribute)                                                                                                                                                                                                                          |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blocks | `h1` `h2` `h3` `h4` `h5` `h6` `p` `div` (`align`), `center` `blockquote` `pre` `hr` `figure` `figcaption` `details` `summary` `address` `article` `aside` `body` `dd` `dl` `dt` `footer` `header` `hgroup` `main` `menu` `nav` `section` |
+| Lists  | `ul`, `ol` (`start`), `li`                                                                                                                                                                                                               |
+| Tables | `table` `thead` `tbody` `tfoot` `tr`, `th` `td` (`align`)                                                                                                                                                                                |
+| Text   | `a` (`href`), `b` `strong` `i` `em` `u` `ins` `s` `strike` `del` `sup` `sub` `code` `span` `br`                                                                                                                                          |
+| Images | `img` (`src` `alt` `width` `height`), with [`image` option](#image)                                                                                                                                                                      |
+
+The following CSS properties are supported in `style` attribute.
+
+| CSS property                                                            | Tag                              | Value                                         |
+| ----------------------------------------------------------------------- | -------------------------------- | --------------------------------------------- |
+| `color` `background-color`                                              | Blocks, lists, tables, text      | Color                                         |
+| `font-weight`                                                           | Blocks, lists, tables, text      | `normal` `bold` `100`-`900` (bold from `600`) |
+| `font-style`                                                            | Blocks, lists, tables, text      | `normal` `italic`                             |
+| `text-decoration`                                                       | Blocks, lists, tables, text      | `none` `underline` `line-through`             |
+| `text-align`                                                            | Blocks, lists, tables            | `left` `center` `right` `justify`             |
+| `margin` `margin-top` `margin-right` `margin-bottom` `margin-left`      | Blocks, lists, `table`           | Length                                        |
+| `padding` `padding-top` `padding-right` `padding-bottom` `padding-left` | Blocks, lists, `table` `th` `td` | Length                                        |
+
+- Color: CSS color names, `transparent`, `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`
+- Length: `0` and positive numbers in `px`, `pt`, `in`, `cm`, `mm`, `em`
+
+The table of contents and bookmarks are made of markdown headings.
 
 ## Cover page
 

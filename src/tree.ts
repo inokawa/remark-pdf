@@ -65,7 +65,7 @@ const addTag = (
 };
 
 // the structure type of a tag, unless the element has its own
-const STRUCTURE_TYPES = new Map<string, StructureType>([
+const STRUCTURE_TYPES: ReadonlyMap<string, StructureType> = new Map([
   ["p", "P"],
   ["pre", "P"],
   ["figure", "P"],
@@ -184,6 +184,14 @@ export interface Style extends Partial<TextStyle> {
   borderLeftWidth?: number;
 }
 
+export type StyleOf = (
+  element: hast.Element,
+  ancestors: readonly hast.Element[],
+) => Style;
+
+// as a style sheet, by tag name
+export type Styles = Readonly<Record<string, Style | StyleOf>>;
+
 // red, green and blue up to 255, or a name
 export type Color = readonly [
   color: [red: number, green: number, blue: number] | string,
@@ -213,7 +221,7 @@ export interface ElementNode {
   readonly style: ComputedStyle;
   readonly tag: Tag;
   readonly parent?: ElementNode;
-  // of a list item, in the style of the list
+  // of a list item
   readonly marker?: TextNode | ElementNode;
   readonly children: Node[];
 }
@@ -295,7 +303,7 @@ export const buildTree = (
   contents: readonly hast.RootContent[],
   rootStyle: ComputedStyle,
   hasFont: (font: string) => boolean,
-  styleOf: (element: hast.Element, ancestors: readonly hast.Element[]) => Style,
+  styles: Styles,
   // later ones win
   textStyles: readonly (readonly [pattern: RegExp, style: Style])[],
 ): ElementNode => {
@@ -324,6 +332,7 @@ export const buildTree = (
   const numbers = new Map<ElementNode, number>();
   const toMarker = (
     item: hast.Element,
+    style: ComputedStyle,
     tag: Tag,
     list: ElementNode,
   ): ElementNode["marker"] => {
@@ -335,7 +344,7 @@ export const buildTree = (
     // only when it isn't 1
     const number = numbers.get(list) ?? Number(list.properties.start ?? 1);
     numbers.set(list, number + 1);
-    const { fontSize } = list.style;
+    const { fontSize } = style;
     // beside the body of its item, or in its note
     const label = addTag("Lbl", tag.type === "LBody" ? tag.parent! : tag);
     const image = item.data?.marker;
@@ -344,7 +353,7 @@ export const buildTree = (
         type: "image",
         tagName: "img",
         properties: image,
-        style: { ...list.style, marginRight: fontSize / 4 },
+        style: { ...style, marginRight: fontSize / 4 },
         tag: addTag("Figure", label, { alt: image.alt }),
         parent: list,
         children: [],
@@ -355,7 +364,7 @@ export const buildTree = (
       text: ordered ? `${number}. ` : "\u2022",
       // a bullet is set off by half an em, as in LaTeX and Typst, to center it
       // about where a number is
-      style: { ...list.style, marginRight: ordered ? 0 : fontSize / 2 },
+      style: { ...style, marginRight: ordered ? 0 : fontSize / 2 },
       tag: label,
       parent: list,
     };
@@ -423,10 +432,11 @@ export const buildTree = (
       return;
     }
     const { tagName, properties, children } = content;
-    const style = Object.assign(
-      styleOf(content, ancestors),
-      content.data?.style,
-    );
+    const rule = Object.hasOwn(styles, tagName) && styles[tagName];
+    const style: Style = {
+      ...(typeof rule === "function" ? rule(content, ancestors) : rule),
+      ...content.data?.style,
+    };
     // html's alignment, under the style attribute
     const align = toTextAlign(String(properties["align"]));
     if (align) {
@@ -451,6 +461,16 @@ export const buildTree = (
         return;
       }
     }
+    const computed = computeStyle(
+      {
+        ...style,
+        ...parseStyle(
+          String(properties["style"]),
+          style.fontSize ?? parent.style.fontSize,
+        ),
+      },
+      parent.style,
+    );
     const tag = toTag(content, parent.tag);
     const node: ElementNode = {
       type,
@@ -460,19 +480,10 @@ export const buildTree = (
           value == null ? [] : [[name, String(value)]],
         ),
       ),
-      style: computeStyle(
-        Object.assign(
-          style,
-          parseStyle(
-            String(properties["style"]),
-            style.fontSize ?? parent.style.fontSize,
-          ),
-        ),
-        parent.style,
-      ),
+      style: computed,
       tag,
       parent,
-      marker: toMarker(content, tag, parent),
+      marker: toMarker(content, computed, tag, parent),
       children: [],
     };
     if (type === "image") {
@@ -486,6 +497,31 @@ export const buildTree = (
     }
     if (type === "block") {
       endLine();
+    }
+    if (computed.display === "table-row") {
+      // what isn't a block is in a cell with what is next to it, as in CSS
+      const cells: Node[] = [];
+      let cell: ElementNode | undefined;
+      for (const child of node.children) {
+        if (child.type === "block") {
+          cell = undefined;
+          cells.push(child);
+        } else if (cell) {
+          cell.children.push(child);
+        } else {
+          cell = {
+            type: "block",
+            tagName: "div",
+            properties: {},
+            style: computeStyle({}, computed),
+            tag,
+            parent: node,
+            children: [child],
+          };
+          cells.push(cell);
+        }
+      }
+      node.children.splice(0, Infinity, ...cells);
     }
     parent.children.push(node);
   };
@@ -537,13 +573,13 @@ const toTextAlign = (value: string): TextAlign | undefined =>
   TEXT_ALIGNS.find((align) => align === value.toLowerCase());
 
 // in pt
-const UNITS: Readonly<Record<string, number>> = {
-  px: 0.75,
-  pt: 1,
-  in: 72,
-  cm: 72 / 2.54,
-  mm: 72 / 25.4,
-};
+const UNITS: ReadonlyMap<string, number> = new Map([
+  ["px", 0.75],
+  ["pt", 1],
+  ["in", 72],
+  ["cm", 72 / 2.54],
+  ["mm", 72 / 25.4],
+]);
 
 // none for another value, such as a percentage or a negative length
 const toLength = (value: string, fontSize: number): number | undefined => {
@@ -552,7 +588,7 @@ const toLength = (value: string, fontSize: number): number | undefined => {
   if (Number(number) === 0 || value === "auto") {
     return 0;
   }
-  const scale = unit === "em" ? fontSize : UNITS[unit];
+  const scale = unit === "em" ? fontSize : UNITS.get(unit);
   return number && scale ? Number(number) * scale : undefined;
 };
 
@@ -586,7 +622,9 @@ const parseStyle = (css: string, fontSize: number): Style => {
         style.strike = value.includes("line-through");
         break;
       case "text-align":
-        style.textAlign = toTextAlign(value);
+        if (value === "inherit" || toTextAlign(value)) {
+          style.textAlign = toTextAlign(value);
+        }
         break;
       case "margin":
       case "padding": {

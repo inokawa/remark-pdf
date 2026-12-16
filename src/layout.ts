@@ -35,7 +35,7 @@ export interface PrintedText {
 }
 
 interface Decoration {
-  readonly line: "underline" | "strike";
+  readonly line: "background" | "underline" | "strike";
   // its middle, below the top of the text
   readonly y: number;
   readonly thickness: number;
@@ -208,6 +208,21 @@ export const layout = (
           : -fontSize * SUB_DROP;
       scale *= SCRIPT_SIZE;
     }
+    if (node.type === "inline" && style.backgroundColor) {
+      const { ascent, descent } = resolveMetrics(
+        resolveFont(style),
+        style.fontSize * scale,
+      );
+      decorations = [
+        ...decorations,
+        {
+          line: "background",
+          y: (descent - ascent) / 2 - rise,
+          thickness: ascent + descent,
+          color: style.backgroundColor,
+        },
+      ];
+    }
     // of every ancestor, as CSS propagates them
     for (const line of ["underline", "strike"] as const) {
       if (style[line] && !decorations.some((d) => d.line === line)) {
@@ -280,6 +295,9 @@ export const layout = (
             width: givenWidth ?? (givenHeight ?? natural.height) * ratio,
             height: givenHeight ?? (givenWidth ?? natural.width) / ratio,
           };
+          if (!size.width) {
+            return;
+          }
           const scale = Math.min(
             1,
             width / size.width,

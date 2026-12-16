@@ -118,4 +118,18 @@ Picture <a href="https://github.com/inokawa/remark-pdf"><picture><source srcset=
 
 <custom-element>custom content</custom-element>
 
+<p>On <span style="background-color: yellow">a background, <sup>one <span style="background-color: rgb(0 255 255 / 0.5)">on another</span></sup></span></p>
+
+<ul><li>disc</li><li style="color: red">red disc</li></ul>
+
+<p align="center" style="text-align: x; padding: 5constructor">centered</p>
+
+<table>
+  <tr>a cell <b>alone</b><td>cell</td></tr>
+</table>
+
+<div style="padding: 0 1000px"><img src="a.png" width="50%" height="20"></div>
+
+<h3 style="margin-left: 2em; margin-top: 0.5in; padding: 5mm 0 0 1cm">lengths</h3>
+
 <div class="unfinished
