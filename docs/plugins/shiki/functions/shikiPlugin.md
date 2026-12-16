@@ -6,7 +6,7 @@
 
 > **shikiPlugin**(`__namedParameters`): [`RemarkPdfPlugin`](../../../index/type-aliases/RemarkPdfPlugin.md)
 
-Defined in: [plugins/shiki/index.ts:22](https://github.com/inokawa/remark-pdf/blob/0f5c59589c9640a3bf79efed1cfb8bd20700a201/src/plugins/shiki/index.ts#L22)
+Defined in: [plugins/shiki/index.ts:22](https://github.com/inokawa/remark-pdf/blob/59197bd490eeca59fccf522b7006c097f8cef793/src/plugins/shiki/index.ts#L22)
 
 A plugin to render "code" nodes, with syntax highlighting powered by shiki.
 
