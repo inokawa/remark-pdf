@@ -1,1 +1,0 @@
-import{t as e}from"./iframe-d5_w_FRP.js";e();

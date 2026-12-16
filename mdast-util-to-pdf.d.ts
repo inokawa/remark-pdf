@@ -131,7 +131,7 @@ export interface PdfOptions {
     pageNumbers?: boolean;
     /**
      * Treat the contents before the first thematic break (`---`) as a cover page, followed by a page break.
-     * It has no page number, though it is counted, and its headings are not listed in the table of contents.
+     * It has no page number, the next page being page 1, and its headings are not listed in the table of contents.
      * @default false
      */
     cover?: boolean;
