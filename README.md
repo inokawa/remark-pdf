@@ -6,9 +6,9 @@
 
 - Uses [pdfkit](https://github.com/foliojs/pdfkit) for compilation, to avoid issues with puppeteer or headless chromium.
 - Works in any environment (e.g. browser, Node.js, CLI).
+- Renders standard [CommonMark](https://commonmark.org/), styled with options or [HTML and CSS](#html), and extensible with [plugins](#plugins).
+- Has options for what a finished document needs, such as a [cover page](#cover-page), table of contents and page numbers.
 - Generates [accessible PDFs](#accessibility): Tagged PDF that screen readers can read, with bookmarks from headings, and optionally PDF/UA and PDF/A.
-- Supports configuration of page layout, fonts and styles, and optionally adds a TOC and page numbers.
-- Has its own [plugin system](#plugins). You can fully customize markdown to PDF transformation.
 
 ### Supported [mdast](https://github.com/syntax-tree/mdast) nodes
 
