@@ -12,8 +12,6 @@
 
 ### Supported [mdast](https://github.com/syntax-tree/mdast) nodes
 
-Currently, some of the default styles may not be nice. If you have some feature requests or improvements, please create an [issue](https://github.com/inokawa/remark-pdf/issues) or [PR](https://github.com/inokawa/remark-pdf/pulls).
-
 - [x] paragraph
 - [x] heading
 - [x] thematicBreak
