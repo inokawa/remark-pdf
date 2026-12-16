@@ -858,7 +858,13 @@ Content of details
 centered
 centered
 Picture in a link.
-custom content"
+custom content
+On a background, one on another
+• disc
+• red disc
+centered
+a cell alone cell
+lengths"
 `;
 
 exports[`e2e > html 5`] = `

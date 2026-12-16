@@ -50,6 +50,8 @@ import {
   toColor,
   type ComputedStyle,
   type Style,
+  type StyleOf,
+  type Styles,
   type Tag,
   type TextStyle,
 } from "./tree.js";
@@ -969,7 +971,32 @@ export async function mdastToPdf(
   };
   const blockSpacing: Style = { marginBottom: spacing };
   const headingBlock: Style = { ...blockSpacing, breakAfter: "avoid" };
-  const styles: Readonly<Record<string, Style>> = {
+  const toListStyle: StyleOf = (element, ancestors) => {
+    const parent = ancestors.at(-1);
+    const endsItem =
+      parent?.tagName === "li" &&
+      element === parent.children.findLast((c) => c.type === "element");
+    return {
+      ...blockSpacing,
+      // the layout widens it to fit the markers
+      paddingLeft: baseFontSize * 2,
+      marginBottom: endsItem ? 0 : spacing,
+    };
+  };
+  // the first row of each table
+  const firstRows = new Map<hast.Element | undefined, unknown>();
+  const toCellStyle: StyleOf = (_, ancestors) => {
+    const row = ancestors.at(-1);
+    const table = ancestors.findLast((e) => e.tagName === "table");
+    if (!firstRows.has(table)) {
+      firstRows.set(table, row);
+    }
+    return {
+      ...cellStyle,
+      borderTopWidth: firstRows.get(table) === row ? 1 : 0,
+    };
+  };
+  const styles: Styles = {
     p: blockSpacing,
     em: { italic: true },
     strong: { bold: true },
@@ -989,21 +1016,24 @@ export async function mdastToPdf(
     },
     figure: blockSpacing,
     blockquote: style.blockquote ?? {},
+    code: (_, ancestors) =>
+      ancestors.some((e) => e.tagName === "pre")
+        ? {}
+        : { color: "#333", ...style.inlineCode },
     // its top edge is its first row's cells', which goes with them to their
     // page: a table continued on a page has none there
     table: { display: "table", borderLeftWidth: 1, ...blockSpacing },
     thead: { display: "table-header-group" },
     tr: { display: "table-row" },
-    td: cellStyle,
-    th: cellStyle,
+    td: toCellStyle,
+    th: toCellStyle,
     hr: {
       borderTopWidth: 1,
       marginTop: baseFontSize / 2,
       marginBottom: baseFontSize / 2,
     },
-    // a padding the layout widens to fit the markers
-    ul: { paddingLeft: baseFontSize * 2, ...blockSpacing },
-    ol: { paddingLeft: baseFontSize * 2, ...blockSpacing },
+    ul: toListStyle,
+    ol: toListStyle,
     // of html
     center: { textAlign: "center" },
     b: { bold: true },
@@ -1015,36 +1045,11 @@ export async function mdastToPdf(
     sup: { verticalAlign: "super" },
     sub: { verticalAlign: "sub" },
   };
-  // the first row of each table
-  const firstRows = new Map<hast.Element | undefined, unknown>();
   const tree = buildTree(
     hastRoot.children,
     rootStyle,
     (font) => fontMap.has(font),
-    (element, ancestors) => {
-      const { tagName } = element;
-      const parent = ancestors.at(-1);
-      if (tagName === "code" && !ancestors.some((e) => e.tagName === "pre")) {
-        return { color: "#333", ...style.inlineCode };
-      }
-      const declared: Style = { ...styles[tagName] };
-      if (tagName === "td" || tagName === "th") {
-        const table = ancestors.findLast((e) => e.tagName === "table");
-        if (!firstRows.has(table)) {
-          firstRows.set(table, parent);
-        }
-        declared.borderTopWidth = firstRows.get(table) === parent ? 1 : 0;
-      }
-      // no gap after a list ending an item
-      if (
-        (tagName === "ul" || tagName === "ol") &&
-        parent?.tagName === "li" &&
-        element === parent.children.findLast((c) => c.type === "element")
-      ) {
-        declared.marginBottom = 0;
-      }
-      return declared;
-    },
+    styles,
     textStyle.map(([{ source, flags }, style]) => [
       new RegExp(source, flags.includes("g") ? flags : flags + "g"),
       style,
