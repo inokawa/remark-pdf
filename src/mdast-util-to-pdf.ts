@@ -778,6 +778,9 @@ export async function mdastToPdf(
     let face = faces.get(name);
     if (!face) {
       const file = openFont(new Uint8Array(fontFiles.get(name)!));
+      if ("fonts" in file) {
+        throw new Error(`Font "${name}" is a font collection`);
+      }
       const em = file.unitsPerEm;
       const thickness = file.underlineThickness / em;
       const strike =
@@ -931,8 +934,8 @@ export async function mdastToPdf(
     return result;
   };
   const metrics = (font: Font, fontSize: number) => {
-    doc.font(font.name).fontSize(fontSize);
     const face = faceOf(font.name);
+    doc.font(font.name).fontSize(fontSize);
     const descent = face.descent * fontSize;
     return {
       ascent: doc.currentLineHeight() - descent,
