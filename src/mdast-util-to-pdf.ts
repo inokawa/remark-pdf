@@ -667,13 +667,7 @@ export async function mdastToPdf(
     }
     const { src } = properties;
     // those of plugins take precedence
-    if (
-      image &&
-      tagName === "img" &&
-      src &&
-      typeof src === "string" &&
-      !images.has(src)
-    ) {
+    if (image && tagName === "img" && src && !images.has(src)) {
       sources.set(src, element);
     }
     return CONTINUE;
@@ -714,12 +708,12 @@ export async function mdastToPdf(
     const { tagName, properties } = element;
     const { id, src, alt = "" } = properties;
     // an image that isn't loaded is its alt text
-    if (tagName === "img" && (typeof src !== "string" || !images.get(src))) {
-      parent!.children[index!] = { type: "text", value: String(alt) };
+    if (tagName === "img" && !(src && images.get(src))) {
+      parent!.children[index!] = { type: "text", value: alt };
     }
     const level = headingLevel(tagName);
     // markdown's, which have ids
-    if (typeof id !== "string" || !level) {
+    if (id == null || !level) {
       return;
     }
     const title = collapseWhiteSpace(titleOf(element)).trim();
@@ -1306,7 +1300,7 @@ const titleOf = (node: hast.ElementContent): string =>
     : node.type !== "element" || node.properties["dataFootnoteRef"] != null
       ? ""
       : node.tagName === "img"
-        ? String(node.properties["alt"] ?? "")
+        ? (node.properties["alt"] ?? "")
         : node.tagName === "br"
           ? " "
           : node.children.map(titleOf).join("");
@@ -1453,16 +1447,15 @@ const resolveLinks = (root: hast.Root): boolean => {
     const { tagName, properties, children } = element;
     const { id } = properties;
     if (id != null) {
-      const key = String(id);
       // an id names its first element; nothing links to a footnote reference
-      if (ids.has(key) || properties["dataFootnoteRef"] != null) {
+      if (ids.has(id) || properties["dataFootnoteRef"] != null) {
         delete properties["id"];
       } else {
-        ids.add(key);
+        ids.add(id);
       }
     }
     if (tagName === "a") {
-      const href = String(properties["href"] ?? "");
+      const href = properties["href"] ?? "";
       properties[CONTENTS] =
         collapseWhiteSpace(children.map(titleOf).join("")).trim() || href;
       if (!href || href[0] === "#") {

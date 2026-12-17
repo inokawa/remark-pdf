@@ -122,7 +122,7 @@ const toTag = (
       // an image without a description is decoration, as in HTML
       const alt = properties["alt"];
       return alt
-        ? addTag(type, parent, { alt: String(alt) })
+        ? addTag(type, parent, { alt })
         : { type: "Artifact", children: [] };
     }
     case "L":
@@ -477,7 +477,7 @@ export const buildTree = (
       ...content.data?.style,
     };
     // html's alignment, under the style attribute
-    const align = oneOf(TEXT_ALIGNS, String(properties["align"]).toLowerCase());
+    const align = oneOf(TEXT_ALIGNS, (properties["align"] ?? "").toLowerCase());
     if (align) {
       base.textAlign = align;
     }
@@ -499,7 +499,7 @@ export const buildTree = (
     const style: Style = {
       ...base,
       ...parseStyle(
-        String(properties["style"]),
+        properties["style"] ?? "",
         toFontSize(base.fontSize, parent.style),
         parent.style.fontSize,
       ),
@@ -830,7 +830,7 @@ const parseStyle = (
 };
 
 const declaredIn = ({ properties }: hast.Element): Style =>
-  parseStyle(String(properties["style"]), 0, 0);
+  parseStyle(properties["style"] ?? "", 0, 0);
 
 export const isHidden = (element: hast.Element): boolean =>
   declaredIn(element).display === "none";
