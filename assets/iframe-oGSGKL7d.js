@@ -1,1 +1,0 @@
-import{t as e}from"./iframe-Cktq0_mu.js";e();
