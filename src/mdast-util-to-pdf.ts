@@ -1202,7 +1202,7 @@ export async function mdastToPdf(
       if (box.type === "anchor") {
         pageOfId.set(box.node.properties.id!, page);
       } else if (box.type === "text") {
-        const id = box.node?.parent?.properties[PAGE_OF];
+        const id = box.node?.parent.properties[PAGE_OF];
         if (id != null) {
           placeholders.push({ box, id });
         }

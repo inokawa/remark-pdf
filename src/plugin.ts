@@ -29,7 +29,7 @@ const plugin: Plugin<[PdfOptions?], Root, Uint8Array> = function (opts) {
   };
 
   const transformer: Transformer<Root, Root> = async (node, file) => {
-    file.data.pdf = await mdastToPdf(node as Root, opts, file);
+    file.data.pdf = await mdastToPdf(node, opts, file);
     return node;
   };
 
