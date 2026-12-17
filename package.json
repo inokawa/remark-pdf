@@ -44,7 +44,6 @@
     "htmlparser2": "^12.0.0",
     "image-size": "^2.3.0",
     "linebreak": "^2.2.0",
-    "mdast-util-definitions": "^6.0.0",
     "mdast-util-to-hast": "^13.2.2",
     "mdast-util-to-string": "^4.0.0",
     "pdfkit": "^0.21.0",

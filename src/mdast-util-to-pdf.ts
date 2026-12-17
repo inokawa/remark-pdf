@@ -27,7 +27,6 @@ import {
 } from "mdast-util-to-hast";
 import { Parser } from "htmlparser2";
 import { imageSize } from "image-size";
-import { definitions } from "mdast-util-definitions";
 import { CONTINUE, EXIT, SKIP, visit } from "unist-util-visit";
 import { toString } from "mdast-util-to-string";
 import type { InlineMath, Math } from "mdast-util-math";
@@ -455,7 +454,6 @@ export async function mdastToPdf(
   const warn: WarnFn = (reason, node) => {
     file.message(reason, { place: node?.position, source: "remark-pdf" });
   };
-  const definition = definitions(root);
   const slugger = new GithubSlugger();
   const { load = loadWithFetch, toPng } =
     typeof image === "object" ? image : {};
@@ -558,7 +556,9 @@ export async function mdastToPdf(
           state,
           node,
         ) as hast.Element;
-        element.properties["src"] = definition(node.identifier)!.url;
+        element.properties["src"] = state.definitionById.get(
+          node.identifier.toUpperCase(),
+        )!.url;
         return element;
       },
       // a task's checkbox is its marker, with the space after it
@@ -658,52 +658,45 @@ export async function mdastToPdf(
     return 0;
   });
   // what isn't printed is neither linked to nor in the table of contents
+  const sources = new Map<string, hast.Element>();
   visit(hastRoot, "element", (element, index, parent) => {
-    if (
-      ["script", "style", "svg"].includes(element.tagName) ||
-      isHidden(element)
-    ) {
+    const { tagName, properties } = element;
+    if (["script", "style", "svg"].includes(tagName) || isHidden(element)) {
       parent!.children.splice(index!, 1);
       return index;
     }
+    const { src } = properties;
+    // those of plugins take precedence
+    if (
+      image &&
+      tagName === "img" &&
+      src &&
+      typeof src === "string" &&
+      !images.has(src)
+    ) {
+      sources.set(src, element);
+    }
     return CONTINUE;
   });
-
-  if (image) {
-    const sources = new Map<string, hast.Element>();
-    visit(hastRoot, "element", (element) => {
-      const { src } = element.properties;
-      // those of plugins take precedence
-      if (element.tagName === "img" && src && !images.has(String(src))) {
-        sources.set(String(src), element);
+  await Promise.all(
+    Array.from(sources, async ([url, element]) => {
+      let data: ArrayBuffer;
+      try {
+        data = toArrayBuffer(await load(url, file));
+      } catch (e) {
+        warn(`Failed to load image: ${url} ${e}`, element);
+        return;
       }
-    });
-    await Promise.all(
-      Array.from(sources, async ([url, element]) => {
-        let data: ArrayBuffer;
-        try {
-          data = toArrayBuffer(await load(url, file));
-        } catch (e) {
-          warn(`Failed to load image: ${url} ${e}`, element);
-          return;
-        }
-        const loaded = await readImage(data, url, element);
-        if (loaded) {
-          images.set(url, loaded);
-        }
-      }),
-    );
-  }
-  // an image that isn't loaded is its alt text
-  visit(hastRoot, "element", ({ tagName, properties }, index, parent) => {
-    const { src, alt = "" } = properties;
-    if (tagName === "img" && !images.get(String(src))) {
-      parent!.children[index!] = { type: "text", value: String(alt) };
-    }
-  });
+      const loaded = await readImage(data, url, element);
+      if (loaded) {
+        images.set(url, loaded);
+      }
+    }),
+  );
 
   // none in an element of html that isn't closed before it
-  const hasCover = hastRoot.children.includes(coverBreak);
+  const coverIndex = hastRoot.children.indexOf(coverBreak);
+  const hasCover = coverIndex >= 0;
   if (cover && !hasCover) {
     warn("No cover page because there is no thematicBreak after it.");
   }
@@ -714,14 +707,19 @@ export async function mdastToPdf(
   const entries: hast.ElementContent[] = [];
   const levels: { level: number; children: hast.ElementContent[] }[] = [];
   let inCover = hasCover;
-  visit(hastRoot, "element", (element) => {
+  visit(hastRoot, "element", (element, index, parent) => {
     if (element === coverBreak) {
       inCover = false;
     }
-    const { properties } = element;
-    const level = headingLevel(element.tagName);
+    const { tagName, properties } = element;
+    const { id, src, alt = "" } = properties;
+    // an image that isn't loaded is its alt text
+    if (tagName === "img" && (typeof src !== "string" || !images.get(src))) {
+      parent!.children[index!] = { type: "text", value: String(alt) };
+    }
+    const level = headingLevel(tagName);
     // markdown's, which have ids
-    if (properties["id"] == null || !level) {
+    if (typeof id !== "string" || !level) {
       return;
     }
     const title = collapseWhiteSpace(titleOf(element)).trim();
@@ -732,7 +730,7 @@ export async function mdastToPdf(
       }
       const children: hast.ElementContent[] = [];
       (levels.at(-1)?.children ?? entries).push(
-        toTocEntry(String(properties["id"]), title, children, baseFontSize),
+        toTocEntry(id, title, children, baseFontSize),
       );
       levels.push({ level, children });
     }
@@ -755,7 +753,7 @@ export async function mdastToPdf(
       });
     }
     hastRoot.children.splice(
-      hasCover ? hastRoot.children.indexOf(coverBreak) + 1 : 0,
+      coverIndex + 1,
       0,
       {
         type: "element",
@@ -1061,9 +1059,11 @@ export async function mdastToPdf(
         : { color: "#333", ...style.inlineCode },
     table: (element) => {
       visit(element, "element", (child) => {
-        if (hasBorder(child)) {
-          bordered.add(element);
+        if (!hasBorder(child)) {
+          return CONTINUE;
         }
+        bordered.add(element);
+        return EXIT;
       });
       return { ...blockSpacing, display: "table" };
     },
@@ -1450,21 +1450,21 @@ const resolveLinks = (root: hast.Root): boolean => {
   const ids = new Set<string>();
   const links: [link: hast.Element, href: string, parent: hast.Parents][] = [];
   visit(root, "element", (element, _, parent) => {
-    const id = element.properties["id"];
+    const { tagName, properties, children } = element;
+    const { id } = properties;
     if (id != null) {
       const key = String(id);
       // an id names its first element; nothing links to a footnote reference
-      if (ids.has(key) || element.properties["dataFootnoteRef"] != null) {
-        delete element.properties["id"];
+      if (ids.has(key) || properties["dataFootnoteRef"] != null) {
+        delete properties["id"];
       } else {
         ids.add(key);
       }
     }
-    if (element.tagName === "a") {
-      const href = String(element.properties["href"] ?? "");
-      element.properties[CONTENTS] =
-        collapseWhiteSpace(element.children.map(titleOf).join("")).trim() ||
-        href;
+    if (tagName === "a") {
+      const href = String(properties["href"] ?? "");
+      properties[CONTENTS] =
+        collapseWhiteSpace(children.map(titleOf).join("")).trim() || href;
       if (!href || href[0] === "#") {
         links.push([element, href, parent!]);
       }
@@ -1608,8 +1608,9 @@ const paintPages = (
           decorations = [],
         } = box.format;
         // set only on change, as pdfkit writes it out on every call
-        if (String(color) !== fill) {
-          fill = String(color);
+        const colorKey = String(color);
+        if (colorKey !== fill) {
+          fill = colorKey;
           doc.fillColor(...color);
         }
         if (font.bold) {
@@ -1740,12 +1741,12 @@ const paintPages = (
         break;
       }
       case "link": {
-        const { x, width, height } = box;
-        const href = box.link.properties.href!;
+        const { x, width, height, link } = box;
+        const href = link.properties.href!;
         const options = {
-          structParent: elementOf(box.link.tag),
+          structParent: elementOf(link.tag),
           // pdfkit writes a String object as text
-          Contents: new String(box.link.properties[CONTENTS]) as string,
+          Contents: new String(link.properties[CONTENTS]) as string,
         };
         if (href.startsWith("#")) {
           doc.goTo(x, y, width, height, href.slice(1), options);
@@ -1761,24 +1762,21 @@ const paintPages = (
             paintBox(child, offsetY, repeated);
             continue;
           }
-          const { node } = child;
-          if (node && node.tag.type !== "Artifact") {
+          const tag = child.node?.tag;
+          if (tag && tag.type !== "Artifact") {
             if (child.type === "image") {
               const top = child.y - offsetY;
-              bboxes.set(child.node.tag, [
+              bboxes.set(tag, [
                 child.x,
                 top,
                 child.x + child.width,
                 top + child.height,
               ]);
-              mathmls.set(
-                child.node.tag,
-                images.get(child.node.properties.src!)?.mathml,
-              );
+              mathmls.set(tag, images.get(child.node.properties.src!)?.mathml);
             }
             // pdfkit marks what a function added to an element paints as
             // its content
-            elementOf(node.tag).add(() => paintBox(child, offsetY));
+            elementOf(tag).add(() => paintBox(child, offsetY));
           } else {
             // not content: an image without a description, and a hyphen the
             // layout adds, so that copying joins the word

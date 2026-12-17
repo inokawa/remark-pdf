@@ -232,8 +232,9 @@ export const layout = (
     { style: { verticalAlign }, parent }: ElementNode,
     { ascent, descent }: { readonly ascent: number; readonly descent: number },
   ): number => {
-    const { fontSize } = parent!.style;
-    const around = metricsOf(parent!.style);
+    const { style } = parent!;
+    const { fontSize } = style;
+    const around = metricsOf(style);
     switch (verticalAlign) {
       case "super":
         return around.ascent * SUPER_RISE;
@@ -831,8 +832,8 @@ export const layout = (
     if (isAnchor(node)) {
       leadAnchors.push(node);
     }
-    const { display } = node.style;
-    const { children: childNodes } = node;
+    const { children: childNodes, style } = node;
+    const { display } = style;
     if (display === "table") {
       resolveTable(node, tableParts);
     }
@@ -861,10 +862,10 @@ export const layout = (
     if (display === "table-row") {
       const cells = blocksIn(node);
       // the cells without a width share what the others leave
-      const widths = cells.map((cell) => {
-        const { width } = partOf(cell);
-        return width && lengthOf(width, contentWidth);
-      });
+      const parts = cells.map(partOf);
+      const widths = parts.map(
+        ({ width }) => width && lengthOf(width, contentWidth),
+      );
       const free = widths.reduce<number>(
         (acc, w) => acc - (w || 0),
         contentWidth,
@@ -892,8 +893,8 @@ export const layout = (
         return box;
       });
       const least = Math.max(
-        node.style.height ?? 0,
-        ...cells.map((cell) => partOf(cell).height ?? 0),
+        style.height ?? 0,
+        ...parts.map((part) => part.height ?? 0),
       );
       const height = Math.max(
         Math.min(least, contentHeight),
@@ -927,7 +928,7 @@ export const layout = (
           nextY += collapse(pending);
           pending = [];
 
-          const { ascent, lineHeight } = metricsOf(node.style);
+          const { ascent, lineHeight } = metricsOf(style);
           // whole, as sums of fractions may exceed the page
           const maxHeight = Math.floor(
             roomBeside(nextY - (leadTop ?? nextY), contentHeight) -
@@ -938,7 +939,7 @@ export const layout = (
           );
           const lines = layoutInline(
             childNodes.slice(i, end < 0 ? undefined : end),
-            node.style,
+            style,
             inherited,
             contentX,
             nextY,
@@ -951,23 +952,26 @@ export const layout = (
           }
           return;
         }
+        const {
+          breakBefore,
+          display,
+          marginLeft,
+          marginRight,
+          width: ownWidth,
+        } = child.style;
+        const left = marginOf(marginLeft);
         if (child !== first) {
           nextY += collapse([
-            ...(child.style.breakBefore === "page" ? [] : pending),
+            ...(breakBefore === "page" ? [] : pending),
             ...marginsAt(child, "Top"),
           ]);
         }
         if (child.marker) {
-          leadMarkers.push(
-            toMarker(child.marker, contentX + marginOf(child.style.marginLeft)),
-          );
+          leadMarkers.push(toMarker(child.marker, contentX + left));
         }
         const lead = leadTop;
-        const { display, marginLeft, marginRight } = child.style;
-        const left = marginOf(marginLeft);
         const room = Math.max(0, contentWidth - left - marginOf(marginRight));
-        const given =
-          child.style.width && lengthOf(child.style.width, contentWidth);
+        const given = ownWidth && lengthOf(ownWidth, contentWidth);
         const width =
           given == null
             ? room
@@ -1004,7 +1008,7 @@ export const layout = (
     }
     // an item without lines is a line of its markers
     if (node.marker && leadMarkers.length) {
-      const { baseline, height } = lineOf(node.style, y, []);
+      const { baseline, height } = lineOf(style, y, []);
       children.unshift({
         type: "line",
         y,
@@ -1023,7 +1027,7 @@ export const layout = (
       });
     }
 
-    if (node.style.breakAfter === "avoid") {
+    if (style.breakAfter === "avoid") {
       leadTop = top;
     } else if (!children.length) {
       leadTop = undefined;
@@ -1041,7 +1045,7 @@ export const layout = (
           ? 0
           : Math.min(
               height,
-              inset("Top") + (node.style.height ?? 0) + inset("Bottom"),
+              inset("Top") + (style.height ?? 0) + inset("Bottom"),
             ),
       ),
       children,
@@ -1305,8 +1309,9 @@ export const paginate = (
     header?: BlockBox,
   ): void => {
     const start = breakables.length;
-    kept ||= box.type === "block" && box.node.style.breakBefore === "avoid";
-    const row = box.type === "block" && box.node.style.display === "table-row";
+    const style = box.type === "block" ? box.node.style : undefined;
+    kept ||= style?.breakBefore === "avoid";
+    const row = style?.display === "table-row";
     // a row keeps together, unless it is taller than a page
     if (
       box.type !== "block" ||
@@ -1372,8 +1377,8 @@ export const paginate = (
         breakables.at(-1)!.bottom = box.y + box.height;
       }
     }
-    if (box.type === "block") {
-      const { breakBefore, breakAfter } = box.node.style;
+    if (style) {
+      const { breakBefore, breakAfter } = style;
       if (breakBefore === "page" && start > 0) {
         breakables[start - 1]!.breakAfter = true;
       }

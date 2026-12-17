@@ -296,7 +296,7 @@ export const buildTree = (
   ): ComputedStyle => ({
     ...style,
     display: style.display ?? "inline",
-    font: resolveFont(style.font ?? "") ?? parent.font,
+    font: (style.font != null && resolveFont(style.font)) || parent.font,
     fontSize: toFontSize(style.fontSize, parent),
     color: (style.color != null && toColor(style.color)) || parent.color,
     backgroundColor:
@@ -544,35 +544,37 @@ export const buildTree = (
     ) {
       node.type = "block";
     }
-    const {
-      marginTop,
-      marginRight,
-      marginBottom,
-      marginLeft,
-      breakBefore,
-      breakAfter,
-      ...imageStyle
-    } = computed;
-    parent.children.push(
-      isImage && style.display === "block"
-        ? // a line of it alone, as high as it, with its margins
-          toAnonymousBlock(parent, [{ ...node, style: imageStyle }], {
-            fontSize: 0,
-            textAlign:
-              marginLeft !== "auto"
-                ? "left"
-                : marginRight === "auto"
-                  ? "center"
-                  : "right",
-            marginTop,
-            marginRight,
-            marginBottom,
-            marginLeft,
-            breakBefore,
-            breakAfter,
-          })
-        : node,
-    );
+    if (isImage && style.display === "block") {
+      const {
+        marginTop,
+        marginRight,
+        marginBottom,
+        marginLeft,
+        breakBefore,
+        breakAfter,
+        ...imageStyle
+      } = computed;
+      // a line of it alone, as high as it, with its margins
+      parent.children.push(
+        toAnonymousBlock(parent, [{ ...node, style: imageStyle }], {
+          fontSize: 0,
+          textAlign:
+            marginLeft !== "auto"
+              ? "left"
+              : marginRight === "auto"
+                ? "center"
+                : "right",
+          marginTop,
+          marginRight,
+          marginBottom,
+          marginLeft,
+          breakBefore,
+          breakAfter,
+        }),
+      );
+    } else {
+      parent.children.push(node);
+    }
   };
   const root: ElementNode = {
     type: "block",
@@ -667,6 +669,7 @@ const parseStyle = (
   parentFontSize: number,
 ): Style => {
   const style: Style = {};
+  const declarations = css.toLowerCase();
   const set = <K extends keyof Style>(
     key: K,
     value: Style[K] | undefined,
@@ -676,9 +679,9 @@ const parseStyle = (
     }
   };
   // read first, as the em of the others is of it
-  for (const [, size = ""] of css
-    .toLowerCase()
-    .matchAll(/(?:^|;)\s*font-size\s*:([^;!]*)/g)) {
+  for (const [, size = ""] of declarations.matchAll(
+    /(?:^|;)\s*font-size\s*:([^;!]*)/g,
+  )) {
     const length = toLength(
       size.trim().replace(/^([\d.]+)%$/, (_, percent) => `${percent / 100}em`),
       parentFontSize,
@@ -687,7 +690,7 @@ const parseStyle = (
       style.fontSize = fontSize = length;
     }
   }
-  for (const declaration of css.toLowerCase().split(";")) {
+  for (const declaration of declarations.split(";")) {
     const [name, value = ""] = declaration
       .replace(/!\s*important\s*$/, "")
       .split(":")
@@ -783,10 +786,11 @@ const parseStyle = (
           ? (lengths.find((length) => length != null) ??
             BORDER_WIDTHS.get("medium"))
           : 0;
+        const borderColor = color ? toColor(color) : undefined;
         for (const side of SIDES) {
           if (name === "border" || name === `border-${side.toLowerCase()}`) {
             style[`border${side}Width`] = width;
-            style[`border${side}Color`] = color ? toColor(color) : undefined;
+            style[`border${side}Color`] = borderColor;
           }
         }
         break;
