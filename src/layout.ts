@@ -1001,8 +1001,8 @@ export const layout = (
         nextY = box.y + box.height;
         pending = marginsAt(child, "Bottom");
       });
-      // unless the parent adds them with this block's
-      if (!adjoined(node, "Bottom")) {
+      // unless the parent adds them with this block's, or it ends the document
+      if (node !== root && !adjoined(node, "Bottom")) {
         nextY += collapse(pending);
       }
     }
