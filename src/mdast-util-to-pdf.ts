@@ -556,11 +556,17 @@ export async function mdastToPdf(
         )!.url;
         return element;
       },
-      // a task's checkbox is its marker, with the space after it
       listItem: (state, node: mdast.ListItem, parent) => {
         const element = defaultHandlers.listItem(state, node, parent);
+        const items = (parent as mdast.List).children;
+        if ((parent as mdast.List).spread || items.some((i) => i.spread)) {
+          // spaced like paragraphs, also an item without one
+          element.data = { style: { marginBottom: spacing } };
+        }
+        // a task's checkbox is its marker, with the space after it
         if (node.checked != null) {
           element.data = {
+            ...element.data,
             marker: node.checked
               ? { src: CHECKED_CHECKBOX, alt: "checked" }
               : { src: CHECKBOX, alt: "unchecked" },
