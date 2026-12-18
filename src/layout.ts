@@ -1057,9 +1057,11 @@ export const layout = (
       width,
       height: Math.max(
         nextY - y + inset("Bottom"),
-        // the least it has; a row aligns a cell by its content
+        // the least it has; a row aligns a cell by its content, an empty one is a line high
         display === "table-cell"
-          ? 0
+          ? childNodes.length || style.height != null
+            ? 0
+            : inset("Top") + metricsOf(style).lineHeight + inset("Bottom")
           : Math.min(
               height,
               inset("Top") + (style.height ?? 0) + inset("Bottom"),
