@@ -1367,8 +1367,8 @@ export const paginate = (
             child.node.style.display === "table-header-group"
           ) {
             head = child;
-            // which stays with the body
-            kept = true;
+            // which stays with the body, if any
+            kept = i < box.children.length - 1;
           }
         });
       }
