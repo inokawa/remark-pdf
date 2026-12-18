@@ -454,9 +454,7 @@ export async function mdastToPdf(
   const warn: WarnFn = (reason, node) => {
     file.message(reason, { place: node?.position, source: "remark-pdf" });
   };
-  const slugger = new GithubSlugger();
-  const { load = loadWithFetch, toPng } =
-    typeof image === "object" ? image : {};
+  const { toPng } = typeof image === "object" ? image : {};
   const readImage = async (
     data: ArrayBuffer,
     name: string,
@@ -526,10 +524,7 @@ export async function mdastToPdf(
       }),
     ),
   );
-  const coverEnd =
-    cover && root.children.find((node) => node.type === "thematicBreak");
-  const coverBreak = toPageBreak();
-  coverBreak.properties[COVER_END] = true;
+  const slugger = new GithubSlugger();
   const hastRoot = toHast(root, {
     allowDangerousHtml: true,
     // printed footnotes need no links back, whose "↩" standard fonts lack
@@ -593,12 +588,6 @@ export async function mdastToPdf(
         children: [fallBackToText(node, warn)],
       }),
       inlineMath: (_, node: InlineMath) => fallBackToText(node, warn),
-      thematicBreak: (state, node: mdast.ThematicBreak) =>
-        node === coverEnd
-          ? coverBreak
-          : thematicBreak === "pagebreak"
-            ? toPageBreak()
-            : defaultHandlers.thematicBreak(state, node),
       yaml: (_, node) => dropUnsupported(node, warn),
       toml: (_, node) => dropUnsupported(node, warn),
     }),
@@ -614,6 +603,22 @@ export async function mdastToPdf(
       return isNote ? SKIP : CONTINUE;
     });
   }
+  // markdown's thematic breaks, as html isn't parsed yet; the first in the
+  // root ends the cover
+  const coverBreak = toPageBreak();
+  coverBreak.properties[COVER_END] = true;
+  let coverEnds = cover;
+  visit(hastRoot, "element", (element, index, parent) => {
+    if (element.tagName !== "hr") {
+      return;
+    }
+    if (coverEnds && parent === hastRoot) {
+      parent.children[index!] = coverBreak;
+      coverEnds = false;
+    } else if (thematicBreak === "pagebreak") {
+      parent!.children[index!] = toPageBreak();
+    }
+  });
   // Markdown splits html into a node per tag, with markdown between them: what
   // is between tags becomes the content of the element open there.
   visit(hastRoot, "raw", (_, __, parent) => {
@@ -672,6 +677,7 @@ export async function mdastToPdf(
     }
     return CONTINUE;
   });
+  const { load = loadWithFetch } = typeof image === "object" ? image : {};
   await Promise.all(
     Array.from(sources, async ([url, element]) => {
       let data: ArrayBuffer;
