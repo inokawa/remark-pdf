@@ -4,7 +4,7 @@
 
 # Interface: ImageOptions
 
-Defined in: [mdast-util-to-pdf.ts:245](https://github.com/inokawa/remark-pdf/blob/59197bd490eeca59fccf522b7006c097f8cef793/src/mdast-util-to-pdf.ts#L245)
+Defined in: [mdast-util-to-pdf.ts:244](https://github.com/inokawa/remark-pdf/blob/f0ab596e96efff94783f5afb5395c808a9ecd575/src/mdast-util-to-pdf.ts#L244)
 
 ## Properties
 
@@ -12,7 +12,7 @@ Defined in: [mdast-util-to-pdf.ts:245](https://github.com/inokawa/remark-pdf/blo
 
 > `optional` **load?**: `LoadFn`
 
-Defined in: [mdast-util-to-pdf.ts:250](https://github.com/inokawa/remark-pdf/blob/59197bd490eeca59fccf522b7006c097f8cef793/src/mdast-util-to-pdf.ts#L250)
+Defined in: [mdast-util-to-pdf.ts:249](https://github.com/inokawa/remark-pdf/blob/f0ab596e96efff94783f5afb5395c808a9ecd575/src/mdast-util-to-pdf.ts#L249)
 
 A function to resolve image data from url. `file` is the processed file, which can be used to resolve relative urls.
 
@@ -26,7 +26,7 @@ loadWithFetch
 
 > `optional` **toPng?**: [`ToPngFn`](../type-aliases/ToPngFn.md)
 
-Defined in: [mdast-util-to-pdf.ts:255](https://github.com/inokawa/remark-pdf/blob/59197bd490eeca59fccf522b7006c097f8cef793/src/mdast-util-to-pdf.ts#L255)
+Defined in: [mdast-util-to-pdf.ts:254](https://github.com/inokawa/remark-pdf/blob/f0ab596e96efff94783f5afb5395c808a9ecd575/src/mdast-util-to-pdf.ts#L254)
 
 A function to convert images to PNG. Required to embed images other than PNG, JPEG and SVG, such as GIF and WebP.
 On browser, you can use [browserToPng](../variables/browserToPng.md).
