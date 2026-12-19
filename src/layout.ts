@@ -797,7 +797,8 @@ export const layout = (
         from + paragraph.slice(from, position).replace(NEWLINES, "").length;
       const visibleEnd = from + paragraph.slice(from, to).trimEnd().length;
       if (widthOf(lineFrom, visibleEnd) > width) {
-        if (to > from && from > lineFrom) {
+        // not after spaces alone, as the indent of code, which isn't full
+        if (to > from && /\S/.test(paragraph.slice(lineFrom, from))) {
           breakLine(from);
         }
         for (const { index, segment } of graphemes.segment(
