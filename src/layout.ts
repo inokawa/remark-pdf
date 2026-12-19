@@ -186,6 +186,9 @@ export const layout = (
     tableParts.get(node) ?? { ...node.style, borders: bordersOf(node) };
   // the top of what stays on a page with it, as headings do
   let leadTop: number | undefined;
+  // the margins at the end of the block laid out last, which collapse with
+  // those after it
+  let below: number[] = [];
   const takeLead = (
     startX: number,
     y: number,
@@ -827,6 +830,8 @@ export const layout = (
     // the most it can have on a page
     height: number,
     outer: Inherited,
+    // the margins collapsed above it
+    collapsed: readonly number[],
   ): BlockBox => {
     const top = leadTop ?? y;
     if (isAnchor(node)) {
@@ -858,6 +863,8 @@ export const layout = (
     let nextY = y + inset("Top");
     const children: FlowBox[] = [];
     const inherited = enter(node, outer);
+    // the margins between the last box and the next, which collapse
+    let pending: number[] = [];
 
     if (display === "table-row") {
       const cells = blocksIn(node);
@@ -888,6 +895,7 @@ export const layout = (
           cellWidth,
           contentHeight,
           inherited,
+          [],
         );
         nextX += cellWidth;
         return box;
@@ -915,8 +923,6 @@ export const layout = (
       );
       nextY += height;
     } else {
-      // the margins between the last box and the next, which collapse
-      let pending: number[] = [];
       // the child whose top margin the parent has added with this block's
       const first = adjoined(node, "Top");
       childNodes.forEach((child, i) => {
@@ -925,13 +931,11 @@ export const layout = (
           if (i > 0 && childNodes[i - 1]!.type !== "block") {
             return;
           }
-          nextY += collapse(pending);
-          pending = [];
-
+          const at = nextY + collapse(pending);
           const { ascent, lineHeight } = metricsOf(style);
           // whole, as sums of fractions may exceed the page
           const maxHeight = Math.floor(
-            roomBeside(nextY - (leadTop ?? nextY), contentHeight) -
+            roomBeside(at - (leadTop ?? at), contentHeight) -
               (lineHeight - ascent),
           );
           const end = childNodes.findIndex(
@@ -942,10 +946,16 @@ export const layout = (
             style,
             inherited,
             contentX,
-            nextY,
+            at,
             contentWidth,
             maxHeight,
           );
+          // without lines, it lets the margins around it collapse, as in CSS
+          if (!lines.length) {
+            return;
+          }
+          nextY = at;
+          pending = [];
           for (const line of lines) {
             children.push(line);
             nextY += line.height;
@@ -962,11 +972,15 @@ export const layout = (
         } = child.style;
         const left = marginOf(marginLeft);
         const above = nextY;
+        const margins =
+          child === first
+            ? collapsed
+            : [
+                ...(breakBefore === "page" ? [] : pending),
+                ...marginsAbove(child),
+              ];
         if (child !== first) {
-          nextY += collapse([
-            ...(breakBefore === "page" ? [] : pending),
-            ...marginsAt(child, "Top"),
-          ]);
+          nextY += collapse(margins);
         }
         if (child.marker) {
           leadMarkers.push(toMarker(child.marker, contentX + left));
@@ -992,7 +1006,9 @@ export const layout = (
           width,
           contentHeight,
           inherited,
+          margins,
         );
+        const after = below;
         if (leadMarkers.length && box.height) {
           // a block no line took the markers of is in the middle of their line
           const { baseline, height } = lineOf(style, nextY, []);
@@ -1006,7 +1022,7 @@ export const layout = (
             lower(box, Math.max(0, (height - box.height) / 2)),
           );
           nextY += Math.max(height, box.height);
-          pending = marginsAt(child, "Bottom");
+          pending = after;
           return;
         }
         if (display === "table-header-group") {
@@ -1017,22 +1033,14 @@ export const layout = (
         }
         children.push(box);
         // an empty block's margins collapse with those around it, as in CSS
-        if (
-          !box.height &&
-          child !== first &&
-          child !== adjoined(node, "Bottom") &&
-          breakBefore !== "page" &&
-          breakAfter !== "page"
-        ) {
-          nextY = above;
-          pending.push(
-            ...marginsAt(child, "Top"),
-            ...marginsAt(child, "Bottom"),
-          );
+        if (!box.height && breakBefore !== "page" && breakAfter !== "page") {
+          // the parent has added those above the first
+          nextY = child === first ? above - collapse(collapsed) : above;
+          pending = [...margins, ...after];
           return;
         }
         nextY = box.y + box.height;
-        pending = marginsAt(child, "Bottom");
+        pending = after;
       });
       // unless the parent adds them with this block's, or it ends the document
       if (node !== root && !adjoined(node, "Bottom")) {
@@ -1060,6 +1068,14 @@ export const layout = (
       });
     }
 
+    // a page break takes the margins before it
+    below =
+      style.breakAfter === "page"
+        ? []
+        : [
+            marginOf(style.marginBottom),
+            ...(adjoined(node, "Bottom") ? pending : []),
+          ];
     if (style.breakAfter === "avoid") {
       leadTop = top;
     } else if (!children.length) {
@@ -1088,10 +1104,15 @@ export const layout = (
       borders,
     };
   };
-  return layoutBlock(root, x, y, width, pageHeight, {
-    rise: 0,
-    decorations: [],
-  });
+  return layoutBlock(
+    root,
+    x,
+    y,
+    width,
+    pageHeight,
+    { rise: 0, decorations: [] },
+    [],
+  );
 };
 
 // the height left on a page by what stays on it too, unless that takes more than a quarter, as CSS limits the heads of tables
@@ -1209,7 +1230,8 @@ const collapse = (margins: readonly number[]): number =>
 // CSS: no border or padding between them, and not the root nor a row
 // or its cell, which lay out their children on their own
 const adjoined = (node: ElementNode, side: Side): ElementNode | undefined => {
-  const child = side === "Top" ? node.children[0] : node.children.at(-1);
+  const children = node.children.filter((c) => !isBare(c));
+  const child = side === "Top" ? children[0] : children.at(-1);
   return node.parent &&
     child?.type === "block" &&
     !insetOf(node, side) &&
@@ -1219,15 +1241,17 @@ const adjoined = (node: ElementNode, side: Side): ElementNode | undefined => {
     : undefined;
 };
 
-// a block's margin with those of the children it collapses with
-const marginsAt = (node: ElementNode, side: "Top" | "Bottom"): number[] => {
-  // a page break takes the margin before it
-  if (side === "Bottom" && node.style.breakAfter === "page") {
-    return [];
-  }
-  const own = marginOf(node.style[`margin${side}`]);
-  const child = adjoined(node, side);
-  return child ? [own, ...marginsAt(child, side)] : [own];
+// an inline element with nothing in it, which makes no line
+const isBare = (node: Node): boolean =>
+  node.type === "inline" && node.children.every(isBare);
+
+// a block's top margin with those of the first children it collapses with
+const marginsAbove = (node: ElementNode): number[] => {
+  const child = adjoined(node, "Top");
+  return [
+    marginOf(node.style.marginTop),
+    ...(child ? marginsAbove(child) : []),
+  ];
 };
 
 const SOFT_HYPHEN = "\u00ad";
