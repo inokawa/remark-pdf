@@ -993,6 +993,22 @@ export const layout = (
           contentHeight,
           inherited,
         );
+        if (leadMarkers.length && box.height) {
+          // a block no line took the markers of is in the middle of their line
+          const { baseline, height } = lineOf(style, nextY, []);
+          children.push(
+            {
+              type: "line",
+              y: nextY,
+              height,
+              children: takeLead(contentX, nextY, baseline),
+            },
+            lower(box, Math.max(0, (height - box.height) / 2)),
+          );
+          nextY += Math.max(height, box.height);
+          pending = marginsAt(child, "Bottom");
+          return;
+        }
         if (display === "table-header-group") {
           // repeated on every page of the rows below
           contentHeight = roomBeside(box.height, contentHeight);

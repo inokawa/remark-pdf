@@ -8,6 +8,10 @@
 - # heading in item
 -
 - > quote in item
+- <hr>
+- <div style="height: 40px; background-color: #eee"></div>
+- <p></p>
+  text
 
 1. - - nested at once
 
