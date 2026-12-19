@@ -82,21 +82,25 @@ export default {
 const Controls = ({
   value: o,
   onChange,
+  className,
 }: {
   value: PdfOptions;
   onChange: (o: PdfOptions) => void;
+  className: string;
 }) => {
   const margin = typeof o.margin === "number" ? {} : o.margin;
   const toc = typeof o.toc === "object" ? o.toc : undefined;
   const font = o.fonts?.[0];
   return (
     <div
+      className={className}
       style={{
         display: "grid",
         gridTemplateColumns: "auto 6em",
         alignContent: "start",
         gap: 4,
         padding: 4,
+        overflowY: "auto",
       }}
     >
       <label>title</label>
@@ -290,13 +294,16 @@ const Controls = ({
 const MarkdownEditor = ({
   initialValue,
   onChange,
+  className,
 }: {
   initialValue: string;
   onChange: (text: string) => void;
+  className: string;
 }) => {
   const [code, setCode] = useState(initialValue);
   return (
     <div
+      className={className}
       style={{
         flex: 1,
         minWidth: 0,
@@ -341,6 +348,7 @@ const Component = ({
   });
   const [data, setData] = useState<Blob | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [pane, setPane] = useState("preview");
 
   const render = useMemo(
     () =>
@@ -372,8 +380,27 @@ const Component = ({
         fontSize: "10.5pt",
       }}
     >
+      <style>{`
+        @media (max-width: 768px) {
+          .pane:not(.active) { position: absolute; inset: 0; visibility: hidden; }
+          .download { display: none; }
+        }
+        @media (min-width: 769px) {
+          .pane-select { display: none; }
+        }
+      `}</style>
       <div>
+        <select
+          className="pane-select"
+          value={pane}
+          onChange={(e) => setPane(e.target.value)}
+        >
+          <option>markdown</option>
+          <option>preview</option>
+          <option>options</option>
+        </select>{" "}
         <button
+          className="download"
           disabled={!options.title}
           onClick={async () => {
             saveAs(await toPdf(text, options), `${options.title}.pdf`);
@@ -382,9 +409,18 @@ const Component = ({
           {"download pdf"}
         </button>
       </div>
-      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
-        <MarkdownEditor initialValue={initialText} onChange={setText} />
-        <div style={{ flex: 1, minWidth: 0, display: "flex" }}>
+      <div
+        style={{ flex: 1, display: "flex", minHeight: 0, position: "relative" }}
+      >
+        <MarkdownEditor
+          className={pane === "markdown" ? "pane active" : "pane"}
+          initialValue={initialText}
+          onChange={setText}
+        />
+        <div
+          className={pane === "preview" ? "pane active" : "pane"}
+          style={{ flex: 1, minWidth: 0, display: "flex" }}
+        >
           {error ? (
             <div style={{ flex: 1, color: "red" }}>{String(error)}</div>
           ) : data ? (
@@ -393,7 +429,11 @@ const Component = ({
             <div style={{ flex: 1, textAlign: "center" }}>rendering...</div>
           )}
         </div>
-        <Controls value={options} onChange={setOptions} />
+        <Controls
+          className={pane === "options" ? "pane active" : "pane"}
+          value={options}
+          onChange={setOptions}
+        />
       </div>
     </div>
   );
