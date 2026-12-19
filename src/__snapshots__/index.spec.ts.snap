@@ -1213,13 +1213,17 @@ b
 d
 e
 f
-• a
-• b
+• • a
+• • b
 g
 • a
 • b
 • c
-h"
+h
+a
+• b
+• c
+i"
 `;
 
 exports[`e2e > list-bullet 2`] = `
