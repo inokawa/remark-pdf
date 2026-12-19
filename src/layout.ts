@@ -953,6 +953,7 @@ export const layout = (
           return;
         }
         const {
+          breakAfter,
           breakBefore,
           display,
           marginLeft,
@@ -960,6 +961,7 @@ export const layout = (
           width: ownWidth,
         } = child.style;
         const left = marginOf(marginLeft);
+        const above = nextY;
         if (child !== first) {
           nextY += collapse([
             ...(breakBefore === "page" ? [] : pending),
@@ -998,6 +1000,21 @@ export const layout = (
           leadTop = lead == null ? lead : lead + box.height;
         }
         children.push(box);
+        // an empty block's margins collapse with those around it, as in CSS
+        if (
+          !box.height &&
+          child !== first &&
+          child !== adjoined(node, "Bottom") &&
+          breakBefore !== "page" &&
+          breakAfter !== "page"
+        ) {
+          nextY = above;
+          pending.push(
+            ...marginsAt(child, "Top"),
+            ...marginsAt(child, "Bottom"),
+          );
+          return;
+        }
         nextY = box.y + box.height;
         pending = marginsAt(child, "Bottom");
       });
