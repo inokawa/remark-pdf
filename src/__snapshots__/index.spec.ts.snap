@@ -1203,7 +1203,7 @@ f
 b"
 `;
 
-exports[`e2e > list spacing 2`] = `
+exports[`e2e > list spacing 3`] = `
 "• a
 • b
 • c
@@ -1226,7 +1226,12 @@ h
 a
 • b
 • c
-i"
+i
+j
+k
+• • l
+m
+n"
 `;
 
 exports[`e2e > list-bullet 2`] = `
@@ -2484,14 +2489,14 @@ not checked:
 checked:"
 `;
 
-exports[`e2e > toc 11`] = `
+exports[`e2e > toc 10`] = `
 "Contents
-Logo 4
+Logo 3
 Introduction and
-overview 4
-Background 5
-!!! 5
-Method 6
+overview 3
+Background 4
+!!! 4
+Method 5
 1
 Data with a
 long title that
@@ -2503,26 +2508,25 @@ contents,
 which puts
 its page
 number on
-its last line 6
-Results 8
+its last line 5
+Results 7
 In the head of
-a table 8
-In a note 10
+a table 7
+In a note 9
 2
-3
 Introduction
 and
 overview
 Lorem ipsum dolor sit
 amet.1
-4
+3
 Background
 Lorem ipsum dolor sit
 amet.
 !!!
 Lorem ipsum dolor sit
 amet.
-5
+4
 Method
 Data with a long
 title that wraps
@@ -2531,19 +2535,30 @@ the line in the
 table of
 contents, which
 puts its page
-6
+5
 number on its
 last line
 Lorem ipsum dolor sit
 amet.
 Not in the table of
 contents
-7
+6
 Results1
 Lorem ipsum dolor sit
 amet.
 In the head
 of a table
+row
+row
+row
+row
+row
+7
+In the head
+of a table
+row
+row
+row
 row
 row
 row
@@ -2555,70 +2570,57 @@ of a table
 row
 row
 row
-row
-row
-row
-row
-row
-9
-In the head
-of a table
-row
-row
-row
 1. In a note
 Lorem ipsum dolor
 sit amet.
-10"
+9"
 `;
 
-exports[`e2e > toc 12`] = `
+exports[`e2e > toc 11`] = `
 [
   [
-    "##heading -> page 4, top 258",
-    "#introductionand-overview -> page 4, top 172",
-    "#introductionand-overview -> page 4, top 172",
-    "#background -> page 5, top 258",
-    "#-1 -> page 5, top 204",
-    "#method -> page 6, top 258",
+    "##heading -> page 3, top 258",
+    "#introductionand-overview -> page 3, top 172",
+    "#introductionand-overview -> page 3, top 172",
+    "#background -> page 4, top 258",
+    "#-1 -> page 4, top 204",
+    "#method -> page 5, top 258",
   ],
   [
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 232",
-    "#results -> page 8, top 258",
-    "#in-the-head-of-a-table -> page 8, top 199",
-    "#in-the-head-of-a-table -> page 8, top 199",
-    "#in-a-note -> page 10, top 144",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#results -> page 7, top 258",
+    "#in-the-head-of-a-table -> page 7, top 199",
+    "#in-the-head-of-a-table -> page 7, top 199",
+    "#in-a-note -> page 9, top 144",
+  ],
+  [
+    "#user-content-fn-used -> page 9, top 144",
   ],
   [],
-  [
-    "#user-content-fn-used -> page 10, top 144",
-  ],
-  [],
   [],
   [],
   [
-    "#user-content-fn-used -> page 10, top 144",
+    "#user-content-fn-used -> page 9, top 144",
   ],
   [],
   [],
 ]
 `;
 
-exports[`e2e > toc 13`] = `
+exports[`e2e > toc 12`] = `
 [
   "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation # annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
   "Root(Document(TOC(TOCI(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation)) P(#)))))) TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation # annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
-  "Root",
   "Root(Document(H1(Figure[Logo](#)) H1(#) P(# Reference(Link(# annotation)))))",
   "Root(Document(H2(#) P(#) H2(#) P(#)))",
   "Root(Document(H2(#) H4(#)))",
@@ -2629,17 +2631,17 @@ exports[`e2e > toc 13`] = `
 ]
 `;
 
-exports[`e2e > toc 14`] = `
+exports[`e2e > toc 13`] = `
 [
-  "Logo -> page 4, left 40, top 258",
-  "Introduction and overview -> page 4, left 40, top 172, expanded",
-  "  Background -> page 5, left 40, top 258",
-  "  !!! -> page 5, left 40, top 204",
-  "  Method -> page 6, left 40, top 258, expanded",
-  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 6, left 40, top 232, expanded",
-  "      Not in the table of contents -> page 7, left 40, top 188",
-  "Results -> page 8, left 40, top 258, expanded",
-  "  In the head of a table -> page 8, left 43, top 199",
-  "  In a note -> page 10, left 64, top 144",
+  "Logo -> page 3, left 40, top 258",
+  "Introduction and overview -> page 3, left 40, top 172, expanded",
+  "  Background -> page 4, left 40, top 258",
+  "  !!! -> page 4, left 40, top 204",
+  "  Method -> page 5, left 40, top 258, expanded",
+  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 5, left 40, top 232, expanded",
+  "      Not in the table of contents -> page 6, left 40, top 188",
+  "Results -> page 7, left 40, top 258, expanded",
+  "  In the head of a table -> page 7, left 43, top 199",
+  "  In a note -> page 9, left 64, top 144",
 ]
 `;
