@@ -21,7 +21,7 @@
 
 <table style="width: 100%; border: none; border-collapse: collapse">
 <tr>
-<td style="width: 30%; background-color: #1f3864; color: #fff; height: 660pt; padding: 24pt 16pt; vertical-align: bottom"><p>Example Inc.</p><p>January 2027</p></td>
+<td style="width: 30%; background-color: #1f3864; color: #fff; height: 612pt; padding: 24pt 16pt; vertical-align: bottom"><p>Example Inc.</p><p>January 2027</p></td>
 <td style="width: 70%; padding: 24pt 32pt; vertical-align: middle"><p style="font-size: 32pt; font-weight: bold; color: #1f3864">Project Proposal</p><p style="font-size: 14pt; color: #595959; margin-top: 12pt">Cloud Migration Program</p><p style="margin-top: 48pt">Prepared by Alice Example</p></td>
 </tr>
 </table>
@@ -29,11 +29,11 @@
 ---
 
 <table style="width: 100%; border: none; border-collapse: collapse">
-<tr><td style="background-color: #0b3d91; color: #ffffff; padding: 48pt 32pt; height: 360pt; vertical-align: bottom">
+<tr><td style="background-color: #0b3d91; color: #ffffff; padding: 48pt 32pt; height: 264pt; vertical-align: bottom">
 <p style="font-size: 12pt; letter-spacing: 2pt">WHITE PAPER</p>
 <p style="font-size: 34pt; font-weight: bold">The Future of Document Automation</p>
 </td></tr>
-<tr><td style="background-color: #f2a900; height: 12pt"></td></tr>
+<tr><td style="background-color: #f2a900; height: 6pt"></td></tr>
 </table>
 
 <p style="margin-top: 160pt; font-size: 12pt; color: #0b3d91"><b>Example Research</b><br>January 2027</p>
