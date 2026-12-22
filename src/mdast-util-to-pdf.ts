@@ -1552,7 +1552,6 @@ const paintPages = (
   let hidden = 0;
   // of the images and the tables that are on one page
   const bboxes = new Map<Tag, PDFKit.Mixins.StructureElementOptions["bbox"]>();
-  // of the formulas
   const mathmls = new Map<Tag, string | undefined>();
   const elementOf = (tag: Tag): PDFKit.PDFStructureElement => {
     const { type, parent, children, alt, attributes } = tag;
@@ -1815,7 +1814,6 @@ const paintPages = (
     }
   };
 
-  // the background and borders
   const paintFrame = (
     { node, borders, x, width, height }: FramedRect,
     y: number,

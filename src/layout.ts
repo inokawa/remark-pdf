@@ -186,7 +186,6 @@ export const layout = (
   // items and the anchors of the elements it starts
   let leadMarkers: Marker[] = [];
   let leadAnchors: ElementNode[] = [];
-  // of the tables and their cells
   const tableParts = new Map<ElementNode, TablePart>();
   const partOf = (node: ElementNode): TablePart =>
     tableParts.get(node) ?? { ...node.style, borders: bordersOf(node) };
@@ -1382,7 +1381,6 @@ type Piece = {
   // its range of the paragraph
   readonly start: number;
   readonly end: number;
-  // above and below the baseline
   readonly ascent: number;
   readonly descent: number;
   // what it is in, from the outermost
@@ -1459,7 +1457,6 @@ interface BreakableBox {
   bottom: number;
   // of a break before it
   appeal: number;
-  // a page ends with it
   breakAfter: boolean;
   // the room a height leaves, which a page may break in
   readonly fill: boolean;
