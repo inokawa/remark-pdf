@@ -1119,6 +1119,14 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
 
+  it("box heights", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "box-heights.md"));
+    const file = await processor({ size: "A6" }).process(md);
+    for await (const page of await pdfToImage(file.value as Uint8Array)) {
+      expect(page).toMatchImageSnapshot();
+    }
+  });
+
   it("text-emojis", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "text-emojis.md"));
     const file = await processor({

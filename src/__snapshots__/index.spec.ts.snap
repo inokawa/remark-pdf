@@ -1188,6 +1188,7 @@ task
 a
 ordered task
 done
+•
 • heading in item at the page top"
 `;
 
@@ -1233,7 +1234,10 @@ j
 k
 • • l
 m
-n"
+n
+o
+p
+q"
 `;
 
 exports[`e2e > list-bullet 2`] = `
