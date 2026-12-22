@@ -7,8 +7,6 @@ import {
   type ElementNode,
   type Node,
   type Side,
-  type Style,
-  type Tag,
   type TextNode,
 } from "./tree.js";
 
@@ -190,6 +188,9 @@ export const layout = (
   const tableParts = new Map<ElementNode, TablePart>();
   const partOf = (node: ElementNode): TablePart =>
     tableParts.get(node) ?? { ...node.style, borders: bordersOf(node) };
+  // with the borders as the table resolves them
+  const insetIn = (node: ElementNode, side: Side): number =>
+    insetOf(node, side, partOf(node).borders[side]);
   const takeLead = (
     startX: number,
     y: number,
@@ -861,7 +862,8 @@ export const layout = (
     const { borders } = partOf(node);
     const inset = (side: Side): number => insetOf(node, side, borders[side]);
     // the left padding, widened to fit the markers, numbers of as many digits
-    // being as wide
+    // being as wide, beside the page's margin
+    const margin = node === root ? x : 0;
     const left = childNodes.reduce((acc, child) => {
       const marker = child.type === "text" ? undefined : child.marker;
       if (!marker) {
@@ -871,7 +873,7 @@ export const layout = (
         marker.type === "text"
           ? { ...marker, text: marker.text.replace(/\d/g, "0") }
           : marker;
-      return Math.max(acc, Math.ceil(-toMarker(widest, 0).box.x));
+      return Math.max(acc, Math.ceil(-toMarker(widest, 0).box.x) - margin);
     }, inset("Left"));
     const contentX = x + left;
     const contentWidth = Math.max(0, width - left - inset("Right"));
@@ -886,9 +888,14 @@ export const layout = (
       const cells = blocksIn(node);
       // the cells without a width share what the others leave
       const parts = cells.map(partOf);
-      const widths = parts.map(
-        ({ width }) => width && lengthOf(width, contentWidth),
-      );
+      const widths = cells.map((cell, i) => {
+        const column = parts[i]!.column ?? cell;
+        const { width } = column.style;
+        // a length is of the content, as in CSS
+        return typeof width === "number"
+          ? width + insetIn(column, "Left") + insetIn(column, "Right")
+          : width && lengthOf(width, contentWidth);
+      });
       const free = widths.reduce<number>(
         (acc, w) => acc - (w || 0),
         contentWidth,
@@ -917,11 +924,15 @@ export const layout = (
       const least = Math.max(
         style.height ?? 0,
         ...parts.map((part) => part.height ?? 0),
+        // of the content, as in CSS
+        ...cells.map(
+          (cell) =>
+            (cell.style.height ?? 0) +
+            insetIn(cell, "Top") +
+            insetIn(cell, "Bottom"),
+        ),
       );
-      const height = Math.max(
-        Math.min(least, contentHeight),
-        ...boxes.map((b) => b.height),
-      );
+      const height = Math.max(least, ...boxes.map((b) => b.height));
       // a row stretches its cells to its height
       children.push(
         ...boxes.map((b) => {
@@ -1012,22 +1023,25 @@ export const layout = (
           leading = false;
           pending = marginsAt(child, "Bottom");
         }
-        if (child.marker) {
-          leadMarkers.push(toMarker(child.marker, contentX + left));
-        }
         const room = Math.max(0, contentWidth - left - marginOf(marginRight));
         const given = ownWidth && lengthOf(ownWidth, contentWidth);
-        const width =
+        // within what it is in, as images are
+        const width = Math.min(
+          room,
           given == null
             ? room
             : display === "table"
               ? // its borders and padding are in it, as in HTML
-                Math.min(room, given)
-              : given + insetOf(child, "Left") + insetOf(child, "Right");
+                given
+              : given + insetOf(child, "Left") + insetOf(child, "Right"),
+        );
         const indent =
           marginLeft !== "auto"
             ? left
             : Math.max(0, room - width) / (marginRight === "auto" ? 2 : 1);
+        if (child.marker) {
+          leadMarkers.push(toMarker(child.marker, contentX + indent));
+        }
         const kept =
           breakBefore === "page"
             ? undefined
@@ -1180,7 +1194,8 @@ const isFramed = (
 
 interface TablePart {
   readonly borders: Borders;
-  readonly width?: Style["width"];
+  // the cell its width is of
+  readonly column?: ElementNode;
   readonly height?: number;
 }
 
@@ -1205,12 +1220,9 @@ const resolveTable = (
       const column = cells.length === rows[0]!.length ? rows[0]![j]! : cell;
       parts.set(cell, {
         borders,
-        width: column.style.width,
+        column,
         // the rows share the table's
-        height: Math.max(
-          cell.style.height ?? 0,
-          (table.style.height ?? 0) / rows.length,
-        ),
+        height: (table.style.height ?? 0) / rows.length,
       });
       const edges = [
         [cells[j - 1], "Right", "Left"],
@@ -1398,12 +1410,14 @@ type Piece = {
     }
 );
 
-const within = (tag: Tag | undefined, ancestor: Tag): boolean =>
-  !!tag && (tag === ancestor || within(tag.parent, ancestor));
+const within = (
+  node: ElementNode | TextNode | undefined,
+  ancestor: ElementNode,
+): boolean => !!node && (node === ancestor || within(node.parent, ancestor));
 
-// the head of a table as its other pages show it: without what is there once,
-// the anchors, the links and the marker of the item the table is in
-const repeat = <T extends FlowBox>(box: T, table: Tag): T => ({
+// the head of a table as its other pages show it: what is in it, without
+// what is there once, the anchors and the links
+const repeat = <T extends FlowBox>(box: T, table: ElementNode): T => ({
   ...box,
   children:
     box.type === "block"
@@ -1412,9 +1426,7 @@ const repeat = <T extends FlowBox>(box: T, table: Tag): T => ({
           (child) =>
             child.type !== "anchor" &&
             child.type !== "link" &&
-            (!child.node ||
-              child.node.tag.type === "Artifact" ||
-              within(child.node.tag, table)),
+            (!child.node || within(child.node, table)),
         ),
 });
 
@@ -1812,7 +1824,7 @@ export const paginate = (
     const slices: Slice[] = [];
     if (header) {
       slices.push({
-        boxes: [repeat(header, header.node.tag)],
+        boxes: [repeat(header, header.node)],
         frames: framesIn(header.y, header.y + header.height),
         offsetY: header.y - contentTop,
         top: contentTop,

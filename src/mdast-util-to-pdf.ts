@@ -880,6 +880,7 @@ export async function mdastToPdf(
         : defaultFontName,
     fontSize: baseFontSize,
     color: toColor(baseColor)!,
+    listStyleType: "disc",
   };
 
   // the first of a font-family that is registered or, named as CSS does in lower
