@@ -8,6 +8,8 @@ import {
   type Node,
   type Side,
   type TextNode,
+  blocksIn,
+  rowsOf,
 } from "./tree.js";
 
 interface Rect {
@@ -1199,19 +1201,10 @@ interface TablePart {
   readonly height?: number;
 }
 
-const blocksIn = (node: ElementNode): ElementNode[] =>
-  node.children.filter((child): child is ElementNode => child.type === "block");
-
-const rowsOf = (node: ElementNode): ElementNode[][] =>
-  blocksIn(node).flatMap((child) =>
-    child.style.display === "table-row" ? [blocksIn(child)] : rowsOf(child),
-  );
-
 const resolveTable = (
   table: ElementNode,
   parts: Map<ElementNode, TablePart>,
 ): void => {
-  parts.set(table, { borders: bordersOf(table) });
   const rows = rowsOf(table);
   rows.forEach((cells, i) => {
     cells.forEach((cell, j) => {
@@ -1227,10 +1220,6 @@ const resolveTable = (
       const edges = [
         [cells[j - 1], "Right", "Left"],
         [rows[i - 1]?.[j], "Bottom", "Top"],
-        [j === 0 && table, "Left", "Left"],
-        [i === 0 && table, "Top", "Top"],
-        [j === cells.length - 1 && table, "Right", "Right"],
-        [i === rows.length - 1 && table, "Bottom", "Bottom"],
       ] as const;
       for (const [neighbor, theirs, ours] of edges) {
         const other = neighbor && parts.get(neighbor)?.borders;

@@ -1105,6 +1105,7 @@ export async function mdastToPdf(
         "article",
         "aside",
         "body",
+        "caption",
         "dd",
         "details",
         "div",
@@ -1357,7 +1358,7 @@ const toTocEntry = (
   type: "element",
   tagName: "div",
   properties: {},
-  data: { structure: "TOCI" },
+  data: { structure: "TOCI", style: { marginBottom: fontSize / 4 } },
   children: [
     {
       type: "element",
@@ -1365,17 +1366,14 @@ const toTocEntry = (
       properties: {},
       data: {
         structure: null,
-        style: {
-          display: "table-row",
-          marginBottom: fontSize / 4,
-        },
+        style: { display: "table-row" },
       },
       children: [
         {
           type: "element",
           tagName: "div",
           properties: {},
-          data: { style: { verticalAlign: "bottom" } },
+          data: { style: { display: "table-cell", verticalAlign: "bottom" } },
           children: [
             {
               type: "element",
@@ -1392,6 +1390,7 @@ const toTocEntry = (
           properties: { [PAGE_OF]: slug },
           data: {
             style: {
+              display: "table-cell",
               width: fontSize * 3,
               // on the last line of its title
               verticalAlign: "bottom",
@@ -1406,7 +1405,10 @@ const toTocEntry = (
       type: "element",
       tagName: "div",
       properties: {},
-      data: { structure: "TOC", style: { paddingLeft: fontSize } },
+      data: {
+        structure: "TOC",
+        style: { marginTop: fontSize / 4, paddingLeft: fontSize },
+      },
       children: nested,
     },
   ],
@@ -1858,6 +1860,7 @@ const paintPages = (
           // a table that continues on the next page has no single box
           if (
             node.style.display === "table" &&
+            node.tag.type === "Table" &&
             !pages[i + 1]?.some((slice) => slice.frames.includes(box))
           ) {
             bboxes.set(node.tag, [x + borders.Left, y, x + width, y + height]);

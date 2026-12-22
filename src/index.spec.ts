@@ -1126,6 +1126,13 @@ describe("e2e", () => {
       expect(page).toMatchImageSnapshot();
     }
   });
+  it("table borders", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "table-borders.md"));
+    const file = await processor({ size: "A6" }).process(md);
+    for await (const page of await pdfToImage(file.value as Uint8Array)) {
+      expect(page).toMatchImageSnapshot();
+    }
+  });
   it("box at a page break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "box-break.md"));
     const file = await processor({ size: "A7" }).process(md);
