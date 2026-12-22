@@ -324,6 +324,7 @@ export const layout = (
       switch (inline.type) {
         case "break":
           paragraph += "\n";
+          column = 0;
           break;
         case "image": {
           const natural = imageSize(inline, fontSize);
@@ -382,18 +383,15 @@ export const layout = (
           break;
         }
         case "text": {
-          let text = inline.text;
-          if (inline.style.whiteSpace === "pre") {
-            text = "";
-            for (const ch of inline.text) {
-              if (ch === "\t") {
-                const spaces = 8 - (column % 8);
-                text += " ".repeat(spaces);
-                column += spaces;
-              } else {
-                text += ch;
-                column = NEWLINES.test(ch) ? 0 : column + 1;
-              }
+          let text = "";
+          for (const ch of inline.text) {
+            if (ch === "\t" && inline.style.whiteSpace === "pre") {
+              const spaces = 8 - (column % 8);
+              text += " ".repeat(spaces);
+              column += spaces;
+            } else {
+              text += ch;
+              column = NEWLINES.test(ch) ? 0 : column + 1;
             }
           }
           if (!fontSize) {
@@ -474,7 +472,10 @@ export const layout = (
               });
               paragraph += "\ufffc";
             }
-            frame.end = paragraph.length;
+            // from its first line with something to its last one
+            const inner = paragraph.slice(start).replace(/^\n+/, "");
+            frame.start = paragraph.length - inner.length;
+            frame.end = frame.start + inner.replace(/\n+$/, "").length;
             frames.push(frame);
           }
         }
@@ -528,22 +529,22 @@ export const layout = (
             piece.fontSize,
             piece.letterSpacing,
           );
-    // whether a part of the paragraph has the start or the end of a frame
-    const starts = ({ start }: InlineFrame, from: number, to: number) =>
-      from <= start && start < to;
-    const ends = ({ end }: InlineFrame, from: number, to: number) =>
-      from < end && end <= to;
-    const edgesIn = (from: number, to: number): number =>
+    // whether a frame starts or ends on the line or in the spaces at its breaks
+    const starts = ({ start, end }: InlineFrame, to: number) =>
+      lastEnd <= start && start < to && lineFrom < end;
+    const ends = ({ start, end }: InlineFrame, to: number, breakEnd: number) =>
+      start < to && lineFrom < end && end <= breakEnd;
+    const edgesIn = (to: number, breakEnd: number): number =>
       frames.reduce(
         (acc, frame) =>
           acc +
-          (starts(frame, from, to) ? edgeOf(frame.node, "Left") : 0) +
-          (ends(frame, from, to) ? edgeOf(frame.node, "Right") : 0),
+          (starts(frame, to) ? edgeOf(frame.node, "Left") : 0) +
+          (ends(frame, to, breakEnd) ? edgeOf(frame.node, "Right") : 0),
         0,
       );
     // as a line, which prints a hyphen for a soft one at its end
-    const widthOf = (from: number, end: number): number =>
-      piecesIn(from, end).reduce(
+    const widthOf = (end: number, breakEnd: number): number =>
+      piecesIn(lineFrom, end).reduce(
         (acc, { piece, from, to }) =>
           acc +
           partWidth(
@@ -551,23 +552,24 @@ export const layout = (
             paragraph.slice(from, to).replace(CONTROLS, "") +
               (to === end && paragraph[end - 1] === SOFT_HYPHEN ? "-" : ""),
           ),
-        edgesIn(from, end),
+        edgesIn(end, breakEnd),
       );
 
     // the lines by UAX #14; a forced break ending one isn't printed
     let lineFrom = 0;
+    let lastEnd = 0;
     const breakLine = (to: number, breakEnd = to, forced = false): void => {
-      // spaces at the end don't count, nor, in pre, the ones past the line
+      // the last of the text or before a forced break, not justified
+      const last = forced || breakEnd === paragraph.length;
+      // spaces at the end don't count, but in pre, on a last line, those that fit
       let end = to;
       while (
         end > lineFrom &&
         /\s/.test(paragraph[end - 1]!) &&
-        (!pre || widthOf(lineFrom, end) > width)
+        (!pre || !last || widthOf(end, breakEnd) > width)
       ) {
         end--;
       }
-      // the last of the text or before a forced break, not justified
-      const last = forced || breakEnd === paragraph.length;
       const line = piecesIn(lineFrom, end);
       // placed in visual order, painted in reading order, by the
       // embedding levels of the paragraph and UAX #9's rules for a line.
@@ -637,7 +639,7 @@ export const layout = (
       }
       let extent = atoms.reduce(
         (acc, { width }) => acc + width,
-        edgesIn(lineFrom, end),
+        edgesIn(end, breakEnd),
       );
       const tail = atoms.at(-1);
       const piece = line.at(-1)?.piece;
@@ -647,7 +649,7 @@ export const layout = (
         tail &&
         piece?.type === "text"
       ) {
-        const width = widthOf(lineFrom, end) - extent;
+        const width = widthOf(end, breakEnd) - extent;
         atoms.push({
           piece,
           text: "-",
@@ -664,7 +666,10 @@ export const layout = (
       const spaces = new Set(
         justified
           ? atoms.filter(
-              ({ piece, text }) => piece.type === "text" && /^\s+$/.test(text),
+              ({ piece, text }) =>
+                piece.type === "text" &&
+                piece.node.style.whiteSpace !== "pre" &&
+                /^\s+$/.test(text),
             )
           : [],
       );
@@ -675,11 +680,13 @@ export const layout = (
         atom.width += stretch;
         extent += stretch;
       }
+      // what doesn't fit starts where the line does, as in CSS
+      const room = rtl ? width - extent : Math.max(0, width - extent);
       let pen = x;
       if (textAlign === "center") {
-        pen += (width - extent) / 2;
+        pen += room / 2;
       } else if (textAlign === "right" || (textAlign !== "left" && rtl)) {
-        pen += width - extent;
+        pen += room;
       }
       // of each frame, what is next to each other
       const fragments: {
@@ -695,7 +702,7 @@ export const layout = (
         const next = visual[i + 1]?.piece.frames;
         for (const frame of piece.frames) {
           if (!previous?.includes(frame)) {
-            const isStart = starts(frame, lineFrom, end);
+            const isStart = starts(frame, end);
             pen += isStart ? marginOf(frame.node.style.marginLeft) : 0;
             fragments.push({ frame, x: pen, width: 0, pieces: [] });
             pen += isStart ? insetOf(frame.node, "Left") : 0;
@@ -707,7 +714,7 @@ export const layout = (
           const fragment = fragments.findLast((f) => f.frame === frame)!;
           fragment.pieces.push(piece);
           if (!next?.includes(frame)) {
-            const isEnd = ends(frame, lineFrom, end);
+            const isEnd = ends(frame, end, breakEnd);
             pen += isEnd ? insetOf(frame.node, "Right") : 0;
             fragment.width = pen - fragment.x;
             pen += isEnd ? marginOf(frame.node.style.marginRight) : 0;
@@ -733,8 +740,8 @@ export const layout = (
             height: ascent + descent,
             borders: {
               ...borders,
-              Left: starts(frame, lineFrom, end) ? borders.Left : 0,
-              Right: ends(frame, lineFrom, end) ? borders.Right : 0,
+              Left: starts(frame, end) ? borders.Left : 0,
+              Right: ends(frame, end, breakEnd) ? borders.Right : 0,
             },
           });
         }
@@ -787,6 +794,7 @@ export const layout = (
       lines.push({ type: "line", y: nextY, height, children: boxes });
       nextY += height;
       lineFrom = breakEnd;
+      lastEnd = end;
     };
     const breaker = new LineBreaker(paragraph);
     let from = 0;
@@ -796,7 +804,7 @@ export const layout = (
       const to =
         from + paragraph.slice(from, position).replace(NEWLINES, "").length;
       const visibleEnd = from + paragraph.slice(from, to).trimEnd().length;
-      if (widthOf(lineFrom, visibleEnd) > width) {
+      if (widthOf(visibleEnd, position) > width) {
         // not after spaces alone, as the indent of code, which isn't full
         if (to > from && /\S/.test(paragraph.slice(lineFrom, from))) {
           breakLine(from);
@@ -805,9 +813,14 @@ export const layout = (
           paragraph.slice(from, visibleEnd),
         )) {
           const start = from + index;
+          // a line that ends before a soft hyphen ends after it, with a hyphen
+          const end =
+            start +
+            segment.length +
+            (paragraph[start + segment.length] === SOFT_HYPHEN ? 1 : 0);
           if (
             start > lineFrom &&
-            widthOf(lineFrom, start + segment.length) > width
+            widthOf(end, end === visibleEnd ? position : end) > width
           ) {
             breakLine(start);
           }

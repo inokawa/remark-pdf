@@ -1984,8 +1984,8 @@ exports[`e2e > right to left lines that wrap 2`] = `
 `;
 
 exports[`e2e > soft hyphens 2`] = `
-"wwwwwwwwwwwwwwwwwwwwwww
-wwwww
+"wwwwwwwwwwwwwwwwwwwwww
+wwwwww
 a xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 longwordlongwordlongwordlong-
 wordlongwordlongwordlongwordlong-
