@@ -1109,6 +1109,14 @@ describe("e2e", () => {
     }
   });
 
+  it("box at a page break", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "box-break.md"));
+    const file = await processor({ size: "A7" }).process(md);
+    for await (const page of await pdfToImage(file.value as Uint8Array)) {
+      expect(page).toMatchImageSnapshot();
+    }
+  });
+
   it("tag", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "tag.md"));
     const file = await processor().process(md);
@@ -1228,6 +1236,40 @@ describe("e2e", () => {
     expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
+  it("image with what it stays with", async () => {
+    // as high as a page with what asks to stay with it
+    const pagesOf = async (md: string): Promise<string[]> => {
+      const file = await processor({
+        size: "A7",
+        image: { load: dummyImage },
+      }).process(md);
+      return getPdfCharacters(file.value as Uint8Array);
+    };
+    const image = '<img src="a.png" style="width: 100pt; height: 900pt">';
+    expect(await pagesOf(`# a\n\n${image}`)).toEqual(["a"]);
+    expect(
+      await pagesOf(`a\n\n<p style="break-before: avoid">${image}</p>`),
+    ).toEqual(["a"]);
+    // with a page of its own if nothing does
+    expect(await pagesOf(`a\n\n${image}`)).toEqual(["a", ""]);
+  });
+  it("empty heading at a page break", async () => {
+    // A7 without margins is 298pt high; what is before it isn't kept with it
+    const file = await processor({ size: "A7", margin: 0 }).process(
+      '<div style="height: 250pt; margin: 0">a</div>\n\n<p style="margin: 0">b</p>\n\n#\n\nc<br>d<br>e',
+    );
+    expect(await getPdfCharacters(file.value as Uint8Array)).toEqual([
+      "ab",
+      "c d e",
+    ]);
+    // nor is a page left with nothing but it
+    const headings = await processor({ size: "A7", margin: 0 }).process(
+      `#\n\n${"# a\n\n".repeat(20)}`,
+    );
+    expect((await getPdfCharacters(headings.value as Uint8Array))[0]).not.toBe(
+      "",
+    );
+  });
   it("heading at a page break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-break.md"));
     const file = await processor().process(md);

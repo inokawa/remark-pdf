@@ -31,6 +31,10 @@ export interface FramedRect extends Rect {
 interface BlockBox extends FramedRect {
   readonly type: "block";
   readonly children: readonly FlowBox[];
+  // where its content ends, if its height leaves room below
+  readonly fill?: number;
+  // the top of what stays on a page with what follows it
+  readonly keptTop?: number;
 }
 
 // `bold` and `italic` are synthesized, as the face lacks them
@@ -98,6 +102,8 @@ interface FrameBox extends FramedRect {
 type LineChild = TextBox | ImageBox | AnchorBox | LinkBox | FrameBox;
 
 interface LineBox extends Pick<Rect, "y" | "height"> {
+  // of markers, with the next block beside it
+  readonly beside?: boolean;
   readonly type: "line";
   readonly children: readonly LineChild[];
 }
@@ -184,8 +190,6 @@ export const layout = (
   const tableParts = new Map<ElementNode, TablePart>();
   const partOf = (node: ElementNode): TablePart =>
     tableParts.get(node) ?? { ...node.style, borders: bordersOf(node) };
-  // the top of what stays on a page with it, as headings do
-  let leadTop: number | undefined;
   const takeLead = (
     startX: number,
     y: number,
@@ -200,7 +204,6 @@ export const layout = (
     }
     leadMarkers = [];
     leadAnchors = [];
-    leadTop = undefined;
     return boxes;
   };
   // right-aligned at the x of the content
@@ -828,8 +831,12 @@ export const layout = (
     // the most it can have on a page
     height: number,
     outer: Inherited,
+    // the top of what stays on a page with it, as headings do
+    outerKept?: number,
   ): BlockBox => {
-    const top = leadTop ?? y;
+    // of what stays with the next child, and of what would if it asks to
+    let keptTop = outerKept;
+    let previousTop: number | undefined;
     if (isAnchor(node)) {
       leadAnchors.push(node);
     }
@@ -875,7 +882,6 @@ export const layout = (
       );
       const auto = widths.filter((w) => !w).length;
       let nextX = contentX;
-      const rowTop = leadTop;
       const boxes = cells.map((cell, i) => {
         // ignored if they leave nothing for the others
         const cellWidth = !auto
@@ -883,7 +889,6 @@ export const layout = (
           : free > 0
             ? widths[i] || free / auto
             : contentWidth / cells.length;
-        leadTop = rowTop;
         const box = layoutBlock(
           cell,
           nextX,
@@ -891,6 +896,7 @@ export const layout = (
           cellWidth,
           contentHeight,
           inherited,
+          outerKept,
         );
         nextX += cellWidth;
         return box;
@@ -917,6 +923,7 @@ export const layout = (
         }),
       );
       nextY += height;
+      keptTop = undefined;
     } else {
       // an item with nothing to show is a line of its markers
       if (node.marker && !shows(node)) {
@@ -928,6 +935,7 @@ export const layout = (
           children: takeLead(contentX, nextY, baseline),
         });
         nextY += height;
+        keptTop = undefined;
       }
       // the parent has added the margins of the children it starts with
       let leading = adjoins(node, "Top");
@@ -941,7 +949,7 @@ export const layout = (
           const { ascent, lineHeight } = metricsOf(style);
           // whole, as sums of fractions may exceed the page
           const maxHeight = Math.floor(
-            roomBeside(at - (leadTop ?? at), contentHeight) -
+            roomBeside(at - (keptTop ?? at), contentHeight) -
               (lineHeight - ascent),
           );
           const end = childNodes.findIndex(
@@ -963,6 +971,8 @@ export const layout = (
           leading = false;
           nextY = at;
           pending = [];
+          previousTop = keptTop ?? at;
+          keptTop = undefined;
           for (const line of lines) {
             children.push(line);
             nextY += line.height;
@@ -970,14 +980,13 @@ export const layout = (
           return;
         }
         const {
-          breakAfter,
-          breakBefore,
           display,
           marginLeft,
           marginRight,
           width: ownWidth,
         } = child.style;
         const left = marginOf(marginLeft);
+        const breakBefore = breakOf(child, "Before");
         if (isEmpty(child)) {
           // with nothing to show, its margins collapse with those around it
           if (!leading) {
@@ -985,19 +994,14 @@ export const layout = (
           }
         } else {
           if (!leading) {
-            nextY += collapse([
-              ...(breakBefore === "page" ? [] : pending),
-              ...marginsAt(child, "Top"),
-            ]);
+            nextY += collapse(marginsAt(child, "Top", pending));
           }
           leading = false;
-          // a page break takes the margins before it
-          pending = breakAfter === "page" ? [] : marginsAt(child, "Bottom");
+          pending = marginsAt(child, "Bottom");
         }
         if (child.marker) {
           leadMarkers.push(toMarker(child.marker, contentX + left));
         }
-        const lead = leadTop;
         const room = Math.max(0, contentWidth - left - marginOf(marginRight));
         const given = ownWidth && lengthOf(ownWidth, contentWidth);
         const width =
@@ -1011,6 +1015,10 @@ export const layout = (
           marginLeft !== "auto"
             ? left
             : Math.max(0, room - width) / (marginRight === "auto" ? 2 : 1);
+        const kept =
+          breakBefore === "page"
+            ? undefined
+            : (keptTop ?? (breakBefore === "avoid" ? previousTop : undefined));
         const box = layoutBlock(
           child,
           contentX + indent,
@@ -1018,6 +1026,7 @@ export const layout = (
           width,
           contentHeight,
           inherited,
+          kept,
         );
         if (leadMarkers.length && box.height) {
           // a block no line took the markers of is in the middle of their line
@@ -1028,25 +1037,33 @@ export const layout = (
               y: nextY,
               height,
               children: takeLead(contentX, nextY, baseline),
+              beside: true,
             },
             lower(box, Math.max(0, (height - box.height) / 2)),
           );
+          previousTop = kept ?? nextY;
           nextY += Math.max(height, box.height);
+          keptTop = undefined;
           return;
         }
         if (display === "table-header-group") {
           // repeated on every page of the rows below
           contentHeight = roomBeside(box.height, contentHeight);
           // a heading above the table stays with the first row too
-          leadTop = lead == null ? lead : lead + box.height;
+          keptTop = keptTop == null ? keptTop : keptTop + box.height;
+        } else if (breakOf(child, "After") === "page") {
+          keptTop = undefined;
+          previousTop = undefined;
+        } else if (box.height) {
+          keptTop = box.keptTop;
+          previousTop = kept ?? box.y;
         }
         children.push(box);
         nextY = box.y + box.height;
       });
-      // unless the parent adds them with this block's, it ends the document or
-      // has a height, which they are in
+      // unless the parent adds them with this block's, or it has a height,
+      // which they are in
       if (
-        node !== root &&
         !adjoins(node, "Bottom") &&
         (display === "table-cell" || !style.height)
       ) {
@@ -1063,12 +1080,6 @@ export const layout = (
       });
     }
 
-    if (style.breakAfter === "avoid") {
-      leadTop = top;
-    } else if (!children.length) {
-      leadTop = undefined;
-    }
-
     return {
       type: "block",
       x,
@@ -1081,11 +1092,17 @@ export const layout = (
           ? childNodes.length || style.height != null
             ? 0
             : inset("Top") + metricsOf(style).lineHeight + inset("Bottom")
-          : Math.min(
-              height,
-              inset("Top") + (style.height ?? 0) + inset("Bottom"),
-            ),
+          : inset("Top") + (style.height ?? 0) + inset("Bottom"),
       ),
+      keptTop:
+        style.breakAfter === "avoid"
+          ? (outerKept ?? y)
+          : display === "table" || !children.some((child) => child.height)
+            ? undefined
+            : keptTop,
+      ...(style.height && y + inset("Top") + style.height - nextY > ROUNDING
+        ? { fill: nextY }
+        : {}),
       children,
       node,
       borders,
@@ -1113,6 +1130,7 @@ const marginOf = (margin: number | "auto" = 0): number =>
 const lower = (box: BlockBox, dy: number): BlockBox => ({
   ...box,
   y: box.y + dy,
+  ...(box.fill != null ? { fill: box.fill + dy } : {}),
   children: box.children.map((child) =>
     child.type === "block"
       ? lower(child, dy)
@@ -1212,6 +1230,42 @@ const collapse = (margins: readonly number[]): number =>
 const isBare = (node: Node): boolean =>
   node.type === "inline" && node.children.every(isBare);
 
+const edgeChildOf = (
+  { style, children }: ElementNode,
+  side: "Before" | "After",
+): Node | undefined =>
+  // cells are side by side
+  style.display === "table-row"
+    ? undefined
+    : side === "Before"
+      ? children.find((child) => !isBare(child))
+      : children.findLast((child) => !isBare(child));
+
+const breaksIn = (node: ElementNode, side: "Before" | "After"): unknown[] => {
+  const child = edgeChildOf(node, side);
+  return [
+    node.style[`break${side}`],
+    ...(child?.type === "block" ? breaksIn(child, side) : []),
+  ];
+};
+
+// the break before or after a block, to which its first or last child passes on its own
+// https://drafts.csswg.org/css-break-3/#break-propagation
+const breakOf = (
+  node: ElementNode,
+  side: "Before" | "After",
+): "page" | "avoid" | undefined => {
+  if (node.parent && edgeChildOf(node.parent, side) === node) {
+    return;
+  }
+  const breaks = breaksIn(node, side);
+  return breaks.includes("page")
+    ? "page"
+    : breaks.includes("avoid")
+      ? "avoid"
+      : undefined;
+};
+
 // a block with nothing to show, no line, border, padding, height nor marker,
 // whose margins collapse through it, as in CSS
 const isEmpty = (node: Node): boolean =>
@@ -1247,10 +1301,23 @@ const marginsIn = (node: ElementNode): number[] => [
   ...blocksIn(node).flatMap(marginsIn),
 ];
 
-// the margins at an edge of a block that collapse with its own: those of the
-// children with nothing to show and of the first one shown
-const marginsAt = (node: ElementNode, side: Side): number[] => {
-  const margins = [marginOf(node.style[`margin${side}`])];
+// the margins at an edge of a block that collapse with its own and the ones
+// outside: those of the children with nothing to show and of the first one
+// shown; a page break takes the margins before it
+const marginsAt = (
+  node: ElementNode,
+  side: Side,
+  outer: number[] = [],
+): number[] => {
+  const isBroken =
+    breakOf(node, side === "Top" ? "Before" : "After") === "page";
+  if (isBroken && side === "Bottom") {
+    return outer;
+  }
+  const margins = [
+    ...(isBroken ? [] : outer),
+    marginOf(node.style[`margin${side}`]),
+  ];
   if (adjoins(node, side)) {
     const children =
       side === "Top" ? node.children : node.children.toReversed();
@@ -1259,7 +1326,7 @@ const marginsAt = (node: ElementNode, side: Side): number[] => {
         margins.push(...marginsIn(child as ElementNode));
       } else if (!isBare(child)) {
         if (child.type === "block") {
-          margins.push(...marginsAt(child, side));
+          return marginsAt(child, side, margins);
         }
         break;
       }
@@ -1353,19 +1420,42 @@ interface Slice {
 
 export type Page = readonly Slice[];
 
+// how good a page break is: a page ends at the best it can, and at the last of those
+// https://drafts.csswg.org/css-break-3/#unforced-breaks
+const PERFECT = 3;
+// with fewer than two lines of a paragraph on a page
+const SPLIT_LINES = 2;
+// against `break-before` or `break-after: avoid`
+const AVOIDED = 1;
+// between the edge of a block and its content
+const LAST_RESORT = 0;
+// before what has no height or is beside a marker, which stay with what is before them
+const NEVER = -1;
+
+// more than sums of the same lengths differ by, in pt
+const ROUNDING = 1e-6;
+const fits = (height: number, room: number): boolean =>
+  height <= room + ROUNDING;
+
+// A part of the flow, which a page breaks before or after.
 interface BreakableBox {
-  readonly box: FlowBox;
-  // with the edges of the blocks it starts and ends
+  // painted on the page it is on
+  readonly box: FlowBox | undefined;
   top: number;
   bottom: number;
-  breakBefore: boolean;
+  // of a break before it
+  appeal: number;
   // a page ends with it
   breakAfter: boolean;
+  // the room a height leaves, which a page may break in
+  readonly fill: boolean;
   // of the table whose body it is in
   readonly header: BlockBox | undefined;
   // in reading order, which pages are painted in
   readonly order: number;
 }
+
+const hasHeight = (b: BreakableBox): boolean => b.bottom > b.top;
 
 export const paginate = (
   root: BlockBox,
@@ -1376,92 +1466,191 @@ export const paginate = (
   let order = 0;
   // the next box stays with the one before it
   let kept = false;
-  const collect = (
-    box: FlowBox,
-    breakBefore: boolean,
-    header?: BlockBox,
+  const push = (
+    box: FlowBox | undefined,
+    top: number,
+    bottom: number,
+    appeal: number,
+    header: BlockBox | undefined,
+    fill = false,
   ): void => {
-    const start = breakables.length;
-    const style = box.type === "block" ? box.node.style : undefined;
-    kept ||= style?.breakBefore === "avoid";
-    const row = style?.display === "table-row";
-    // a row keeps together, unless it is taller than a page
-    if (
-      box.type !== "block" ||
-      box.children.length === 0 ||
-      (row && box.height <= contentHeight)
-    ) {
-      breakables.push({
-        box,
-        top: box.y,
-        bottom: box.y + box.height,
-        breakBefore: breakBefore && !kept,
-        breakAfter: false,
-        header,
-        order: order++,
-      });
-      kept = false;
-    } else {
-      if (row) {
-        const keptRow = kept;
-        const cells = box.children.map((cell) => {
-          kept = keptRow;
-          if (cell.type === "block") {
-            cell.children.forEach((child) => collect(child, true, header));
+    const isShown = bottom > top;
+    breakables.push({
+      box,
+      top,
+      bottom,
+      appeal: !isShown ? NEVER : kept ? Math.min(appeal, AVOIDED) : appeal,
+      breakAfter: false,
+      fill,
+      header,
+      order: order++,
+    });
+    kept &&= !isShown;
+  };
+  // whether they show anything
+  const collectIn = (
+    children: readonly FlowBox[],
+    appeal: number,
+    header: BlockBox | undefined,
+  ): boolean => {
+    // a table's head, repeated on the pages its body continues on
+    let head: BlockBox | undefined;
+    const isLine = (i: number): boolean => children[i]?.type === "line";
+    let isShown = false;
+    children.forEach((child, i) => {
+      const from = breakables.length;
+      const line = children[i - 1];
+      collect(
+        child,
+        !isShown
+          ? appeal
+          : // a paragraph breaks with at least two lines on each side
+            !isLine(i) || !isLine(i - 1) || (isLine(i - 2) && isLine(i + 1))
+            ? PERFECT
+            : SPLIT_LINES,
+        head ?? header,
+      );
+      isShown ||= breakables.slice(from).some(hasHeight);
+      if (line?.type === "line" && line.beside) {
+        const bottom = line.y + line.height;
+        for (const beside of breakables.slice(from)) {
+          if (beside.top < bottom) {
+            beside.appeal = NEVER;
           }
-          return breakables.splice(start);
-        });
-        kept = false;
-        // a page breaks where all the cells can
-        const sorted = cells.flat().sort((a, b) => a.top - b.top);
-        const breaks = sorted.map(({ top }) =>
-          cells.every(
-            (cell) => cell.find((b) => b.top >= top)?.breakBefore ?? true,
+        }
+        const last = breakables.at(-1)!;
+        last.bottom = Math.max(last.bottom, bottom);
+      }
+      if (
+        child.type === "block" &&
+        child.node.style.display === "table-header-group"
+      ) {
+        head = child;
+        // which stays with the body, if any
+        kept = children.slice(i + 1).some((row) => row.height);
+      }
+    });
+    return isShown;
+  };
+  const collect = (box: FlowBox, appeal: number, header?: BlockBox): void => {
+    const start = breakables.length;
+    const block = box.type === "block" ? box.node : undefined;
+    const breakBefore = block && breakOf(block, "Before");
+    const breakAfter = block && breakOf(block, "After");
+    // nothing is kept with a block without height
+    kept ||= breakBefore === "avoid" && box.height > 0;
+    const row = block?.style.display === "table-row";
+    // a row keeps together, unless it is taller than a page
+    if (box.type !== "block" || (row && fits(box.height, contentHeight))) {
+      push(box, box.y, box.y + box.height, appeal, header);
+    } else if (row) {
+      const inset = (side: "Top" | "Bottom"): number =>
+        Math.min(
+          ...box.children.map((cell) =>
+            cell.type === "block"
+              ? insetOf(cell.node, side, cell.borders[side])
+              : 0,
           ),
         );
-        sorted.forEach((breakable, i) => {
-          breakable.breakBefore = breaks[i]!;
-          breakable.breakAfter = false;
-          breakables.push(breakable);
-        });
-      } else {
-        // a table's head, repeated on the pages its body continues on
-        let head: BlockBox | undefined;
-        const isLine = (i: number): boolean => box.children[i]?.type === "line";
-        box.children.forEach((child, i) => {
-          collect(
-            child,
-            // a paragraph breaks with at least two lines on each side
-            !isLine(i) || !isLine(i - 1) || (isLine(i - 2) && isLine(i + 1)),
-            head ?? header,
-          );
-          if (
-            child.type === "block" &&
-            child.node.style.display === "table-header-group"
-          ) {
-            head = child;
-            // which stays with the body, if any
-            kept = i < box.children.length - 1;
-          }
-        });
+      const rowTop = box.y + inset("Top");
+      const rowBottom = box.y + box.height - inset("Bottom");
+      if (rowTop > box.y) {
+        push(undefined, box.y, rowTop, appeal, header);
+        appeal = LAST_RESORT;
       }
-      if (breakables.length > start) {
-        breakables[start]!.top = box.y;
-        breakables.at(-1)!.bottom = box.y + box.height;
+      const from = breakables.length;
+      const keptRow = kept;
+      const cells = box.children.map((cell) => {
+        kept = keptRow;
+        if (cell.type === "block") {
+          collectIn(cell.children, appeal, header);
+        }
+        return breakables.splice(from);
+      });
+      // and the room above them
+      kept = keptRow;
+      // a page breaks where all the cells can, not between what is side by side
+      const sorted = cells.flat().sort((a, b) => a.top - b.top);
+      const appealIn = (cell: readonly BreakableBox[], top: number): number => {
+        const next = cell.find(
+          (b) => hasHeight(b) && (b.top >= top || (b.fill && b.bottom > top)),
+        );
+        return next && next.top >= top ? next.appeal : PERFECT;
+      };
+      let last = -Infinity;
+      const appeals = sorted.map(({ top, bottom }) => {
+        if (bottom === top || top - last <= ROUNDING) {
+          return NEVER;
+        }
+        last = top;
+        return Math.min(...cells.map((cell) => appealIn(cell, top)));
+      });
+      // the room above and below the content of all the cells
+      const shown = sorted.filter(hasHeight);
+      const firstTop = Math.min(rowBottom, ...shown.map((b) => b.top));
+      if (firstTop - rowTop > ROUNDING) {
+        push(undefined, rowTop, firstTop, appeal, header, true);
+      }
+      kept = false;
+      sorted.forEach((breakable, i) => {
+        breakable.appeal = appeals[i]!;
+        breakable.breakAfter = false;
+        breakables.push(breakable);
+      });
+      const lastBottom = Math.max(firstTop, ...shown.map((b) => b.bottom));
+      const hasRoom = rowBottom - lastBottom > ROUNDING;
+      if (hasRoom) {
+        push(undefined, lastBottom, rowBottom, PERFECT, header, true);
+      }
+      if (box.y + box.height > rowBottom) {
+        push(
+          undefined,
+          rowBottom,
+          box.y + box.height,
+          hasRoom ? PERFECT : LAST_RESORT,
+          header,
+        );
+      }
+    } else {
+      const { node, children } = box;
+      const insetTop = insetOf(node, "Top", box.borders.Top);
+      const insetBottom = insetOf(node, "Bottom", box.borders.Bottom);
+      const end = box.y + box.height - insetBottom;
+      // painted with its first part, as a block without children
+      let own: FlowBox | undefined = children.length ? undefined : box;
+      // its edges stay with its content
+      if (insetTop) {
+        push(own, box.y, box.y + insetTop, appeal, header);
+        own = undefined;
+        appeal = LAST_RESORT;
+      }
+      const isShown = collectIn(children, appeal, header);
+      const filled = box.fill != null;
+      if (filled) {
+        push(own, box.fill, end, isShown ? PERFECT : appeal, header, true);
+        own = undefined;
+      }
+      if (insetBottom) {
+        push(
+          own,
+          end,
+          box.y + box.height,
+          filled ? PERFECT : isShown ? LAST_RESORT : appeal,
+          header,
+        );
+      } else if (own) {
+        push(own, box.y, box.y + box.height, appeal, header);
       }
     }
-    if (style) {
-      const { breakBefore, breakAfter } = style;
-      if (breakBefore === "page" && start > 0) {
-        breakables[start - 1]!.breakAfter = true;
-      }
-      kept ||= breakAfter === "avoid";
-      if (breakAfter === "page" && breakables.length > start) {
-        breakables.at(-1)!.breakAfter = true;
-      }
+    if (breakBefore === "page" && start > 0) {
+      breakables[start - 1]!.breakAfter = true;
+    }
+    kept ||= breakAfter === "avoid" && box.height > 0;
+    if (breakAfter === "page" && breakables.length > start) {
+      breakables.at(-1)!.breakAfter = true;
     }
   };
-  collect(root, true);
+  collect(root, PERFECT);
 
   const frames: BlockBox[] = [];
   const collectFrames = (box: FlowBox): void => {
@@ -1481,46 +1670,132 @@ export const paginate = (
   const framesIn = (top: number, bottom: number): BlockBox[] =>
     frames.filter((f) => f.y < bottom && f.y + f.height > top);
   // a page break alone, which fits on any page and leaves one blank at the end
-  const isBreak = ({ box, breakAfter }: BreakableBox): boolean =>
-    breakAfter && !box.height;
-  // margins after a page break are kept
+  const isBreak = ({ breakAfter, top, bottom }: BreakableBox): boolean =>
+    breakAfter && bottom === top;
+  // margins at the start of the document and after a page break are kept
   const topOf = (i: number): number => {
     const { top } = breakables[i] ?? { top: Infinity };
     const previous = breakables[i - 1];
-    return previous?.breakAfter ? Math.min(previous.bottom, top) : top;
+    return !previous
+      ? contentTop
+      : previous.breakAfter
+        ? Math.min(previous.bottom, top)
+        : top;
   };
 
   const pages: Page[] = [];
   for (let from = 0; from < breakables.length;) {
-    const first = breakables[from]!;
-    const { box } = first;
-    // but push nothing out of the page
-    const top = Math.max(topOf(from), box.y + box.height - contentHeight);
-    // the head of the table the page continues, if it fits with the first box
+    let at = from;
+    while (
+      at + 1 < breakables.length &&
+      !breakables[at]!.breakAfter &&
+      !hasHeight(breakables[at]!)
+    ) {
+      at++;
+    }
+    // its first with height, what is beside it and what stays with it
+    const first = breakables[at]!;
+    let besideBottom = first.bottom;
+    let keptBottom = first.bottom;
+    let isBeside = true;
+    while (!breakables[at]!.breakAfter && ++at < breakables.length) {
+      const next = breakables[at]!;
+      if (hasHeight(next)) {
+        if (
+          next.appeal >= PERFECT ||
+          !fits(next.bottom - first.top, contentHeight)
+        ) {
+          break;
+        }
+        keptBottom = Math.max(keptBottom, next.bottom);
+        isBeside &&= next.appeal === NEVER;
+        if (isBeside) {
+          besideBottom = keptBottom;
+        }
+      }
+    }
+    // margins push nothing out of the page
+    const top = Math.min(
+      first.top,
+      Math.max(topOf(from), keptBottom - contentHeight),
+    );
+    // the head of the table the page continues, if it fits with them
     const header =
-      first.header && first.header.height + first.bottom - top <= contentHeight
+      first.header &&
+      fits(first.header.height + besideBottom - top, contentHeight)
         ? first.header
         : undefined;
     const headerHeight = header?.height ?? 0;
     const room = contentHeight - headerHeight;
+    const limit = top + room;
+    const isCut = (b: BreakableBox): boolean =>
+      b.fill && b.top < limit && !fits(b.bottom - top, room);
     let end = from + 1;
-    while (
-      end < breakables.length &&
-      !breakables[end - 1]!.breakAfter &&
-      (breakables[end]!.bottom - top <= room || isBreak(breakables[end]!))
-    ) {
+    while (end < breakables.length && !breakables[end - 1]!.breakAfter) {
+      const next = breakables[end]!;
+      // what has no height fits on any page, and what starts at its top is on it
+      if (
+        hasHeight(next) &&
+        next.top - top > ROUNDING &&
+        !fits(next.bottom - top, room) &&
+        !isCut(next)
+      ) {
+        break;
+      }
       end++;
     }
-    if (end < breakables.length && !breakables[end - 1]!.breakAfter) {
-      // at the last box a page may break before, or else where it overflows
-      let at = end;
-      while (at > from && !breakables[at]!.breakBefore) {
-        at--;
+    let cut = limit;
+    if (
+      breakables.slice(from, end).some(isCut) &&
+      !(end < breakables.length && breakables[end]!.top < limit)
+    ) {
+      // the page ends in the room a height leaves
+      while (breakables[end - 1]!.top >= limit) {
+        end--;
       }
-      end = at > from ? at : end;
+    } else if (end < breakables.length && !breakables[end - 1]!.breakAfter) {
+      // the best break on the page, and the last of those
+      let at = end;
+      // which has something on it
+      let start = from;
+      while (
+        start < end &&
+        (breakables[start]!.fill ||
+          breakables[start]!.bottom === breakables[start]!.top)
+      ) {
+        start++;
+      }
+      for (let i = end - 1; i > start; i--) {
+        if (breakables[i]!.appeal > breakables[at]!.appeal) {
+          at = i;
+        }
+      }
+      end = at;
+      cut = breakables[end]!.top;
     }
-    // a frame shows up to where the next page starts
-    const bottom = Math.min(top + room, topOf(end));
+    // the rest of the room goes on on the next page, beside what is there
+    const rest = breakables
+      .slice(from, end)
+      .filter((b) => b.fill && b.bottom - cut > ROUNDING);
+    if (rest.length) {
+      breakables.splice(
+        end,
+        0,
+        ...rest.map((b) => ({ ...b, box: undefined, top: cut })),
+      );
+      for (const b of rest) {
+        b.bottom = cut;
+        b.breakAfter = false;
+      }
+    }
+    // a frame shows up to where the next page starts, or what is on this one ends
+    const bottom = Math.max(
+      Math.min(top + room, topOf(end)),
+      ...breakables
+        .slice(from, end)
+        .filter(hasHeight)
+        .map((b) => b.bottom),
+    );
     const slices: Slice[] = [];
     if (header) {
       slices.push({
@@ -1536,7 +1811,7 @@ export const paginate = (
       boxes: breakables
         .slice(from, end)
         .sort((a, b) => a.order - b.order)
-        .map((u) => u.box),
+        .flatMap((u) => (u.box ? [u.box] : [])),
       frames: framesIn(top, bottom),
       offsetY: top - contentTop - headerHeight,
       top: contentTop + headerHeight,
