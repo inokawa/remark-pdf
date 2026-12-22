@@ -260,9 +260,9 @@ export interface ElementNode {
   type: "block" | "inline" | "image" | "break";
   readonly tagName: string;
   readonly properties: Attributes;
-  readonly style: ComputedStyle;
+  style: ComputedStyle;
   readonly tag: Tag;
-  readonly parent?: ElementNode;
+  parent?: ElementNode;
   // of a list item
   readonly marker?: TextNode | ElementNode;
   readonly children: Node[];
@@ -273,7 +273,7 @@ export interface TextNode {
   readonly text: string;
   readonly style: ComputedStyle;
   readonly tag: Tag;
-  readonly parent: ElementNode;
+  parent: ElementNode;
 }
 
 export type Node = ElementNode | TextNode;
@@ -318,7 +318,7 @@ export const buildTree = (
     type: "block",
     tagName: "div",
     properties: {},
-    style: computeStyle({ ...style, display: "block" }, parent.style),
+    style: computeStyle({ display: "block", ...style }, parent.style),
     tag: parent.tag,
     parent,
     children,
@@ -415,7 +415,58 @@ export const buildTree = (
     }
     line = [];
   };
-  // the boxes of CSS: lines, of which white space is collapsed, and cells
+  // the children that are, or aren't, parts of some kinds of a table, in boxes
+  const wrap = (
+    node: ElementNode,
+    display: Style["display"],
+    isKind: (display: Style["display"]) => boolean,
+    isOf: boolean,
+  ): void => {
+    const boxes = new Set<ElementNode>();
+    let box: ElementNode | undefined;
+    const children = node.children.map((child) => {
+      // outside the rows of a table
+      const isCaption = child.type !== "text" && child.tagName === "caption";
+      if (
+        (child.type === "block" && isKind(child.style.display)) !== isOf ||
+        isCaption
+      ) {
+        box = undefined;
+        return child;
+      }
+      box ??= toAnonymousBlock(node, [], { display });
+      box.children.push(child);
+      child.parent = box;
+      boxes.add(box);
+      return box;
+    });
+    node.children.splice(0, Infinity, ...new Set(children));
+    boxes.forEach(fixTable);
+  };
+  // the boxes CSS makes around parts of a table for it to be of groups of rows
+  // of cells, and its borders
+  // https://www.w3.org/TR/CSS22/tables.html#anonymous-boxes
+  const fixTable = (node: ElementNode): void => {
+    const { display } = node.style;
+    if (display !== "table" && !isTablePart(display)) {
+      wrap(node, "table-row", isCell, true);
+      wrap(node, "table", isTablePart, true);
+      return;
+    }
+    const shown = node.children.filter(
+      (child) => child.type !== "text" || /\S/.test(child.text),
+    );
+    node.children.splice(0, Infinity, ...shown);
+    if (display === "table") {
+      wrap(node, "table-row", isTablePart, false);
+    } else if (display === "table-row") {
+      wrap(node, "table-cell", isCell, false);
+    } else {
+      wrap(node, "table-row", (display) => display === "table-row", false);
+    }
+    passBorders(node);
+  };
+  // the boxes of CSS: lines, of which white space is collapsed, and tables
   const normalize = (node: ElementNode): void => {
     const { type, children } = node;
     if (type !== "inline") {
@@ -431,26 +482,7 @@ export const buildTree = (
     if (type !== "inline") {
       endLine();
     }
-    if (node.style.display === "table-row") {
-      // what can't be a cell is in one with what is next to it
-      const isCell = ({ type, style }: Node): boolean =>
-        type === "block" && style.display !== "table-row";
-      const cells: Node[][] = [];
-      children.forEach((child, i) => {
-        if (i > 0 && !isCell(child) && !isCell(children[i - 1]!)) {
-          cells.at(-1)!.push(child);
-        } else {
-          cells.push([child]);
-        }
-      });
-      children.splice(
-        0,
-        Infinity,
-        ...cells.map((cell) =>
-          isCell(cell[0]!) ? cell[0]! : toAnonymousBlock(node, cell),
-        ),
-      );
-    }
+    fixTable(node);
   };
   const append = (
     parent: ElementNode,
@@ -511,7 +543,11 @@ export const buildTree = (
     ) {
       return;
     }
-    const computed = computeStyle(style, parent.style);
+    if (isImage && style.display?.startsWith("table")) {
+      // https://www.w3.org/TR/css-display-3/#layout-specific-display
+      style.display = style.display === "table" ? "block" : "inline";
+    }
+    const computed = computeStyle(dropInapplicable(style), parent.style);
     const tag = toTag(content, computed, parent.tag);
     const node: ElementNode = {
       type: isImage
@@ -530,7 +566,7 @@ export const buildTree = (
       style: computed,
       tag,
       parent,
-      marker: toMarker(content, computed, tag, parent),
+      marker: isImage ? undefined : toMarker(content, computed, tag, parent),
       children: [],
     };
     const path = [...ancestors, content];
@@ -544,7 +580,7 @@ export const buildTree = (
     ) {
       node.type = "block";
     }
-    if (isImage && style.display === "block") {
+    if (isImage && /^(block|list-item)$/.test(computed.display!)) {
       const {
         marginTop,
         marginRight,
@@ -589,6 +625,75 @@ export const buildTree = (
   }
   normalize(root);
   return root;
+};
+
+export const blocksIn = (node: ElementNode): ElementNode[] =>
+  node.children.filter((child): child is ElementNode => child.type === "block");
+
+// the cells of each row
+export const rowsOf = (node: ElementNode): ElementNode[][] =>
+  node.style.display === "table-row"
+    ? [blocksIn(node)]
+    : blocksIn(node).flatMap(rowsOf);
+
+const isCell = (display: Style["display"]): boolean => display === "table-cell";
+
+// a row or a group of them
+const isTablePart = (display: Style["display"]): boolean =>
+  !!display?.startsWith("table-") && !isCell(display);
+
+// without what CSS doesn't apply to the parts of a table, nor, as their borders
+// collapse, to the table
+// https://www.w3.org/TR/CSS22/box.html
+const dropInapplicable = (style: Style): Style => {
+  const { display } = style;
+  const isPart = isTablePart(display);
+  const names = [
+    ...(isPart || isCell(display) ? SIDES.map((side) => `margin${side}`) : []),
+    ...(isPart || display === "table"
+      ? ["padding", ...SIDES.map((side) => `padding${side}`)]
+      : []),
+    ...(isPart ? ["width"] : []),
+    // which CSS leaves open
+    ...(isPart && display !== "table-row" ? ["height"] : []),
+  ];
+  return {
+    ...style,
+    ...Object.fromEntries(names.map((name) => [name, undefined])),
+  };
+};
+
+// the borders of a table, a group or a row are those of the cells along them,
+// unless the cell's is as wide
+// https://www.w3.org/TR/CSS22/tables.html#border-conflict-resolution
+const passBorders = (node: ElementNode): void => {
+  const rows = rowsOf(node);
+  if (!rows.length && node.style.display === "table") {
+    return;
+  }
+  const edges = {
+    Top: rows[0] ?? [],
+    Right: rows.flatMap((cells) => cells.slice(-1)),
+    Bottom: rows.at(-1) ?? [],
+    Left: rows.flatMap((cells) => cells.slice(0, 1)),
+  };
+  for (const side of SIDES) {
+    const width = `border${side}Width` as const;
+    const { style } = node;
+    if (!style[width]) {
+      continue;
+    }
+    for (const cell of edges[side]) {
+      if (style[width] > (cell.style[width] ?? 0)) {
+        cell.style = {
+          ...cell.style,
+          [width]: style[width],
+          [`border${side}Color`]: style[`border${side}Color`] ?? style.color,
+        };
+      }
+    }
+    node.style = { ...style, [width]: undefined };
+  }
 };
 
 // a line break that isn't a space: between characters of East Asian scripts,
