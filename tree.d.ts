@@ -79,9 +79,9 @@ export interface ElementNode {
     type: "block" | "inline" | "image" | "break";
     readonly tagName: string;
     readonly properties: Attributes;
-    readonly style: ComputedStyle;
+    style: ComputedStyle;
     readonly tag: Tag;
-    readonly parent?: ElementNode;
+    parent?: ElementNode;
     readonly marker?: TextNode | ElementNode;
     readonly children: Node[];
 }
@@ -90,10 +90,12 @@ export interface TextNode {
     readonly text: string;
     readonly style: ComputedStyle;
     readonly tag: Tag;
-    readonly parent: ElementNode;
+    parent: ElementNode;
 }
 export type Node = ElementNode | TextNode;
 export declare const buildTree: (contents: readonly hast.RootContent[], rootStyle: ComputedStyle, resolveFont: (families: string) => string | undefined, styles: Styles, textStyles: readonly (readonly [pattern: RegExp, style: Style])[]) => ElementNode;
+export declare const blocksIn: (node: ElementNode) => ElementNode[];
+export declare const rowsOf: (node: ElementNode) => ElementNode[][];
 export declare const collapseWhiteSpace: (value: string) => string;
 export declare const isHidden: (element: hast.Element) => boolean;
 export declare const hasBorder: (element: hast.Element) => boolean;
