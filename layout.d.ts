@@ -13,6 +13,8 @@ export interface FramedRect extends Rect {
 interface BlockBox extends FramedRect {
     readonly type: "block";
     readonly children: readonly FlowBox[];
+    readonly fill?: number;
+    readonly keptTop?: number;
 }
 export interface Font {
     readonly name: string;
@@ -61,6 +63,7 @@ interface FrameBox extends FramedRect {
 }
 type LineChild = TextBox | ImageBox | AnchorBox | LinkBox | FrameBox;
 interface LineBox extends Pick<Rect, "y" | "height"> {
+    readonly beside?: boolean;
     readonly type: "line";
     readonly children: readonly LineChild[];
 }
