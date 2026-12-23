@@ -1067,7 +1067,13 @@ export async function mdastToPdf(
       ...blockSpacing,
     },
     figure: blockSpacing,
-    blockquote: { ...block, ...style.blockquote },
+    // the line tells it from what a list indents
+    blockquote: {
+      ...block,
+      ...style.blockquote,
+      borderLeftWidth: 1,
+      paddingLeft: baseFontSize,
+    },
     code: (_, ancestors) =>
       ancestors.some((e) => e.tagName === "pre")
         ? {}
