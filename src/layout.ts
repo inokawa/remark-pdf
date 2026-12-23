@@ -234,6 +234,12 @@ export const layout = (
   };
   const metricsOf = (style: ComputedStyle) =>
     resolveMetrics(resolveFont(style), style.fontSize);
+  // above and below the text, half of the font's line gap each, as CSS
+  const leadingOf = (m: {
+    ascent: number;
+    descent: number;
+    lineHeight: number;
+  }) => (m.lineHeight - m.ascent - m.descent) / 2;
   // how far its vertical-align raises what is in a line
   const shiftOf = (
     { style: { verticalAlign }, parent }: ElementNode,
@@ -289,11 +295,23 @@ export const layout = (
     top: number,
     pieces: readonly Piece[],
   ): { readonly baseline: number; readonly height: number } => {
-    const { ascent, lineHeight } = metricsOf(style);
-    const metrics = [...pieces, ...leadMarkers];
-    const above = Math.max(ascent, ...metrics.map((m) => m.ascent));
+    const own = metricsOf(style);
+    const leading = leadingOf(own);
+    const larger = pieces.map((piece) => {
+      if (piece.type !== "text" || piece.fontSize <= style.fontSize) {
+        return piece;
+      }
+      // larger text has the half-leading of its size, as the line has
+      const half = leadingOf(resolveMetrics(piece.font, piece.fontSize));
+      return { ascent: piece.ascent + half, descent: piece.descent + half };
+    });
+    const metrics = [...larger, ...leadMarkers];
+    const above = Math.max(
+      own.ascent + leading,
+      ...metrics.map((m) => m.ascent),
+    );
     const below = Math.max(
-      lineHeight - ascent,
+      own.descent + leading,
       ...metrics.map((m) => m.descent),
     );
     return { baseline: top + above, height: above + below };
@@ -974,11 +992,11 @@ export const layout = (
             return;
           }
           const at = nextY + collapse(pending);
-          const { ascent, lineHeight } = metricsOf(style);
+          const metrics = metricsOf(style);
           // whole, as sums of fractions may exceed the page
           const maxHeight = Math.floor(
             roomBeside(at - (keptTop ?? at), contentHeight) -
-              (lineHeight - ascent),
+              (metrics.descent + leadingOf(metrics)),
           );
           const end = childNodes.findIndex(
             (c, j) => j > i && c.type === "block",
