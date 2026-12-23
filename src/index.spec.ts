@@ -447,7 +447,7 @@ describe("e2e", () => {
     expect(await getPdfLinks(generated)).toEqual([
       [
         "https://github.com/",
-        "#header -> page 1, top 802",
+        "#header -> page 1, top 790",
         "https://example.com/",
         "https://example.com/blocks",
         "https://example.com/blocks",

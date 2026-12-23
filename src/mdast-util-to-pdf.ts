@@ -1024,7 +1024,12 @@ export async function mdastToPdf(
   };
   const block: Style = { display: "block" };
   const blockSpacing: Style = { ...block, marginBottom: spacing };
-  const headingBlock: Style = { ...blockSpacing, breakAfter: "avoid" };
+  const headingBlock: Style = {
+    ...blockSpacing,
+    // nearer to the text it heads than to the text before it
+    marginTop: spacing * 2,
+    breakAfter: "avoid",
+  };
   const toListStyle =
     (listStyleType: Style["listStyleType"]): StyleOf =>
     (element, ancestors) => {
