@@ -291,6 +291,16 @@ describe("e2e", () => {
     expect(await getPdfText(generated)).toMatchSnapshot();
   });
 
+  it("page sizes", async () => {
+    for (const size of ["LETTER", [200, 100]] satisfies PdfOptions["size"][]) {
+      const doc = await processor({ size }).process("a");
+      const generated = doc.value as Uint8Array;
+      for await (const page of await pdfToImage(generated)) {
+        expect(page).toMatchImageSnapshot();
+      }
+    }
+  });
+
   it("lorem spacing", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "lorem.md"));
     const file = await processor({ spacing: 1 }).process(md);

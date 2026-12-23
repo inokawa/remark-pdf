@@ -298,11 +298,17 @@ export interface PdfOptions {
    */
   fonts?: (StandardFontType | CustomFont)[];
   /**
-   * Page size.
+   * Page size: a paper size, or the width and height in pt.
    * https://pdfkit.org/docs/paper_sizes.html
    * @default A4
    */
   size?:
+    | [width: number, height: number]
+    | "LETTER"
+    | "LEGAL"
+    | "TABLOID"
+    | "EXECUTIVE"
+    | "FOLIO"
     | "A0"
     | "A1"
     | "A2"
