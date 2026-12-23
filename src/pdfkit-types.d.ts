@@ -23,7 +23,6 @@ declare namespace PDFKit {
       title: string,
       options?: {
         expanded?: boolean;
-        fit?: boolean;
         top?: number;
         left?: number;
       },

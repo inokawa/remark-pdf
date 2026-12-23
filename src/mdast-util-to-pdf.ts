@@ -454,7 +454,8 @@ export async function mdastToPdf(
   const warn: WarnFn = (reason, node) => {
     file.message(reason, { place: node?.position, source: "remark-pdf" });
   };
-  const { toPng } = typeof image === "object" ? image : {};
+  const { load = loadWithFetch, toPng } =
+    typeof image === "object" ? image : {};
   const readImage = async (
     data: ArrayBuffer,
     name: string,
@@ -683,7 +684,6 @@ export async function mdastToPdf(
     }
     return CONTINUE;
   });
-  const { load = loadWithFetch } = typeof image === "object" ? image : {};
   await Promise.all(
     Array.from(sources, async ([url, element]) => {
       let data: ArrayBuffer;

@@ -250,9 +250,7 @@ export type ComputedStyle = Readonly<
 
 // the attributes read after the tree is built, as strings
 type Attributes = Readonly<
-  Partial<
-    Record<"id" | "href" | "src" | "alt" | "start" | `data${string}`, string>
-  >
+  Partial<Record<"id" | "href" | "src" | "start" | `data${string}`, string>>
 >;
 
 // with the style CSS computes for it, and the tag its content is in
@@ -313,7 +311,7 @@ export const buildTree = (
   const toAnonymousBlock = (
     parent: ElementNode,
     children: Node[],
-    style: Style = {},
+    style: Style,
   ): ElementNode => ({
     type: "block",
     tagName: "div",
@@ -341,7 +339,7 @@ export const buildTree = (
     // only when it isn't 1
     const number = numbers.get(list) ?? Number(list.properties.start ?? 1);
     numbers.set(list, number + 1);
-    if (!listStyleType || listStyleType === "none") {
+    if (listStyleType === "none") {
       return;
     }
     const ordered = listStyleType === "decimal";
