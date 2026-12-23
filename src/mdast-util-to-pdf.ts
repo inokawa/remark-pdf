@@ -1852,14 +1852,14 @@ const paintPages = (
         doc.markContent("Artifact");
         doc.save();
         doc.rect(0, top, doc.page.width, height).clip();
-        for (const box of frames) {
+        for (const { box, continues } of frames) {
           const { x, width, height, node, borders } = box;
           const y = box.y - offsetY;
           // a table that continues on the next page has no single box
           if (
             node.style.display === "table" &&
             node.tag.type === "Table" &&
-            !pages[i + 1]?.some((slice) => slice.frames.includes(box))
+            !continues
           ) {
             bboxes.set(node.tag, [x + borders.Left, y, x + width, y + height]);
           }

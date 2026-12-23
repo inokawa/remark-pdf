@@ -1420,7 +1420,8 @@ const repeat = <T extends FlowBox>(box: T, table: ElementNode): T => ({
 // A part of the flow shown on a page.
 interface Slice {
   readonly boxes: readonly FlowBox[];
-  readonly frames: readonly BlockBox[];
+  // `continues`: the box goes on to the next page
+  readonly frames: readonly { box: BlockBox; continues: boolean }[];
   // Painters subtract `offsetY` from each box's y.
   readonly offsetY: number;
   // where it shows on the page
@@ -1678,8 +1679,10 @@ export const paginate = (
     }
   };
   collectFrames(root);
-  const framesIn = (top: number, bottom: number): BlockBox[] =>
-    frames.filter((f) => f.y < bottom && f.y + f.height > top);
+  const framesIn = (top: number, bottom: number): Slice["frames"] =>
+    frames
+      .filter((f) => f.y < bottom && f.y + f.height > top)
+      .map((box) => ({ box, continues: box.y + box.height > bottom }));
   // a page break alone, which fits on any page and leaves one blank at the end
   const isBreak = ({ breakAfter, top, bottom }: BreakableBox): boolean =>
     breakAfter && bottom === top;
