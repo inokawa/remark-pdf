@@ -18,8 +18,8 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "Span /A << /O /Layout /TextDecorationType /LineThrough >>",
   "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
   "L /A << /O /List /ListNumbering /Decimal >>",
-  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 192 61 204] >>",
-  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 177 61 189] >>",
+  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 191 61 203] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 178 61 190] >>",
   "L /A << /O /List /ListNumbering /Disc >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
@@ -29,7 +29,7 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 67 124 79] >>",
   "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 232 111 257] >>",
   "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 159 160 207] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 62 169 100] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 64 169 103] >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
@@ -1154,7 +1154,7 @@ exports[`e2e > link heading 3`] = `
     "#hello-world -> page 1, top 518",
     "#foo -> page 1, top 492",
     "#-bar -> page 1, top 467",
-    "#top -> page 1, top 382",
+    "#top -> page 1, top 385",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -1685,8 +1685,7 @@ develop
 5-b54cda2
 7-f1bbcd8
 8-8ff3473
-C4
-System Context diagram for Internet Banking System
+C4 System Context diagram for Internet Banking System
 «person»
 Banking Customer
 A customer of the bank.
@@ -1935,9 +1934,9 @@ exports[`e2e > outline 1`] = `
   "  Skipped level -> page 2, left 40, top 749",
   "  Setext with break -> page 2, left 40, top 726",
   "  alt Image -> page 2, left 40, top 675",
-  "  Last -> page 2, left 40, top 590",
-  "  Broken​heading -> page 2, left 40, top 565",
-  "  User content fn a -> page 2, left 64, top 511",
+  "  Last -> page 2, left 40, top 593",
+  "  Broken​heading -> page 2, left 40, top 567",
+  "  User content fn a -> page 2, left 64, top 514",
 ]
 `;
 
@@ -2587,8 +2586,8 @@ exports[`e2e > toc 11`] = `
 [
   [
     "##heading -> page 3, top 258",
-    "#introductionand-overview -> page 3, top 172",
-    "#introductionand-overview -> page 3, top 172",
+    "#introductionand-overview -> page 3, top 175",
+    "#introductionand-overview -> page 3, top 175",
     "#background -> page 4, top 258",
     "#-1 -> page 4, top 204",
     "#method -> page 5, top 258",
@@ -2641,7 +2640,7 @@ exports[`e2e > toc 12`] = `
 exports[`e2e > toc 13`] = `
 [
   "Logo -> page 3, left 40, top 258",
-  "Introduction and overview -> page 3, left 40, top 172, expanded",
+  "Introduction and overview -> page 3, left 40, top 175, expanded",
   "  Background -> page 4, left 40, top 258",
   "  !!! -> page 4, left 40, top 204",
   "  Method -> page 5, left 40, top 258, expanded",
