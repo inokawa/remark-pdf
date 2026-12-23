@@ -35,6 +35,7 @@ interface BlockBox extends FramedRect {
   readonly fill?: number;
   // the top of what stays on a page with what follows it
   readonly keptTop?: number;
+  readonly kept?: boolean;
 }
 
 // `bold` and `italic` are synthesized, as the face lacks them
@@ -106,6 +107,7 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
   readonly beside?: boolean;
   readonly type: "line";
   readonly children: readonly LineChild[];
+  readonly kept?: boolean;
 }
 
 type FlowBox = BlockBox | LineBox;
@@ -958,6 +960,7 @@ export const layout = (
           y: nextY,
           height,
           children: takeLead(contentX, nextY, baseline),
+          kept: keptTop != null,
         });
         nextY += height;
         keptTop = undefined;
@@ -996,12 +999,13 @@ export const layout = (
           leading = false;
           nextY = at;
           pending = [];
+          const kept = keptTop != null;
           previousTop = keptTop ?? at;
           keptTop = undefined;
-          for (const line of lines) {
-            children.push(line);
+          lines.forEach((line, j) => {
+            children.push(j ? line : { ...line, kept });
             nextY += line.height;
-          }
+          });
           return;
         }
         const {
@@ -1047,7 +1051,7 @@ export const layout = (
           breakBefore === "page"
             ? undefined
             : (keptTop ?? (breakBefore === "avoid" ? previousTop : undefined));
-        const box = layoutBlock(
+        const laid = layoutBlock(
           child,
           contentX + indent,
           nextY,
@@ -1056,6 +1060,10 @@ export const layout = (
           inherited,
           kept,
         );
+        const box = {
+          ...laid,
+          kept: kept != null || (breakBefore === "avoid" && laid.height > 0),
+        };
         if (leadMarkers.length && box.height) {
           // a block no line took the markers of is in the middle of their line
           const { baseline, height } = lineOf(style, nextY, []);
@@ -1066,6 +1074,7 @@ export const layout = (
               height,
               children: takeLead(contentX, nextY, baseline),
               beside: true,
+              kept: box.kept,
             },
             lower(box, Math.max(0, (height - box.height) / 2)),
           );
@@ -1077,8 +1086,8 @@ export const layout = (
         if (display === "table-header-group") {
           // repeated on every page of the rows below
           contentHeight = roomBeside(box.height, contentHeight);
-          // a heading above the table stays with the first row too
-          keptTop = keptTop == null ? keptTop : keptTop + box.height;
+          // and stays with the first row, as does a heading above it
+          keptTop = (keptTop ?? box.y) + box.height;
         } else if (breakOf(child, "After") === "page") {
           keptTop = undefined;
           previousTop = undefined;
@@ -1476,8 +1485,6 @@ export const paginate = (
   const contentTop = root.y;
   const breakables: BreakableBox[] = [];
   let order = 0;
-  // the next box stays with the one before it
-  let kept = false;
   const push = (
     box: FlowBox | undefined,
     top: number,
@@ -1491,13 +1498,12 @@ export const paginate = (
       box,
       top,
       bottom,
-      appeal: !isShown ? NEVER : kept ? Math.min(appeal, AVOIDED) : appeal,
+      appeal: isShown ? appeal : NEVER,
       breakAfter: false,
       fill,
       header,
       order: order++,
     });
-    kept &&= !isShown;
   };
   // whether they show anything
   const collectIn = (
@@ -1512,16 +1518,13 @@ export const paginate = (
     children.forEach((child, i) => {
       const from = breakables.length;
       const line = children[i - 1];
-      collect(
-        child,
-        !isShown
-          ? appeal
-          : // a paragraph breaks with at least two lines on each side
-            !isLine(i) || !isLine(i - 1) || (isLine(i - 2) && isLine(i + 1))
-            ? PERFECT
-            : SPLIT_LINES,
-        head ?? header,
-      );
+      const own = !isShown
+        ? appeal
+        : // a paragraph breaks with at least two lines on each side
+          !isLine(i) || !isLine(i - 1) || (isLine(i - 2) && isLine(i + 1))
+          ? PERFECT
+          : SPLIT_LINES;
+      collect(child, child.kept ? Math.min(own, AVOIDED) : own, head ?? header);
       isShown ||= breakables.slice(from).some(hasHeight);
       if (line?.type === "line" && line.beside) {
         const bottom = line.y + line.height;
@@ -1538,8 +1541,6 @@ export const paginate = (
         child.node.style.display === "table-header-group"
       ) {
         head = child;
-        // which stays with the body, if any
-        kept = children.slice(i + 1).some((row) => row.height);
       }
     });
     return isShown;
@@ -1549,8 +1550,6 @@ export const paginate = (
     const block = box.type === "block" ? box.node : undefined;
     const breakBefore = block && breakOf(block, "Before");
     const breakAfter = block && breakOf(block, "After");
-    // nothing is kept with a block without height
-    kept ||= breakBefore === "avoid" && box.height > 0;
     const row = block?.style.display === "table-row";
     // a row keeps together, unless it is taller than a page
     if (box.type !== "block" || (row && fits(box.height, contentHeight))) {
@@ -1571,16 +1570,12 @@ export const paginate = (
         appeal = LAST_RESORT;
       }
       const from = breakables.length;
-      const keptRow = kept;
       const cells = box.children.map((cell) => {
-        kept = keptRow;
         if (cell.type === "block") {
           collectIn(cell.children, appeal, header);
         }
         return breakables.splice(from);
       });
-      // and the room above them
-      kept = keptRow;
       // a page breaks where all the cells can, not between what is side by side
       const sorted = cells.flat().sort((a, b) => a.top - b.top);
       const appealIn = (cell: readonly BreakableBox[], top: number): number => {
@@ -1603,7 +1598,6 @@ export const paginate = (
       if (firstTop - rowTop > ROUNDING) {
         push(undefined, rowTop, firstTop, appeal, header, true);
       }
-      kept = false;
       sorted.forEach((breakable, i) => {
         breakable.appeal = appeals[i]!;
         breakable.breakAfter = false;
@@ -1657,7 +1651,6 @@ export const paginate = (
     if (breakBefore === "page" && start > 0) {
       breakables[start - 1]!.breakAfter = true;
     }
-    kept ||= breakAfter === "avoid" && box.height > 0;
     if (breakAfter === "page" && breakables.length > start) {
       breakables.at(-1)!.breakAfter = true;
     }
