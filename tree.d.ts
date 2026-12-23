@@ -74,7 +74,7 @@ export type ComputedStyle = Readonly<Omit<Style, "fontSize" | "color" | "backgro
     color: Color;
     backgroundColor?: Color;
 }>;
-type Attributes = Readonly<Partial<Record<"id" | "href" | "src" | "alt" | "start" | `data${string}`, string>>>;
+type Attributes = Readonly<Partial<Record<"id" | "href" | "src" | "start" | `data${string}`, string>>>;
 export interface ElementNode {
     type: "block" | "inline" | "image" | "break";
     readonly tagName: string;

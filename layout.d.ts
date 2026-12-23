@@ -15,6 +15,7 @@ interface BlockBox extends FramedRect {
     readonly children: readonly FlowBox[];
     readonly fill?: number;
     readonly keptTop?: number;
+    readonly kept?: boolean;
 }
 export interface Font {
     readonly name: string;
@@ -66,6 +67,7 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
     readonly beside?: boolean;
     readonly type: "line";
     readonly children: readonly LineChild[];
+    readonly kept?: boolean;
 }
 type FlowBox = BlockBox | LineBox;
 export type Box = FlowBox | LineChild;
@@ -92,7 +94,10 @@ export declare const layout: (root: ElementNode, x: number, y: number, width: nu
 export declare const CONTROLS: RegExp;
 interface Slice {
     readonly boxes: readonly FlowBox[];
-    readonly frames: readonly BlockBox[];
+    readonly frames: readonly {
+        box: BlockBox;
+        continues: boolean;
+    }[];
     readonly offsetY: number;
     readonly top: number;
     readonly height: number;
