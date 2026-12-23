@@ -1046,17 +1046,19 @@ export async function mdastToPdf(
     bordered.has(ancestors.findLast((e) => e.tagName === "table"))
       ? cellStyle
       : { ...cellStyle, ...cellBorders };
+  // in em, of the text around it: pt at the default font size
+  const ofText = (pt: number) => `${pt / 12}em` as const;
   const styles: Styles = {
     p: blockSpacing,
     em: { italic: true },
     strong: { bold: true },
     del: { strike: true },
-    h1: { fontSize: 24, ...style.head1, ...headingBlock },
-    h2: { fontSize: 22, ...style.head2, ...headingBlock },
-    h3: { fontSize: 20, ...style.head3, ...headingBlock },
-    h4: { fontSize: 18, ...style.head4, ...headingBlock },
-    h5: { fontSize: 16, ...style.head5, ...headingBlock },
-    h6: { fontSize: 14, ...style.head6, ...headingBlock },
+    h1: { fontSize: ofText(24), ...style.head1, ...headingBlock },
+    h2: { fontSize: ofText(22), ...style.head2, ...headingBlock },
+    h3: { fontSize: ofText(20), ...style.head3, ...headingBlock },
+    h4: { fontSize: ofText(18), ...style.head4, ...headingBlock },
+    h5: { fontSize: ofText(16), ...style.head5, ...headingBlock },
+    h6: { fontSize: ofText(14), ...style.head6, ...headingBlock },
     a: { color: "#0000FF", underline: true, ...style.link },
     pre: {
       color: "#333",

@@ -301,6 +301,16 @@ describe("e2e", () => {
     }
   });
 
+  it("headings by the font size", async () => {
+    const doc = await processor({
+      styles: { default: { fontSize: 24 } },
+      size: "A6",
+    }).process("# Heading 1\n\ntext\n\n###### Heading 6\n\ntext");
+    for await (const page of await pdfToImage(doc.value as Uint8Array)) {
+      expect(page).toMatchImageSnapshot();
+    }
+  });
+
   it("lorem spacing", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "lorem.md"));
     const file = await processor({ spacing: 1 }).process(md);
