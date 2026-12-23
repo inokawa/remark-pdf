@@ -6,4 +6,4 @@
 
 > `const` **default**: `Plugin`\<\[[`PdfOptions`](../interfaces/PdfOptions.md)?\], `Root`, `Uint8Array`\>
 
-Defined in: [plugin.ts:17](https://github.com/inokawa/remark-pdf/blob/dac04034ae4902aefa41d58014f95b2b4769a667/src/plugin.ts#L17)
+Defined in: [plugin.ts:17](https://github.com/inokawa/remark-pdf/blob/effdf31585e9fc267f9bf327c32e2924bc1c68d0/src/plugin.ts#L17)
