@@ -145,8 +145,8 @@ export interface PdfOptions {
         depth?: 1 | 2 | 3 | 4 | 5 | 6;
     };
     /**
-     * Spacing after Paragraphs.
-     * @default undefined
+     * Spacing between blocks, such as paragraphs.
+     * @default half of the default font size
      */
     spacing?: number;
     /**
@@ -176,5 +176,5 @@ export interface PdfOptions {
      */
     plugins?: RemarkPdfPlugin[];
 }
-export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, spacing, thematicBreak, styles: { default: { fontSize: baseFontSize, color: defaultColor, ...defaultStyle }, ...style }, image, plugins, textStyle, pageNumbers, toc, cover, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
+export declare function mdastToPdf(root: mdast.Root, { title, author, lang, standards, fonts, size: pageSize, margin, orientation, thematicBreak, styles: { default: { fontSize: baseFontSize, color: defaultColor, ...defaultStyle }, ...style }, spacing, image, plugins, textStyle, pageNumbers, toc, cover, }: PdfOptions | undefined, file: VFile): Promise<Uint8Array>;
 export {};
