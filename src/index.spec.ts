@@ -1205,7 +1205,10 @@ describe("e2e", () => {
     for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
-    expect(await getPdfLinks(generated)).toEqual([["https://example.com/"]]);
+    expect(await getPdfLinks(generated)).toEqual([
+      ["https://example.com/"],
+      [],
+    ]);
     expect(await getPdfText(generated)).toMatchSnapshot();
     // the text, also spaces at the end of lines, within the right margin of
     // the A4 page, the default margin
@@ -1252,7 +1255,10 @@ describe("e2e", () => {
     const md = await fs.readFile(
       path.join(fixturesDir, "table-header-break.md"),
     );
-    const file = await processor().process(md);
+    const file = await processor({
+      // the fixture places the break by its number of paragraphs
+      spacing: 0,
+    }).process(md);
     const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
@@ -1323,7 +1329,10 @@ describe("e2e", () => {
   });
   it("heading at a page break", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "heading-break.md"));
-    const file = await processor().process(md);
+    const file = await processor({
+      // the fixture places the break by its number of paragraphs
+      spacing: 0,
+    }).process(md);
     const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();

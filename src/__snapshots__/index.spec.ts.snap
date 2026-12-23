@@ -5,11 +5,12 @@ exports[`e2e > accessibility > Tagged PDF without options 1`] = `
   "Root(Document(TOC(TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
   "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Span(#) # Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
   "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#))))",
-  "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) H2(#) P(# Formula[E = mc^2]{E=mc2}(#) #)))",
-  "Root(Document(P(Formula[\\frac{a}{b}]{ab}(#)) H2(#) P(Figure[A goes to B](#)) Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#)))",
-  "Root(Document(P(P(#) #) Table(Caption(P(#)) TR(TH(#) TH(#)) TR(TH(#) TD(#))) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#)))))",
+  "Root(Document(H2(#) P(# Formula[E = mc^2]{E=mc2}(#) #) P(Formula[\\frac{a}{b}]{ab}(#)) H2(#) P(Figure[A goes to B](#))))",
+  "Root(Document(Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Table(Caption(P(#)) TR(TH(#) TH(#)) TR(TH(#) TD(#)))))",
+  "Root(Document(Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
 ]
 `;
 
@@ -18,22 +19,22 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "Span /A << /O /Layout /TextDecorationType /LineThrough >>",
   "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
   "L /A << /O /List /ListNumbering /Decimal >>",
-  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 191 61 203] >>",
-  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 178 61 190] >>",
+  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 185 61 197] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 172 61 184] >>",
   "L /A << /O /List /ListNumbering /Disc >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 104 169 143] >>",
-  "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 67 124 79] >>",
-  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 232 111 257] >>",
-  "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 159 160 207] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 64 169 103] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 79 169 118] >>",
+  "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 214 124 226] >>",
+  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 166 111 191] >>",
+  "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 81 160 129] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 161 169 199] >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 177 169 229] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 48 169 107] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
@@ -41,14 +42,15 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
 
 exports[`e2e > accessibility > Tagged PDF without options 3`] = `
 [
-  "Heading2Text2Lists4Tables4Math6Diagrams71",
+  "Heading2Text2Lists4Tables4Math7Diagrams71",
   "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation2",
   "QuoteQuote in a quotecode();3",
-  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell1a4",
-  "HeadLink2a3a4a5a6a7a8a9a10a11a5",
-  "HeadLink12a13a14a15a16aOnepageCellCellMathInline  and a block:6",
-  "DiagramsABCDabcRole7",
-  "SummaryDetailsCaptionheadheadrowcell1. Footnote2. Footnote8",
+  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell4",
+  "HeadLink1a2a3a4a5a6a7a8a9a10a5",
+  "HeadLink11a12a13a14a15a16aOnepageCellCell6",
+  "MathInline  and a block:DiagramsAB7",
+  "CDabcRoleSummaryDetailsCaptionheadheadrowcell8",
+  "1. Footnote2. Footnote9",
 ]
 `;
 
@@ -65,7 +67,7 @@ exports[`e2e > accessibility > Tagged PDF without options 4`] = `
 ]
 `;
 
-exports[`e2e > article 4`] = `
+exports[`e2e > article 5`] = `
 "heading 1
 heading 2
 heading 3
@@ -102,6 +104,7 @@ This This This
 column column column
 will will will
 be be be
+Left align Right align Center align
 left right center
 aligned aligned aligned
 
@@ -126,9 +129,10 @@ return (
 export $initHighlight;"
 `;
 
-exports[`e2e > article 5`] = `
+exports[`e2e > article 6`] = `
 [
-  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Span(#) Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
+  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Span(#) Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD TD TD) TR(TD TD TD))))",
+  "Root(Document(Table(TR(TH TH TH) TR(TD TD TD) TR(TD TD TD) TR(TD TD TD) TR(TD TD TD) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
   "Root",
   "Root(Document(P(Code(#))))",
 ]
@@ -291,7 +295,7 @@ exports[`e2e > cover with toc and page numbers 5`] = `
 [
   "Annual Report 2026 -> page 1, left 40, top 802",
   "Introduction -> page 3, left 40, top 802, expanded",
-  "  Details -> page 3, left 40, top 747",
+  "  Details -> page 3, left 40, top 741",
 ]
 `;
 
@@ -523,7 +527,7 @@ b
 1000001. d"
 `;
 
-exports[`e2e > footnotes 2`] = `
+exports[`e2e > footnotes 3`] = `
 "Footnotes
 This is footnote1.
 Footnotes2
@@ -564,27 +568,28 @@ Add as many paragraphs as you like.
 a"
 `;
 
-exports[`e2e > footnotes 3`] = `
+exports[`e2e > footnotes 4`] = `
 [
   [
-    "#user-content-fn-hi -> page 1, top 494",
-    "#user-content-fn-heading -> page 1, top 481",
-    "#user-content-fn-1 -> page 1, top 467",
-    "#user-content-fn-note-2 -> page 1, top 453",
-    "#user-content-fn-bignote -> page 1, top 439",
-    "#user-content-fn-3 -> page 1, top 356",
-    "#user-content-fn-4 -> page 1, top 342",
-    "#user-content-fn-5 -> page 1, top 328",
-    "#user-content-fn-6 -> page 1, top 314",
+    "#user-content-fn-hi -> page 1, top 398",
+    "#user-content-fn-heading -> page 1, top 379",
+    "#user-content-fn-1 -> page 1, top 359",
+    "#user-content-fn-note-2 -> page 1, top 339",
+    "#user-content-fn-bignote -> page 1, top 319",
+    "#user-content-fn-3 -> page 1, top 212",
+    "#user-content-fn-4 -> page 1, top 192",
+    "#user-content-fn-5 -> page 1, top 172",
+    "#user-content-fn-6 -> page 1, top 152",
     "https://example.com/",
-    "#user-content-fn-link -> page 1, top 300",
-    "#user-content-fn-bold -> page 1, top 286",
-    "#user-content-fn-italic -> page 1, top 272",
-    "#user-content-fn-caf%C3%A9 -> page 1, top 259",
-    "#user-content-fn-%E6%B3%A81 -> page 1, top 245",
-    "#user-content-fn-html -> page 1, top 231",
+    "#user-content-fn-link -> page 1, top 132",
+    "#user-content-fn-bold -> page 1, top 112",
+    "#user-content-fn-italic -> page 1, top 92",
+    "#user-content-fn-caf%C3%A9 -> page 1, top 73",
+    "#user-content-fn-%E6%B3%A81 -> page 2, top 802",
+    "#user-content-fn-html -> page 2, top 782",
     "https://example.com/",
   ],
+  [],
 ]
 `;
 
@@ -738,66 +743,66 @@ h59"
 
 exports[`e2e > heading pages 5`] = `
 [
-  "h0 -> page 1, left 40, top 802",
-  "h1 -> page 1, left 40, top 774",
-  "h2 -> page 1, left 40, top 746",
-  "h3 -> page 1, left 40, top 719",
-  "h4 -> page 1, left 40, top 691",
-  "h5 -> page 1, left 40, top 663",
-  "h6 -> page 1, left 40, top 635",
-  "h7 -> page 1, left 40, top 608",
-  "h8 -> page 1, left 40, top 580",
-  "h9 -> page 1, left 40, top 552",
-  "h10 -> page 1, left 40, top 524",
-  "h11 -> page 1, left 40, top 497",
-  "h12 -> page 1, left 40, top 469",
-  "h13 -> page 1, left 40, top 441",
-  "h14 -> page 1, left 40, top 413",
-  "h15 -> page 1, left 40, top 386",
-  "h16 -> page 1, left 40, top 358",
-  "h17 -> page 1, left 40, top 330",
-  "h18 -> page 1, left 40, top 302",
-  "h19 -> page 1, left 40, top 275",
-  "h20 -> page 1, left 40, top 247",
-  "h21 -> page 1, left 40, top 219",
-  "h22 -> page 1, left 40, top 192",
-  "h23 -> page 1, left 40, top 164",
-  "h24 -> page 1, left 40, top 136",
-  "h25 -> page 1, left 40, top 108",
-  "h26 -> page 1, left 40, top 81",
-  "h27 -> page 2, left 40, top 802",
-  "h28 -> page 2, left 40, top 774",
-  "h29 -> page 2, left 40, top 746",
-  "h30 -> page 2, left 40, top 719",
-  "h31 -> page 2, left 40, top 691",
-  "h32 -> page 2, left 40, top 663",
-  "h33 -> page 2, left 40, top 635",
-  "h34 -> page 2, left 40, top 608",
-  "h35 -> page 2, left 40, top 580",
-  "h36 -> page 2, left 40, top 552",
-  "h37 -> page 2, left 40, top 524",
-  "h38 -> page 2, left 40, top 497",
-  "h39 -> page 2, left 40, top 469",
-  "h40 -> page 2, left 40, top 441",
-  "h41 -> page 2, left 40, top 413",
-  "h42 -> page 2, left 40, top 386",
-  "h43 -> page 2, left 40, top 358",
-  "h44 -> page 2, left 40, top 330",
-  "h45 -> page 2, left 40, top 302",
-  "h46 -> page 2, left 40, top 275",
-  "h47 -> page 2, left 40, top 247",
-  "h48 -> page 2, left 40, top 219",
-  "h49 -> page 2, left 40, top 192",
-  "h50 -> page 2, left 40, top 164",
-  "h51 -> page 2, left 40, top 136",
-  "h52 -> page 2, left 40, top 108",
-  "h53 -> page 2, left 40, top 81",
-  "h54 -> page 3, left 40, top 802",
-  "h55 -> page 3, left 40, top 774",
-  "h56 -> page 3, left 40, top 746",
-  "h57 -> page 3, left 40, top 719",
-  "h58 -> page 3, left 40, top 691",
-  "h59 -> page 3, left 40, top 663",
+  "h0 -> page 1, left 40, top 796",
+  "h1 -> page 1, left 40, top 762",
+  "h2 -> page 1, left 40, top 728",
+  "h3 -> page 1, left 40, top 695",
+  "h4 -> page 1, left 40, top 661",
+  "h5 -> page 1, left 40, top 627",
+  "h6 -> page 1, left 40, top 593",
+  "h7 -> page 1, left 40, top 560",
+  "h8 -> page 1, left 40, top 526",
+  "h9 -> page 1, left 40, top 492",
+  "h10 -> page 1, left 40, top 458",
+  "h11 -> page 1, left 40, top 425",
+  "h12 -> page 1, left 40, top 391",
+  "h13 -> page 1, left 40, top 357",
+  "h14 -> page 1, left 40, top 323",
+  "h15 -> page 1, left 40, top 290",
+  "h16 -> page 1, left 40, top 256",
+  "h17 -> page 1, left 40, top 222",
+  "h18 -> page 1, left 40, top 188",
+  "h19 -> page 1, left 40, top 155",
+  "h20 -> page 1, left 40, top 121",
+  "h21 -> page 1, left 40, top 87",
+  "h22 -> page 2, left 40, top 802",
+  "h23 -> page 2, left 40, top 768",
+  "h24 -> page 2, left 40, top 734",
+  "h25 -> page 2, left 40, top 701",
+  "h26 -> page 2, left 40, top 667",
+  "h27 -> page 2, left 40, top 633",
+  "h28 -> page 2, left 40, top 599",
+  "h29 -> page 2, left 40, top 566",
+  "h30 -> page 2, left 40, top 532",
+  "h31 -> page 2, left 40, top 498",
+  "h32 -> page 2, left 40, top 464",
+  "h33 -> page 2, left 40, top 431",
+  "h34 -> page 2, left 40, top 397",
+  "h35 -> page 2, left 40, top 363",
+  "h36 -> page 2, left 40, top 329",
+  "h37 -> page 2, left 40, top 296",
+  "h38 -> page 2, left 40, top 262",
+  "h39 -> page 2, left 40, top 228",
+  "h40 -> page 2, left 40, top 194",
+  "h41 -> page 2, left 40, top 161",
+  "h42 -> page 2, left 40, top 127",
+  "h43 -> page 2, left 40, top 93",
+  "h44 -> page 3, left 40, top 802",
+  "h45 -> page 3, left 40, top 768",
+  "h46 -> page 3, left 40, top 734",
+  "h47 -> page 3, left 40, top 701",
+  "h48 -> page 3, left 40, top 667",
+  "h49 -> page 3, left 40, top 633",
+  "h50 -> page 3, left 40, top 599",
+  "h51 -> page 3, left 40, top 566",
+  "h52 -> page 3, left 40, top 532",
+  "h53 -> page 3, left 40, top 498",
+  "h54 -> page 3, left 40, top 464",
+  "h55 -> page 3, left 40, top 431",
+  "h56 -> page 3, left 40, top 397",
+  "h57 -> page 3, left 40, top 363",
+  "h58 -> page 3, left 40, top 329",
+  "h59 -> page 3, left 40, top 296",
 ]
 `;
 
@@ -914,14 +919,14 @@ Heading on a new page"
 exports[`e2e > html 12`] = `
 [
   "HTML -> page 1, left 40, top 802, expanded",
-  "  Markdown heading -> page 1, left 40, top 721",
+  "  Markdown heading -> page 1, left 40, top 703",
 ]
 `;
 
 exports[`e2e > html 13`] = `
 [
   [
-    "#markdown-heading -> page 1, top 721",
+    "#markdown-heading -> page 1, top 703",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
@@ -931,9 +936,10 @@ exports[`e2e > html 13`] = `
   ],
   [
     "https://github.com/inokawa/remark-pdf",
+  ],
+  [
     "https://github.com/inokawa/remark-pdf",
   ],
-  [],
   [
     "https://github.com/inokawa/remark-pdf",
   ],
@@ -963,7 +969,7 @@ f
 b"
 `;
 
-exports[`e2e > latex 2`] = `
+exports[`e2e > latex 3`] = `
 "https://mathjax.github.io/MathJax-demos-web/page/tex-chtml.html
 When a \\ne 0, there are two solutions to ax^2 + bx + c = 0 and they are x = {-b \\pm \\sqrt{b^2-4ac}
 \\over 2a}.
@@ -1031,7 +1037,7 @@ equation. As you see, MathJax equations can be used this way as well, without un
 the spacing between lines."
 `;
 
-exports[`e2e > line layout 2`] = `
+exports[`e2e > line layout 3`] = `
 "a b c d
 b
 c
@@ -1147,14 +1153,14 @@ Unreferenced"
 exports[`e2e > link heading 3`] = `
 [
   [
-    "#section-one -> page 1, top 594",
-    "#section-one-1 -> page 1, top 568",
-    "#section-one-2 -> page 1, top 543",
-    "#section-one-1 -> page 1, top 568",
-    "#hello-world -> page 1, top 518",
-    "#foo -> page 1, top 492",
-    "#-bar -> page 1, top 467",
-    "#top -> page 1, top 385",
+    "#section-one -> page 1, top 582",
+    "#section-one-1 -> page 1, top 550",
+    "#section-one-2 -> page 1, top 519",
+    "#section-one-1 -> page 1, top 550",
+    "#hello-world -> page 1, top 488",
+    "#foo -> page 1, top 456",
+    "#-bar -> page 1, top 425",
+    "#top -> page 1, top 337",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -1685,7 +1691,8 @@ develop
 5-b54cda2
 7-f1bbcd8
 8-8ff3473
-C4 System Context diagram for Internet Banking System
+C4
+System Context diagram for Internet Banking System
 «person»
 Banking Customer
 A customer of the bank.
@@ -1926,17 +1933,17 @@ A B
 exports[`e2e > outline 1`] = `
 [
   "Title -> page 1, left 40, top 802, expanded",
-  "  Section bold code -> page 1, left 40, top 774, expanded",
-  "    Deep -> page 1, left 40, top 749, expanded",
-  "      Deeper -> page 1, left 40, top 726",
+  "  Section bold code -> page 1, left 40, top 768, expanded",
+  "    Deep -> page 1, left 40, top 737, expanded",
+  "      Deeper -> page 1, left 40, top 708",
   "  見出し -> page 2, left 40, top 802",
-  "Second -> page 2, left 40, top 776, expanded",
-  "  Skipped level -> page 2, left 40, top 749",
-  "  Setext with break -> page 2, left 40, top 726",
-  "  alt Image -> page 2, left 40, top 675",
-  "  Last -> page 2, left 40, top 593",
-  "  Broken​heading -> page 2, left 40, top 567",
-  "  User content fn a -> page 2, left 64, top 514",
+  "Second -> page 2, left 40, top 770, expanded",
+  "  Skipped level -> page 2, left 40, top 737",
+  "  Setext with break -> page 2, left 40, top 708",
+  "  alt Image -> page 2, left 40, top 651",
+  "  Last -> page 2, left 40, top 563",
+  "  Broken​heading -> page 2, left 40, top 531",
+  "  User content fn a -> page 2, left 64, top 460",
 ]
 `;
 
@@ -2558,7 +2565,6 @@ row
 row
 row
 row
-row
 7
 In the head
 of a table
@@ -2576,6 +2582,7 @@ of a table
 row
 row
 row
+row
 1. In a note
 Lorem ipsum dolor
 sit amet.
@@ -2586,37 +2593,37 @@ exports[`e2e > toc 11`] = `
 [
   [
     "##heading -> page 3, top 258",
-    "#introductionand-overview -> page 3, top 175",
-    "#introductionand-overview -> page 3, top 175",
+    "#introductionand-overview -> page 3, top 169",
+    "#introductionand-overview -> page 3, top 169",
     "#background -> page 4, top 258",
-    "#-1 -> page 4, top 204",
+    "#-1 -> page 4, top 192",
     "#method -> page 5, top 258",
   ],
   [
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 232",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 226",
     "#results -> page 7, top 258",
-    "#in-the-head-of-a-table -> page 7, top 199",
-    "#in-the-head-of-a-table -> page 7, top 199",
-    "#in-a-note -> page 9, top 144",
+    "#in-the-head-of-a-table -> page 7, top 187",
+    "#in-the-head-of-a-table -> page 7, top 187",
+    "#in-a-note -> page 9, top 113",
   ],
   [
-    "#user-content-fn-used -> page 9, top 144",
+    "#user-content-fn-used -> page 9, top 113",
   ],
   [],
   [],
   [],
   [
-    "#user-content-fn-used -> page 9, top 144",
+    "#user-content-fn-used -> page 9, top 113",
   ],
   [],
   [],
@@ -2631,23 +2638,23 @@ exports[`e2e > toc 12`] = `
   "Root(Document(H2(#) P(#) H2(#) P(#)))",
   "Root(Document(H2(#) H4(#)))",
   "Root(Document(H4(#) P(#) H5(#)))",
-  "Root(Document(H1(# Reference(Link(# annotation))) P(#) Table(TR(TH(H2(#))) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
-  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD))))",
-  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#))) Note(Lbl(#) H2(#) P(#))))",
+  "Root(Document(H1(# Reference(Link(# annotation))) P(#) Table(TR(TH(H2(#))) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
+  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD))))",
+  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#))) Note(Lbl(#) H2(#) P(#))))",
 ]
 `;
 
 exports[`e2e > toc 13`] = `
 [
   "Logo -> page 3, left 40, top 258",
-  "Introduction and overview -> page 3, left 40, top 175, expanded",
+  "Introduction and overview -> page 3, left 40, top 169, expanded",
   "  Background -> page 4, left 40, top 258",
-  "  !!! -> page 4, left 40, top 204",
+  "  !!! -> page 4, left 40, top 192",
   "  Method -> page 5, left 40, top 258, expanded",
-  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 5, left 40, top 232, expanded",
-  "      Not in the table of contents -> page 6, left 40, top 188",
+  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 5, left 40, top 226, expanded",
+  "      Not in the table of contents -> page 6, left 40, top 176",
   "Results -> page 7, left 40, top 258, expanded",
-  "  In the head of a table -> page 7, left 43, top 199",
-  "  In a note -> page 9, left 64, top 144",
+  "  In the head of a table -> page 7, left 43, top 187",
+  "  In a note -> page 9, left 64, top 113",
 ]
 `;

@@ -371,8 +371,8 @@ export interface PdfOptions {
    */
   toc?: boolean | { title?: string; depth?: 1 | 2 | 3 | 4 | 5 | 6 };
   /**
-   * Spacing after Paragraphs.
-   * @default undefined
+   * Spacing between blocks, such as paragraphs.
+   * @default half of the default font size
    */
   spacing?: number;
   /**
@@ -412,7 +412,6 @@ export async function mdastToPdf(
     size: pageSize = "A4",
     margin,
     orientation,
-    spacing,
     thematicBreak = "pagebreak",
     styles: {
       default: {
@@ -422,6 +421,7 @@ export async function mdastToPdf(
       } = {},
       ...style
     } = {},
+    spacing = baseFontSize / 2,
     image,
     plugins = [],
     textStyle = [],
