@@ -189,11 +189,9 @@ export const layout = (
   let leadMarkers: Marker[] = [];
   let leadAnchors: ElementNode[] = [];
   const tableParts = new Map<ElementNode, TablePart>();
-  const partOf = (node: ElementNode): TablePart =>
-    tableParts.get(node) ?? { ...node.style, borders: bordersOf(node) };
-  // with the borders as the table resolves them
-  const insetIn = (node: ElementNode, side: Side): number =>
-    insetOf(node, side, partOf(node).borders[side]);
+  // of a cell, with the borders as its table resolves them
+  const insetIn = (cell: ElementNode, side: Side): number =>
+    insetOf(cell, side, tableParts.get(cell)!.borders[side]);
   const takeLead = (
     startX: number,
     y: number,
@@ -880,7 +878,7 @@ export const layout = (
     if (display === "table") {
       resolveTable(node, tableParts);
     }
-    const { borders } = partOf(node);
+    const borders = tableParts.get(node)?.borders ?? bordersOf(node);
     const inset = (side: Side): number => insetOf(node, side, borders[side]);
     // the left padding, widened to fit the markers, numbers of as many digits
     // being as wide, beside the page's margin
@@ -908,9 +906,8 @@ export const layout = (
     if (display === "table-row") {
       const cells = blocksIn(node);
       // the cells without a width share what the others leave
-      const parts = cells.map(partOf);
-      const widths = cells.map((cell, i) => {
-        const column = parts[i]!.column ?? cell;
+      const parts = cells.map((cell) => tableParts.get(cell)!);
+      const widths = parts.map(({ column }) => {
         const { width } = column.style;
         // a length is of the content, as in CSS
         return typeof width === "number"
@@ -944,7 +941,7 @@ export const layout = (
       });
       const least = Math.max(
         style.height ?? 0,
-        ...parts.map((part) => part.height ?? 0),
+        ...parts.map((part) => part.height),
         // of the content, as in CSS
         ...cells.map(
           (cell) =>
@@ -1223,8 +1220,8 @@ const isFramed = (
 interface TablePart {
   readonly borders: Borders;
   // the cell its width is of
-  readonly column?: ElementNode;
-  readonly height?: number;
+  readonly column: ElementNode;
+  readonly height: number;
 }
 
 const resolveTable = (
@@ -1695,8 +1692,7 @@ export const paginate = (
       .filter((f) => f.y < bottom && f.y + f.height > top)
       .map((box) => ({ box, continues: box.y + box.height > bottom }));
   // a page break alone, which fits on any page and leaves one blank at the end
-  const isBreak = ({ breakAfter, top, bottom }: BreakableBox): boolean =>
-    breakAfter && bottom === top;
+  const isBreak = (b: BreakableBox): boolean => b.breakAfter && !hasHeight(b);
   // margins at the start of the document and after a page break are kept
   const topOf = (i: number): number => {
     const { top } = breakables[i] ?? { top: Infinity };
@@ -1785,8 +1781,7 @@ export const paginate = (
       let start = from;
       while (
         start < end &&
-        (breakables[start]!.fill ||
-          breakables[start]!.bottom === breakables[start]!.top)
+        (breakables[start]!.fill || !hasHeight(breakables[start]!))
       ) {
         start++;
       }
@@ -1815,7 +1810,7 @@ export const paginate = (
     }
     // a frame shows up to where the next page starts, or what is on this one ends
     const bottom = Math.max(
-      Math.min(top + room, topOf(end)),
+      Math.min(limit, topOf(end)),
       ...breakables
         .slice(from, end)
         .filter(hasHeight)

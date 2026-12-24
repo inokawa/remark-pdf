@@ -883,8 +883,7 @@ export async function mdastToPdf(
     color: toColor(baseColor)!,
     listStyleType: "disc",
   };
-  const familyOf = (font: string): RegisteredFont =>
-    fontMap.get(font) ?? STANDARD_FAMILIES[font as StandardFontType];
+  const familyOf = (font: string): RegisteredFont => fontMap.get(font)!;
   const fontOf = ({
     font,
     bold = false,
