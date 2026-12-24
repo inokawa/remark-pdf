@@ -1045,6 +1045,7 @@ describe("e2e", () => {
   it("html", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "html.md"));
     const file = await processor({
+      fonts: ["Helvetica", "Courier"],
       styles: { inlineCode: { color: "red" } },
     }).process(md);
     const generated = file.value as Uint8Array;
