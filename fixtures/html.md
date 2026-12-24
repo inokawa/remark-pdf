@@ -94,7 +94,7 @@ Styled <span style="color: red">red</span>, <span style="font-weight: 700 !impor
   <tr><td><table><tr><td>nested</td></tr></table></td><td>after nested</td></tr>
 </table>
 
-<p style="font-size: 150%; letter-spacing: 2pt; text-align: right">large and <u>spaced</u><span style="font-size: 0">hidden</span>, <span style="font-size: 0.5em; font-family: Georgia, 'Courier New'">small in Courier</span>, x<sup>2</sup></p>
+<p style="font-size: 150%; letter-spacing: 2pt; text-align: right">large and <u>spaced</u><span style="font-size: 0">hidden</span>, <span style="font-size: 0.5em; font-family: Georgia, Courier">small in Courier</span>, x<sup>2</sup></p>
 
 <p style="border: 2px solid rgb(1, 200, 3); border-left: thick double currentColor; padding: 0.5em">bordered</p>
 

@@ -114,18 +114,6 @@ const STANDARD_FAMILIES: Readonly<Record<StandardFontType, RegisteredFont>> = {
   ZapfDingbats: { normal: "ZapfDingbats" },
 };
 
-const CSS_FAMILIES: ReadonlyMap<string, StandardFontType> = new Map([
-  ["helvetica", "Helvetica"],
-  ["arial", "Helvetica"],
-  ["sans-serif", "Helvetica"],
-  ["times", "Times"],
-  ["times new roman", "Times"],
-  ["serif", "Times"],
-  ["courier", "Courier"],
-  ["courier new", "Courier"],
-  ["monospace", "Courier"],
-]);
-
 const splitFamilies = (families: string): string[] =>
   families.split(",").map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2"));
 
@@ -889,15 +877,13 @@ export async function mdastToPdf(
     listStyleType: "disc",
   };
 
-  // the first of a font-family that is registered or, named as CSS does in lower
-  // case, standard, which can't be embedded
+  // the first of a font-family in the fonts, whose names CSS matches in any case
   const resolveFont = (families: string): string | undefined =>
     splitFamilies(families)
-      .map(
-        (family) =>
-          Array.from(fontMap.keys()).find(
-            (name) => name.toLowerCase() === family.toLowerCase(),
-          ) ?? (standards.length ? undefined : CSS_FAMILIES.get(family)),
+      .map((family) =>
+        Array.from(fontMap.keys()).find(
+          (name) => name.toLowerCase() === family.toLowerCase(),
+        ),
       )
       .find((name) => name != null);
   const familyOf = (font: string): RegisteredFont =>
