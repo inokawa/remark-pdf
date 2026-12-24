@@ -863,29 +863,26 @@ export async function mdastToPdf(
     }
   }
 
-  const baseColor = toColor(defaultColor) ? defaultColor : "black";
-  // the first font, unless the default style has one registered
-  const rootStyle: ComputedStyle = {
-    ...defaultStyle,
-    display: "block",
-    font:
-      defaultStyle.font != null && fontMap.has(defaultStyle.font)
-        ? defaultStyle.font
-        : defaultFontName,
-    fontSize: baseFontSize,
-    color: toColor(baseColor)!,
-    listStyleType: "disc",
-  };
-
-  // the first of a font-family in the fonts, whose names CSS matches in any case
-  const resolveFont = (families: string): string | undefined =>
+  // the first of a font-family in the fonts, whose names CSS matches in any
+  // case, or else the first of the fonts, the default
+  const resolveFont = (families: string): string =>
     splitFamilies(families)
       .map((family) =>
         Array.from(fontMap.keys()).find(
           (name) => name.toLowerCase() === family.toLowerCase(),
         ),
       )
-      .find((name) => name != null);
+      .find((name) => name != null) ?? defaultFontName;
+
+  const baseColor = toColor(defaultColor) ? defaultColor : "black";
+  const rootStyle: ComputedStyle = {
+    ...defaultStyle,
+    display: "block",
+    font: resolveFont(defaultStyle.font ?? defaultFontName),
+    fontSize: baseFontSize,
+    color: toColor(baseColor)!,
+    listStyleType: "disc",
+  };
   const familyOf = (font: string): RegisteredFont =>
     fontMap.get(font) ?? STANDARD_FAMILIES[font as StandardFontType];
   const fontOf = ({
@@ -1253,14 +1250,11 @@ export async function mdastToPdf(
     numbers,
     pageTexts,
     images,
-    // the first font with the glyphs of all the svg's text, from the first of
-    // the font-family list that is in fonts, as svg-to-pdfkit takes a font for
-    // a text element, not for a glyph
-    (families, bold, italic, text) => {
-      const named = splitFamilies(families).find((f) => fontMap.has(f));
-      return toPrinted({ font: named ?? rootStyle.font, bold, italic }, text)
-        .font;
-    },
+    // the first font with the glyphs of all the svg's text, from its
+    // font-family, as svg-to-pdfkit takes a font for a text element, not for a
+    // glyph
+    (families, bold, italic, text) =>
+      toPrinted({ font: resolveFont(families), bold, italic }, text).font,
   );
 
   if (hidden) {

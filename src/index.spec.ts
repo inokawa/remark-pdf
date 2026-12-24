@@ -1730,8 +1730,8 @@ describe("e2e", () => {
   });
 
   it("text of svg in fonts", async () => {
-    // in the first font of its list that is in fonts, or else in the default
-    // font, with the faces of that font
+    // in the first font of its list that is in fonts, or else in the first of
+    // fonts, with the faces of that font
     const font = await fs.readFile(
       path.join(fixturesDir, "fonts/ipaexg00401/ipaexg.ttf"),
     );
