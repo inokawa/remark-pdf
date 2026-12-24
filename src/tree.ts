@@ -281,20 +281,19 @@ export type Node = ElementNode | TextNode;
 export const buildTree = (
   contents: readonly hast.RootContent[],
   rootStyle: ComputedStyle,
-  resolveFont: (families: string) => string | undefined,
+  resolveFont: (families: string) => string,
   styles: Styles,
   // later ones win
   textStyles: readonly (readonly [pattern: RegExp, style: Style])[],
 ): ElementNode => {
-  // with what CSS passes down, also in place of a font not registered and of
-  // an invalid color
+  // with what CSS passes down, also in place of an invalid color
   const computeStyle = (
     style: Style,
     parent: ComputedStyle,
   ): ComputedStyle => ({
     ...style,
     display: style.display ?? "inline",
-    font: (style.font != null && resolveFont(style.font)) || parent.font,
+    font: style.font != null ? resolveFont(style.font) : parent.font,
     fontSize: toFontSize(style.fontSize, parent),
     color: (style.color != null && toColor(style.color)) || parent.color,
     backgroundColor:
