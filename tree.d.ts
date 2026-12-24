@@ -93,7 +93,7 @@ export interface TextNode {
     parent: ElementNode;
 }
 export type Node = ElementNode | TextNode;
-export declare const buildTree: (contents: readonly hast.RootContent[], rootStyle: ComputedStyle, resolveFont: (families: string) => string | undefined, styles: Styles, textStyles: readonly (readonly [pattern: RegExp, style: Style])[]) => ElementNode;
+export declare const buildTree: (contents: readonly hast.RootContent[], rootStyle: ComputedStyle, resolveFont: (families: string) => string, styles: Styles, textStyles: readonly (readonly [pattern: RegExp, style: Style])[]) => ElementNode;
 export declare const blocksIn: (node: ElementNode) => ElementNode[];
 export declare const rowsOf: (node: ElementNode) => ElementNode[][];
 export declare const collapseWhiteSpace: (value: string) => string;
