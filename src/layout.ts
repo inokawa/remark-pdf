@@ -72,8 +72,8 @@ export interface TextBox extends Omit<Rect, "height"> {
   readonly format: TextFormat;
   // none for a hyphen the layout adds
   readonly node?: TextNode;
-  // the x of a space after it in the text, which the end of the line took
-  readonly spaceX?: number;
+  // if the end of the line took a space after it in the text
+  readonly spaced?: boolean;
   // the room a space is widened by in a justified line
   readonly stretch?: number;
 }
@@ -790,10 +790,10 @@ export const layout = (
                 text,
                 format: piece,
                 node: added ? undefined : piece.node,
-                spaceX:
-                  atom === tail && breakEnd > end && breakEnd < paragraph.length
-                    ? partX + atom.width
-                    : undefined,
+                spaced:
+                  atom === tail &&
+                  breakEnd > end &&
+                  breakEnd < paragraph.length,
                 stretch: spaces.has(atom) ? stretch : undefined,
               },
         );
@@ -1066,7 +1066,7 @@ export const layout = (
           breakBefore === "page"
             ? undefined
             : (keptTop ?? (breakBefore === "avoid" ? previousTop : undefined));
-        const laid = layoutBlock(
+        const box = layoutBlock(
           child,
           contentX + indent,
           nextY,
@@ -1075,10 +1075,6 @@ export const layout = (
           inherited,
           kept,
         );
-        const box = {
-          ...laid,
-          kept: kept != null || (breakBefore === "avoid" && laid.height > 0),
-        };
         if (leadMarkers.length && box.height) {
           // a block no line took the markers of is in the middle of their line
           const { baseline, height } = lineOf(style, nextY, []);
@@ -1146,6 +1142,7 @@ export const layout = (
             : inset("Top") + metricsOf(style).lineHeight + inset("Bottom")
           : inset("Top") + (style.height ?? 0) + inset("Bottom"),
       ),
+      kept: outerKept != null || breakOf(node, "Before") === "avoid",
       keptTop:
         style.breakAfter === "avoid"
           ? (outerKept ?? y)

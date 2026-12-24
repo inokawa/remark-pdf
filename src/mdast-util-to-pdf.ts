@@ -1231,15 +1231,12 @@ export async function mdastToPdf(
       }
     });
     for (const { box, id } of placeholders) {
-      const { font, fontSize } = box.format;
+      const { font, fontSize, letterSpacing } = box.format;
       const text = String(pageOfId.get(id) ?? "");
       pageTexts.set(box, {
         text,
         // right-aligned as the placeholder
-        x:
-          box.x +
-          textWidth(box.text, font, fontSize) -
-          textWidth(text, font, fontSize),
+        x: box.x + box.width - textWidth(text, font, fontSize, letterSpacing),
       });
     }
   }
@@ -1649,10 +1646,10 @@ const paintPages = (
         if (font.bold) {
           doc.restore();
         }
-        if (box.spaceX != null) {
+        if (box.spaced) {
           // Tagged PDF separates words by spaces, also where a line ends:
           // one that takes no room
-          doc.text(" ", box.spaceX, y, {
+          doc.text(" ", x + width, y, {
             lineBreak: false,
             characterSpacing: -doc.widthOfString(" "),
           });
