@@ -44,7 +44,7 @@ export interface TextBox extends Omit<Rect, "height"> {
     readonly text: string;
     readonly format: TextFormat;
     readonly node?: TextNode;
-    readonly spaceX?: number;
+    readonly spaced?: boolean;
     readonly stretch?: number;
 }
 interface ImageBox extends Rect {
