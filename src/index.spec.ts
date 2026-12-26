@@ -267,7 +267,12 @@ describe("e2e", () => {
       .use(gfm)
       .use(frontmatter, ["yaml", "toml"])
       .use(math)
-      .use(pdf, { image: { load: dummyImage }, ...options });
+      .use(pdf, {
+        image: { load: dummyImage },
+        // the fixtures place their page breaks by it
+        margin: 40,
+        ...options,
+      });
   };
 
   it("article", async () => {
@@ -293,7 +298,8 @@ describe("e2e", () => {
 
   it("page sizes", async () => {
     for (const size of ["LETTER", [200, 100]] satisfies PdfOptions["size"][]) {
-      const doc = await processor({ size }).process("a");
+      // with the default margin, of the size
+      const doc = await processor({ size, margin: undefined }).process("a");
       const generated = doc.value as Uint8Array;
       for await (const page of await pdfToImage(generated)) {
         expect(page).toMatchImageSnapshot();

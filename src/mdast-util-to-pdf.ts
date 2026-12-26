@@ -332,7 +332,7 @@ export interface PdfOptions {
     | "C10";
   /**
    * Page margin.
-   * @default 40
+   * @default 2.5 / 21 of the shorter side of the page, which is 2.5cm on A4
    */
   margin?:
     number | { top?: number; left?: number; bottom?: number; right?: number };
@@ -603,6 +603,11 @@ export async function mdastToPdf(
       element.data = { structure: isNote ? "Note" : null };
       return isNote ? SKIP : CONTINUE;
     });
+    // smaller, to tell them from the text
+    footnotes.data!.style = {
+      fontSize: baseFontSize * 0.85,
+      marginTop: spacing * 2,
+    };
   }
   // markdown's thematic breaks, as html isn't parsed yet; the first in the
   // root ends the cover
@@ -744,9 +749,10 @@ export async function mdastToPdf(
         data: {
           structure: "Caption",
           style: {
-            fontSize: baseFontSize * 1.5,
+            // as a section's
+            fontSize: baseFontSize * 1.44,
             bold: true,
-            marginBottom: baseFontSize,
+            marginBottom: spacing,
           },
         },
         children: [{ type: "text", value: caption }],
@@ -774,13 +780,19 @@ export async function mdastToPdf(
     info.Author = author;
   }
 
+  // pdfkit knows the sizes by name
+  const { page } = new PDFDocument({ size: pageSize, layout: orientation });
+  // as Typst's: 2.5cm on A4, less on a smaller page
+  const defaultMargin = (Math.min(page.width, page.height) * 2.5) / 21;
+  const marginOf = (side: "top" | "left" | "bottom" | "right"): number =>
+    typeof margin === "number" ? margin : (margin?.[side] ?? defaultMargin);
   const doc = new PDFDocument({
     size: pageSize,
     margins: {
-      top: typeof margin === "number" ? margin : (margin?.top ?? 40),
-      left: typeof margin === "number" ? margin : (margin?.left ?? 40),
-      bottom: typeof margin === "number" ? margin : (margin?.bottom ?? 40),
-      right: typeof margin === "number" ? margin : (margin?.right ?? 40),
+      top: marginOf("top"),
+      left: marginOf("left"),
+      bottom: marginOf("bottom"),
+      right: marginOf("right"),
     },
     layout: orientation,
     info,
@@ -973,7 +985,7 @@ export async function mdastToPdf(
     return {
       ascent: doc.currentLineHeight() - descent,
       descent,
-      lineHeight: doc.currentLineHeight(true),
+      lineHeight: fontSize * 1.3,
       underline: face.underline * fontSize,
       strike: face.strike * fontSize,
       thickness: face.thickness * fontSize,
@@ -996,7 +1008,10 @@ export async function mdastToPdf(
 
   const cellStyle: Style = {
     display: "table-cell",
-    padding: 2,
+    paddingTop: baseFontSize / 4,
+    paddingRight: baseFontSize / 2,
+    paddingBottom: baseFontSize / 4,
+    paddingLeft: baseFontSize / 2,
   };
   const cellBorders: Style = {
     borderTopWidth: 1,
@@ -1033,19 +1048,21 @@ export async function mdastToPdf(
     bordered.has(ancestors.findLast((e) => e.tagName === "table"))
       ? cellStyle
       : { ...cellStyle, ...cellBorders };
-  // in em, of the text around it: pt at the default font size
-  const ofText = (pt: number) => `${pt / 12}em` as const;
   const styles: Styles = {
     p: blockSpacing,
-    em: { italic: true },
+    // upright in emphasis, to be told from it, as `em em` of CSS
+    em: (_, ancestors) => ({
+      italic: !ancestors.some((e) => e.tagName === "em"),
+    }),
     strong: { bold: true },
     del: { strike: true },
-    h1: { fontSize: ofText(24), ...style.head1, ...headingBlock },
-    h2: { fontSize: ofText(22), ...style.head2, ...headingBlock },
-    h3: { fontSize: ofText(20), ...style.head3, ...headingBlock },
-    h4: { fontSize: ofText(18), ...style.head4, ...headingBlock },
-    h5: { fontSize: ofText(16), ...style.head5, ...headingBlock },
-    h6: { fontSize: ofText(14), ...style.head6, ...headingBlock },
+    // in steps of 1.2, down to the size of text
+    h1: { fontSize: "1.728em", bold: true, ...style.head1, ...headingBlock },
+    h2: { fontSize: "1.44em", bold: true, ...style.head2, ...headingBlock },
+    h3: { fontSize: "1.2em", bold: true, ...style.head3, ...headingBlock },
+    h4: { fontSize: "1em", bold: true, ...style.head4, ...headingBlock },
+    h5: { fontSize: "1em", bold: true, ...style.head5, ...headingBlock },
+    h6: { fontSize: "1em", bold: true, ...style.head6, ...headingBlock },
     a: { color: "#0000FF", underline: true, ...style.link },
     pre: {
       color: "#333",
