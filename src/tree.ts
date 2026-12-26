@@ -189,6 +189,13 @@ const VERTICAL_ALIGNS = [
 
 const BREAKS = ["auto", "avoid", "page"] as const;
 
+const MARGIN_TRIMS: ReadonlyMap<string, Style["marginTrim"]> = new Map([
+  ["none", []],
+  ["block", ["Top", "Bottom"]],
+  ["block-start", ["Top"]],
+  ["block-end", ["Bottom"]],
+]);
+
 export const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
 
 export type Side = (typeof SIDES)[number];
@@ -211,6 +218,10 @@ export interface Style extends Partial<Omit<TextStyle, "fontSize">> {
   marginRight?: number | "auto";
   marginBottom?: number | "auto";
   marginLeft?: number | "auto";
+  // whose edges drop the margins of its children
+  marginTrim?: readonly ("Top" | "Bottom")[];
+  // "discard": none above it at the top of a page after a page break, or a cell
+  marginBreak?: "auto" | "discard";
   padding?: number;
   paddingTop?: number;
   paddingRight?: number;
@@ -924,8 +935,15 @@ const parseStyle = (
             style[`${box}${side}`] = length as number;
           }
         }
+        if (style.marginTop != null) {
+          // one that is written is kept, for the layout of cover pages
+          style.marginBreak = "auto";
+        }
         break;
       }
+      case "margin-trim":
+        set("marginTrim", MARGIN_TRIMS.get(value));
+        break;
     }
   }
   return style;

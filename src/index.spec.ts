@@ -453,7 +453,7 @@ describe("e2e", () => {
     expect(await getPdfLinks(generated)).toEqual([
       [
         "https://github.com/",
-        "#header -> page 1, top 790",
+        "#header -> page 1, top 802",
         "https://example.com/",
         "https://example.com/blocks",
         "https://example.com/blocks",
@@ -1079,6 +1079,31 @@ describe("e2e", () => {
     for await (const page of await pdfToImage(file.value as Uint8Array)) {
       expect(page).toMatchImageSnapshot();
     }
+  });
+
+  it("margins at the top of pages", async () => {
+    // the headings' own are only between blocks, and those written are kept
+    const file = await processor().process(
+      [
+        "# a",
+        '<p style="break-after: page">text</p>',
+        "# b",
+        "text",
+        '<div style="break-before: page; margin-top: 12pt">',
+        "# c",
+        "</div>",
+        '<div style="break-before: page; margin-trim: block-start"><div style="margin-top: 12pt">',
+        "# d",
+        "</div></div>",
+        "[a](#a) [b](#b) [c](#c) [d](#d)",
+      ].join("\n\n"),
+    );
+    expect((await getPdfLinks(file.value as Uint8Array)).at(-1)).toEqual([
+      "#a -> page 1, top 802",
+      "#b -> page 2, top 802",
+      "#c -> page 3, top 790",
+      "#d -> page 4, top 802",
+    ]);
   });
 
   it("cover with toc and page numbers", async () => {
