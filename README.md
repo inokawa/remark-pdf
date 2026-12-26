@@ -249,6 +249,7 @@ The following CSS properties are supported in `style` attribute.
 | `width` `height`                                                                                                                           | Length, `auto`, percentage (`width` only)                                                                                        |
 | `margin` `margin-top` `margin-right` `margin-bottom` `margin-left` `padding` `padding-top` `padding-right` `padding-bottom` `padding-left` | Length, `auto` (`margin` only)                                                                                                   |
 | `border` `border-top` `border-right` `border-bottom` `border-left`                                                                         | Width (length, `thin` `medium` `thick`), style (`none` `solid`), color                                                           |
+| `margin-trim`                                                                                                                              | `none` `block` `block-start` `block-end`                                                                                         |
 | `break-before` `break-after`                                                                                                               | `auto` `avoid` `page`                                                                                                            |
 
 - Color: CSS color names, `transparent`, `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`

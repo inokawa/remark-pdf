@@ -1025,6 +1025,7 @@ export async function mdastToPdf(
     ...blockSpacing,
     // nearer to the text it heads than to the text before it
     marginTop: spacing * 2,
+    marginBreak: "discard",
     breakAfter: "avoid",
   };
   const toListStyle =
@@ -1102,6 +1103,7 @@ export async function mdastToPdf(
       ...block,
       borderTopWidth: 1,
       marginTop: baseFontSize / 2,
+      marginBreak: "discard",
       marginBottom: baseFontSize / 2,
     },
     li: { display: "list-item" },

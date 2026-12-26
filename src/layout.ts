@@ -980,8 +980,11 @@ export const layout = (
         nextY += height;
         keptTop = undefined;
       }
-      // the parent has added the margins of the children it starts with
-      let leading = adjoins(node, "Top");
+      // the parent has added the margins of the children it starts with, or
+      // they are trimmed
+      let leading = adjoins(node, "Top") || trims(node, "Top");
+      // at the top of the document, a cell or a page after a page break
+      let atTop = !node.parent || display === "table-cell";
       childNodes.forEach((child, i) => {
         if (child.type !== "block") {
           // a run of inline content, laid out at its first
@@ -1012,6 +1015,7 @@ export const layout = (
             return;
           }
           leading = false;
+          atTop = false;
           nextY = at;
           pending = [];
           const kept = keptTop != null;
@@ -1038,9 +1042,10 @@ export const layout = (
           }
         } else {
           if (!leading) {
-            nextY += collapse(marginsAt(child, "Top", pending));
+            nextY += collapse(marginsAt(child, "Top", pending, atTop));
           }
           leading = false;
+          atTop = false;
           pending = marginsAt(child, "Bottom");
         }
         const room = Math.max(0, contentWidth - left - marginOf(marginRight));
@@ -1100,6 +1105,7 @@ export const layout = (
           // and stays with the first row, as does a heading above it
           keptTop = (keptTop ?? box.y) + box.height;
         } else if (breakOf(child, "After") === "page") {
+          atTop = true;
           keptTop = undefined;
           previousTop = undefined;
         } else if (box.height) {
@@ -1113,6 +1119,7 @@ export const layout = (
       // which they are in
       if (
         !adjoins(node, "Bottom") &&
+        !trims(node, "Bottom") &&
         (display === "table-cell" || !style.height)
       ) {
         nextY += collapse(pending);
@@ -1328,6 +1335,10 @@ const adjoins = (node: ElementNode, side: Side): boolean =>
   node.style.display !== "table-row" &&
   node.parent.style.display !== "table-row";
 
+// whether the margins of its children at the edge are dropped
+const trims = (node: ElementNode, side: Side): boolean =>
+  !!node.style.marginTrim?.some((edge) => edge === side);
+
 // all the margins in a block with nothing to show
 const marginsIn = (node: ElementNode): number[] => [
   marginOf(node.style.marginTop),
@@ -1342,17 +1353,21 @@ const marginsAt = (
   node: ElementNode,
   side: Side,
   outer: number[] = [],
+  atTop = false,
 ): number[] => {
   const isBroken =
     breakOf(node, side === "Top" ? "Before" : "After") === "page";
   if (isBroken && side === "Bottom") {
     return outer;
   }
+  atTop ||= isBroken;
   const margins = [
     ...(isBroken ? [] : outer),
-    marginOf(node.style[`margin${side}`]),
+    ...(atTop && node.style.marginBreak === "discard"
+      ? []
+      : [marginOf(node.style[`margin${side}`])]),
   ];
-  if (adjoins(node, side)) {
+  if (adjoins(node, side) && !trims(node, side)) {
     const children =
       side === "Top" ? node.children : node.children.toReversed();
     for (const child of children) {
@@ -1360,7 +1375,7 @@ const marginsAt = (
         margins.push(...marginsIn(child as ElementNode));
       } else if (!isBare(child)) {
         if (child.type === "block") {
-          return marginsAt(child, side, margins);
+          return marginsAt(child, side, margins, atTop);
         }
         break;
       }
