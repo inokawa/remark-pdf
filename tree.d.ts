@@ -50,6 +50,8 @@ export interface Style extends Partial<Omit<TextStyle, "fontSize">> {
     marginRight?: number | "auto";
     marginBottom?: number | "auto";
     marginLeft?: number | "auto";
+    marginTrim?: readonly ("Top" | "Bottom")[];
+    marginBreak?: "auto" | "discard";
     padding?: number;
     paddingTop?: number;
     paddingRight?: number;
