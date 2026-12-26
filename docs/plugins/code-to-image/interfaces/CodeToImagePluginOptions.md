@@ -4,7 +4,7 @@
 
 # Interface: CodeToImagePluginOptions
 
-Defined in: [plugins/code-to-image/index.ts:7](https://github.com/inokawa/remark-pdf/blob/891b47a2c2747eaadd550f664e9f523b52aa9533/src/plugins/code-to-image/index.ts#L7)
+Defined in: [plugins/code-to-image/index.ts:7](https://github.com/inokawa/remark-pdf/blob/e10c2d0a7dc40b7c95af2f86069ffc98de3c2349/src/plugins/code-to-image/index.ts#L7)
 
 ## Properties
 
@@ -12,7 +12,7 @@ Defined in: [plugins/code-to-image/index.ts:7](https://github.com/inokawa/remark
 
 > **render**: (`node`) => `Rendered` \| `Promise`\<Rendered \| null \| undefined\> \| `null` \| `undefined`
 
-Defined in: [plugins/code-to-image/index.ts:14](https://github.com/inokawa/remark-pdf/blob/891b47a2c2747eaadd550f664e9f523b52aa9533/src/plugins/code-to-image/index.ts#L14)
+Defined in: [plugins/code-to-image/index.ts:14](https://github.com/inokawa/remark-pdf/blob/e10c2d0a7dc40b7c95af2f86069ffc98de3c2349/src/plugins/code-to-image/index.ts#L14)
 
 A function to render a "code" node to image data, such as PNG and SVG.
 Images other than PNG, JPEG and SVG are converted with `toPng` of `image` option, like images in the document.
