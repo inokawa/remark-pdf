@@ -126,7 +126,7 @@ interface LayoutOptions {
   readonly font: (style: ComputedStyle) => Font;
   // in the font of the style, or another that has its characters
   readonly toPrinted: (style: ComputedStyle, text: string) => PrintedText;
-  // lineHeight with the font's line gap, which ascent and descent are without
+  // lineHeight is of a line, which has more than ascent and descent
   readonly metrics: (
     font: Font,
     fontSize: number,
@@ -232,7 +232,7 @@ export const layout = (
   };
   const metricsOf = (style: ComputedStyle) =>
     resolveMetrics(resolveFont(style), style.fontSize);
-  // above and below the text, half of the font's line gap each, as CSS
+  // above and below the text, half of what the line has beyond it, as CSS
   const leadingOf = (m: {
     ascent: number;
     descent: number;

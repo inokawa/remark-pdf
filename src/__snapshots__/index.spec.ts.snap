@@ -4,13 +4,13 @@ exports[`e2e > accessibility > Tagged PDF without options 1`] = `
 [
   "Root(Document(TOC(TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
   "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Span(#) # Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
-  "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#))))",
-  "Root(Document(H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#))) H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#)))))",
-  "Root(Document(H2(#) P(# Formula[E = mc^2]{E=mc2}(#) #) P(Formula[\\frac{a}{b}]{ab}(#)) H2(#) P(Figure[A goes to B](#))))",
-  "Root(Document(Table(TR(TD(#) TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Table(Caption(P(#)) TR(TH(#) TH(#)) TR(TH(#) TD(#)))))",
-  "Root(Document(Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#))))))",
+  "Root(Document(P(Code(#)) H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#)))))",
+  "Root(Document(H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) H2(#) P(# Formula[E = mc^2]{E=mc2}(#) #)))",
+  "Root(Document(P(Formula[\\frac{a}{b}]{ab}(#)) H2(#) P(Figure[A goes to B](#)) Table(TR(TD(#) TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TD TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Table(Caption(P(#)) TR(TH(#) TH(#)) TR(TH(#) TD(#))) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
 ]
 `;
 
@@ -19,22 +19,21 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "Span /A << /O /Layout /TextDecorationType /LineThrough >>",
   "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
   "L /A << /O /List /ListNumbering /Decimal >>",
-  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 185 61 197] >>",
-  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 172 61 184] >>",
+  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 157 61 169] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 141 61 153] >>",
   "L /A << /O /List /ListNumbering /Disc >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 60 169 99] >>",
-  "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 214 124 226] >>",
-  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 166 111 191] >>",
-  "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 75 160 123] >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 161 169 199] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 114 169 160] >>",
+  "Formula /Alt (E = mc^2) /A << /O /Layout /Placement /Inline /BBox [72 62 124 73] >>",
+  "Formula /Alt (\\\\frac{a}{b}) /A << /O /Layout /Placement /Inline /BBox [98 232 111 257] >>",
+  "Figure /Alt (A goes to B) /A << /O /Layout /Placement /Inline /BBox [40 144 160 192] >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
-  "Table /A << /O /Layout /Placement /Block /BBox [40 48 169 107] >>",
+  "Table /A << /O /Layout /Placement /Block /BBox [40 108 169 176] >>",
   "Note /ID (note-0)",
   "Note /ID (note-1)",
 ]
@@ -42,15 +41,15 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
 
 exports[`e2e > accessibility > Tagged PDF without options 3`] = `
 [
-  "Heading2Text2Lists4Tables4Math7Diagrams71",
+  "Heading2Text2Lists4Tables5Math7Diagrams81",
   "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation2",
-  "QuoteQuote in a quotecode();3",
-  "Lists•Bullet1. NumberTaskDone••Bullets onlyTablesHeadLinkCell4",
-  "HeadLink1a2a3a4a5a6a7a8a9a5",
-  "HeadLink10a11a12a13a14a15a16aOnepageCellCell6",
-  "MathInline  and a block:DiagramsAB7",
-  "CDabcRoleSummaryDetailsCaptionheadheadrowcell8",
-  "1. Footnote2. Footnote9",
+  "QuoteQuote in a quote3",
+  "code();Lists•Bullet1. NumberTaskDone••Bullets only4",
+  "TablesHeadLinkCell1a2a3a4a5a5",
+  "HeadLink6a7a8a9a10a11a12a13a6",
+  "HeadLink14a15a16aOnepageCellCellMathInline  and a block:7",
+  "DiagramsABCDa8",
+  "bcRoleSummaryDetailsCaptionheadheadrowcell1. Footnote2. Footnote9",
 ]
 `;
 
@@ -102,7 +101,6 @@ quoted quote
 Left align Right align Center align
 This This This
 column column column
-Left align Right align Center align
 will will will
 be be be
 left right center
@@ -131,8 +129,8 @@ export $initHighlight;"
 
 exports[`e2e > article 6`] = `
 [
-  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Span(#) Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#)))) Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD TD TD) TR(TD TD TD) TR(TD TD TD) TR(TD TD TD))))",
-  "Root(Document(Table(TR(TH TH TH) TR(TD TD TD) TR(TD TD TD) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
+  "Root(Document(H1(#) H2(#) H3(#) H4(#) H5(#) H6(#) P(#) P(# Span(#) Code(#)) L(LI(Lbl(#) LBody(P(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(P(#))) LI(Lbl(Figure[checked](#)) LBody(P(#)))) L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#)) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))))) LI(Lbl(#) LBody(#))) P(# Link(# annotation) #) P(# Figure[image](#) #) BlockQuote(P(#)) BlockQuote(P(#) Sect(BlockQuote(P(#))))))",
+  "Root(Document(Table(TR(TH(#) TH(#) TH(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)) TR(TD(#) TD(#) TD(#)))))",
   "Root",
   "Root(Document(P(Code(#))))",
 ]
@@ -295,7 +293,7 @@ exports[`e2e > cover with toc and page numbers 5`] = `
 [
   "Annual Report 2026 -> page 1, left 40, top 790",
   "Introduction -> page 3, left 40, top 790, expanded",
-  "  Details -> page 3, left 40, top 723",
+  "  Details -> page 3, left 40, top 722",
 ]
 `;
 
@@ -309,7 +307,7 @@ exports[`e2e > cover with toc and page numbers 6`] = `
 
 exports[`e2e > decoration 2`] = `
 "aaa aaaaaaa aaaaaa aaaaaaaa aaaaaaaa aaaaaaa aaaa aaaaaaaa aaa aaaaaaaaaa aa a aa
-aa aaa aaaaa aaaa aaa*aa*aa_aa_a~~aa~~a
+aa aaa aaaaa aaaa aaa*aa*aa_aa_a~~aa~~a aaa aa aa aa aaa
 heading
 • list
 quote
@@ -328,7 +326,7 @@ i bi 太字
 `;
 
 exports[`e2e > font fallback > custom 2`] = `
-"Heading 日本     
+"Heading 日本 שלום
 Hello 日本 and         , bold 日本 שלום,
 italic 日本, code 日本 and link 日本.
 日本 and English: 日本日本日本日本日本日本日本日本日本 English 日本日本日本日本日本日本
@@ -449,18 +447,18 @@ end
 
 exports[`e2e > font fallback > standard 3`] = `
 [
-  "Font "Helvetica" has no glyph for "日"",
-  "Font "Helvetica" has no glyph for "本"",
-  "Font "Helvetica" has no glyph for "ש"",
-  "Font "Helvetica" has no glyph for "ל"",
-  "Font "Helvetica" has no glyph for "ו"",
-  "Font "Helvetica" has no glyph for "ם"",
   "Font "Helvetica-Bold" has no glyph for "日"",
   "Font "Helvetica-Bold" has no glyph for "本"",
   "Font "Helvetica-Bold" has no glyph for "ש"",
   "Font "Helvetica-Bold" has no glyph for "ל"",
   "Font "Helvetica-Bold" has no glyph for "ו"",
   "Font "Helvetica-Bold" has no glyph for "ם"",
+  "Font "Helvetica" has no glyph for "日"",
+  "Font "Helvetica" has no glyph for "本"",
+  "Font "Helvetica" has no glyph for "ש"",
+  "Font "Helvetica" has no glyph for "ל"",
+  "Font "Helvetica" has no glyph for "ו"",
+  "Font "Helvetica" has no glyph for "ם"",
   "Font "Helvetica-Oblique" has no glyph for "日"",
   "Font "Helvetica-Oblique" has no glyph for "本"",
   "Font "Helvetica" has no glyph for "が"",
@@ -571,22 +569,22 @@ a"
 exports[`e2e > footnotes 4`] = `
 [
   [
-    "#user-content-fn-hi -> page 1, top 350",
-    "#user-content-fn-heading -> page 1, top 331",
-    "#user-content-fn-1 -> page 1, top 311",
-    "#user-content-fn-note-2 -> page 1, top 291",
-    "#user-content-fn-bignote -> page 1, top 271",
-    "#user-content-fn-3 -> page 1, top 164",
-    "#user-content-fn-4 -> page 1, top 144",
-    "#user-content-fn-5 -> page 1, top 124",
-    "#user-content-fn-6 -> page 1, top 104",
+    "#user-content-fn-hi -> page 1, top 353",
+    "#user-content-fn-heading -> page 1, top 334",
+    "#user-content-fn-1 -> page 1, top 314",
+    "#user-content-fn-note-2 -> page 1, top 295",
+    "#user-content-fn-bignote -> page 1, top 276",
+    "#user-content-fn-3 -> page 1, top 172",
+    "#user-content-fn-4 -> page 1, top 153",
+    "#user-content-fn-5 -> page 1, top 134",
+    "#user-content-fn-6 -> page 1, top 114",
     "https://example.com/",
-    "#user-content-fn-link -> page 1, top 84",
-    "#user-content-fn-bold -> page 1, top 64",
-    "#user-content-fn-italic -> page 2, top 802",
-    "#user-content-fn-caf%C3%A9 -> page 2, top 782",
-    "#user-content-fn-%E6%B3%A81 -> page 2, top 762",
-    "#user-content-fn-html -> page 2, top 742",
+    "#user-content-fn-link -> page 1, top 95",
+    "#user-content-fn-bold -> page 1, top 76",
+    "#user-content-fn-italic -> page 1, top 57",
+    "#user-content-fn-caf%C3%A9 -> page 2, top 802",
+    "#user-content-fn-%E6%B3%A81 -> page 2, top 783",
+    "#user-content-fn-html -> page 2, top 763",
     "https://example.com/",
   ],
   [],
@@ -666,12 +664,6 @@ p43
 p44
 p45
 p46
-p47
-p48
-p49
-p50
-p51
-p52
 heading
 first line
 second line
@@ -744,65 +736,65 @@ h59"
 exports[`e2e > heading pages 6`] = `
 [
   "h0 -> page 1, left 40, top 790",
-  "h1 -> page 1, left 40, top 750",
-  "h2 -> page 1, left 40, top 710",
-  "h3 -> page 1, left 40, top 671",
-  "h4 -> page 1, left 40, top 631",
-  "h5 -> page 1, left 40, top 591",
-  "h6 -> page 1, left 40, top 551",
-  "h7 -> page 1, left 40, top 512",
-  "h8 -> page 1, left 40, top 472",
-  "h9 -> page 1, left 40, top 432",
-  "h10 -> page 1, left 40, top 392",
-  "h11 -> page 1, left 40, top 353",
-  "h12 -> page 1, left 40, top 313",
-  "h13 -> page 1, left 40, top 273",
-  "h14 -> page 1, left 40, top 233",
-  "h15 -> page 1, left 40, top 194",
-  "h16 -> page 1, left 40, top 154",
-  "h17 -> page 1, left 40, top 114",
-  "h18 -> page 1, left 40, top 74",
+  "h1 -> page 1, left 40, top 751",
+  "h2 -> page 1, left 40, top 712",
+  "h3 -> page 1, left 40, top 673",
+  "h4 -> page 1, left 40, top 634",
+  "h5 -> page 1, left 40, top 595",
+  "h6 -> page 1, left 40, top 556",
+  "h7 -> page 1, left 40, top 517",
+  "h8 -> page 1, left 40, top 478",
+  "h9 -> page 1, left 40, top 439",
+  "h10 -> page 1, left 40, top 400",
+  "h11 -> page 1, left 40, top 361",
+  "h12 -> page 1, left 40, top 322",
+  "h13 -> page 1, left 40, top 283",
+  "h14 -> page 1, left 40, top 244",
+  "h15 -> page 1, left 40, top 206",
+  "h16 -> page 1, left 40, top 167",
+  "h17 -> page 1, left 40, top 128",
+  "h18 -> page 1, left 40, top 89",
   "h19 -> page 2, left 40, top 802",
-  "h20 -> page 2, left 40, top 762",
-  "h21 -> page 2, left 40, top 722",
-  "h22 -> page 2, left 40, top 683",
-  "h23 -> page 2, left 40, top 643",
-  "h24 -> page 2, left 40, top 603",
-  "h25 -> page 2, left 40, top 563",
-  "h26 -> page 2, left 40, top 524",
-  "h27 -> page 2, left 40, top 484",
-  "h28 -> page 2, left 40, top 444",
-  "h29 -> page 2, left 40, top 404",
-  "h30 -> page 2, left 40, top 365",
-  "h31 -> page 2, left 40, top 325",
-  "h32 -> page 2, left 40, top 285",
-  "h33 -> page 2, left 40, top 245",
-  "h34 -> page 2, left 40, top 206",
-  "h35 -> page 2, left 40, top 166",
-  "h36 -> page 2, left 40, top 126",
-  "h37 -> page 2, left 40, top 86",
+  "h20 -> page 2, left 40, top 763",
+  "h21 -> page 2, left 40, top 724",
+  "h22 -> page 2, left 40, top 685",
+  "h23 -> page 2, left 40, top 646",
+  "h24 -> page 2, left 40, top 607",
+  "h25 -> page 2, left 40, top 568",
+  "h26 -> page 2, left 40, top 529",
+  "h27 -> page 2, left 40, top 490",
+  "h28 -> page 2, left 40, top 451",
+  "h29 -> page 2, left 40, top 412",
+  "h30 -> page 2, left 40, top 373",
+  "h31 -> page 2, left 40, top 334",
+  "h32 -> page 2, left 40, top 295",
+  "h33 -> page 2, left 40, top 256",
+  "h34 -> page 2, left 40, top 218",
+  "h35 -> page 2, left 40, top 179",
+  "h36 -> page 2, left 40, top 140",
+  "h37 -> page 2, left 40, top 101",
   "h38 -> page 3, left 40, top 802",
-  "h39 -> page 3, left 40, top 762",
-  "h40 -> page 3, left 40, top 722",
-  "h41 -> page 3, left 40, top 683",
-  "h42 -> page 3, left 40, top 643",
-  "h43 -> page 3, left 40, top 603",
-  "h44 -> page 3, left 40, top 563",
-  "h45 -> page 3, left 40, top 524",
-  "h46 -> page 3, left 40, top 484",
-  "h47 -> page 3, left 40, top 444",
-  "h48 -> page 3, left 40, top 404",
-  "h49 -> page 3, left 40, top 365",
-  "h50 -> page 3, left 40, top 325",
-  "h51 -> page 3, left 40, top 285",
-  "h52 -> page 3, left 40, top 245",
-  "h53 -> page 3, left 40, top 206",
-  "h54 -> page 3, left 40, top 166",
-  "h55 -> page 3, left 40, top 126",
-  "h56 -> page 3, left 40, top 86",
+  "h39 -> page 3, left 40, top 763",
+  "h40 -> page 3, left 40, top 724",
+  "h41 -> page 3, left 40, top 685",
+  "h42 -> page 3, left 40, top 646",
+  "h43 -> page 3, left 40, top 607",
+  "h44 -> page 3, left 40, top 568",
+  "h45 -> page 3, left 40, top 529",
+  "h46 -> page 3, left 40, top 490",
+  "h47 -> page 3, left 40, top 451",
+  "h48 -> page 3, left 40, top 412",
+  "h49 -> page 3, left 40, top 373",
+  "h50 -> page 3, left 40, top 334",
+  "h51 -> page 3, left 40, top 295",
+  "h52 -> page 3, left 40, top 256",
+  "h53 -> page 3, left 40, top 218",
+  "h54 -> page 3, left 40, top 179",
+  "h55 -> page 3, left 40, top 140",
+  "h56 -> page 3, left 40, top 101",
   "h57 -> page 4, left 40, top 802",
-  "h58 -> page 4, left 40, top 762",
-  "h59 -> page 4, left 40, top 722",
+  "h58 -> page 4, left 40, top 763",
+  "h59 -> page 4, left 40, top 724",
 ]
 `;
 
@@ -919,14 +911,14 @@ Heading on a new page"
 exports[`e2e > html 12`] = `
 [
   "HTML -> page 1, left 40, top 790, expanded",
-  "  Markdown heading -> page 1, left 40, top 673",
+  "  Markdown heading -> page 1, left 40, top 678",
 ]
 `;
 
 exports[`e2e > html 13`] = `
 [
   [
-    "#markdown-heading -> page 1, top 673",
+    "#markdown-heading -> page 1, top 678",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
     "https://github.com/inokawa/remark-pdf",
@@ -955,7 +947,7 @@ exports[`e2e > image 2`] = `"This is ."`;
 
 exports[`e2e > images set by plugins at urls html encodes 2`] = `"a b"`;
 
-exports[`e2e > large font 2`] = `
+exports[`e2e > large font 3`] = `
 "9. a
 10. b
 9. a
@@ -1069,8 +1061,8 @@ xyzzzzzzzzzzzzzzzzzzzz xyzzzzzzzzzzzzzzzzzzzz xyzzzzzzzzzzzzzzzzzzzz
 xyzzzzzzzzzzzzzzzzzzzz xyzzzzzzzzzzzzzzzzzzzz
 a b
 a
-xxxxxxxxxxxxxxxxxxxxxxxxxxyyyyyyyyyyyyyy
-yyyyyyyyyyyyy
+xxxxxxxxxxxxxxxxxxxxxxxxxxyyyyyyyyyyyyy
+yyyyyyyyyyyyyy
 b
 one
 two
@@ -1153,14 +1145,14 @@ Unreferenced"
 exports[`e2e > link heading 3`] = `
 [
   [
-    "#section-one -> page 1, top 564",
-    "#section-one-1 -> page 1, top 526",
-    "#section-one-2 -> page 1, top 489",
-    "#section-one-1 -> page 1, top 526",
-    "#hello-world -> page 1, top 452",
-    "#foo -> page 1, top 414",
-    "#-bar -> page 1, top 377",
-    "#top -> page 1, top 283",
+    "#section-one -> page 1, top 542",
+    "#section-one-1 -> page 1, top 508",
+    "#section-one-2 -> page 1, top 473",
+    "#section-one-1 -> page 1, top 508",
+    "#hello-world -> page 1, top 439",
+    "#foo -> page 1, top 404",
+    "#-bar -> page 1, top 370",
+    "#top -> page 1, top 276",
     "##top -> page 1, top 842",
     "##top -> page 1, top 842",
     "https://example.com/#section-one",
@@ -1339,7 +1331,7 @@ exports[`e2e > list-task 3`] = `
 ]
 `;
 
-exports[`e2e > lorem 3`] = `
+exports[`e2e > lorem 4`] = `
 "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
 labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
 laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in
@@ -1442,7 +1434,7 @@ voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occa
 proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
 `;
 
-exports[`e2e > lorem spacing 3`] = `
+exports[`e2e > lorem spacing 4`] = `
 "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
 labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
 laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in
@@ -1594,7 +1586,7 @@ exports[`e2e > math with latexPlugin 3`] = `
 ]
 `;
 
-exports[`e2e > mermaid 17`] = `
+exports[`e2e > mermaid 16`] = `
 "Flowchart
 Get money
 One Two Three
@@ -1904,7 +1896,7 @@ Info
 Pele v1.13.0"
 `;
 
-exports[`e2e > mermaid 18`] = `
+exports[`e2e > mermaid 17`] = `
 [
   "Root(Document(H2(#) P(Figure[Described flowchart](#)) H2(#) P(Figure[Sequence](#))))",
   "Root(Document(H2(#) H2(#)))",
@@ -1912,12 +1904,11 @@ exports[`e2e > mermaid 18`] = `
   "Root(Document(H2(#) P(Figure[Pets adopted by volunteers](#)) H2(#) P(Figure[Reach and engagement of campaigns](#))))",
   "Root(Document(H2(#) H2(#) H2(#) P(Figure[System Context diagram for Internet Banking System](#))))",
   "Root(Document(H2(#) H2(#) P(Figure[History of Social Media Platform](#)) H2(#)))",
-  "Root(Document(H2(#) P(Figure[Sales Revenue](#))))",
-  "Root(Document(H2(#) H2(#) P(Figure[TCP Packet](#)) H2(#)))",
-  "Root(Document(H2(#) H2(#) P(Figure[Restaurant Comparison](#))))",
-  "Root(Document(H2(#) H2(#) P(Figure[What makes a good feature](#))))",
-  "Root(Document(H2(#) H2(#)))",
-  "Root(Document(H2(#) P(Figure[Digit Definition](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[Sales Revenue](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[TCP Packet](#)) H2(#) H2(#)))",
+  "Root(Document(H2(#) P(Figure[Restaurant Comparison](#)) H2(#)))",
+  "Root(Document(H2(#) P(Figure[What makes a good feature](#)) H2(#)))",
+  "Root(Document(H2(#) H2(#) P(Figure[Digit Definition](#)) H2(#)))",
   "Root(Document(H2(#) P(Figure[Tea Shop Value Chain](#))))",
   "Root(Document(H2(#) P(Figure[Incident Response](#))))",
   "Root(Document(H2(#) H2(#)))",
@@ -1934,17 +1925,17 @@ A B
 exports[`e2e > outline 1`] = `
 [
   "Title -> page 1, left 40, top 790, expanded",
-  "  Section bold code -> page 1, left 40, top 750, expanded",
-  "    Deep -> page 1, left 40, top 713, expanded",
-  "      Deeper -> page 1, left 40, top 678",
+  "  Section bold code -> page 1, left 40, top 751, expanded",
+  "    Deep -> page 1, left 40, top 716, expanded",
+  "      Deeper -> page 1, left 40, top 686",
   "  見出し -> page 2, left 40, top 790",
-  "Second -> page 2, left 40, top 752, expanded",
-  "  Skipped level -> page 2, left 40, top 713",
-  "  Setext with break -> page 2, left 40, top 678",
-  "  alt Image -> page 2, left 40, top 615",
-  "  Last -> page 2, left 40, top 521",
-  "  Broken​heading -> page 2, left 40, top 483",
-  "  User content fn a -> page 2, left 64, top 406",
+  "Second -> page 2, left 40, top 755, expanded",
+  "  Skipped level -> page 2, left 40, top 716",
+  "  Setext with break -> page 2, left 40, top 686",
+  "  alt Image -> page 2, left 40, top 629",
+  "  Last -> page 2, left 40, top 535",
+  "  Broken​heading -> page 2, left 40, top 501",
+  "  User content fn a -> page 2, left 64, top 419",
 ]
 `;
 
@@ -2051,6 +2042,7 @@ a28 b28
 a29 b29
 a30 b30
 a31 b31
+a b
 a32 b32
 a33 b33
 a34 b34
@@ -2058,7 +2050,6 @@ a35 b35
 a36 b36
 a37 b37
 a38 b38
-a b
 a39 b39
 a40 b40
 a41 b41
@@ -2084,8 +2075,8 @@ a59 b59"
 
 exports[`e2e > table head repeated on the pages of its body 4`] = `
 [
-  "Root(Document(Table(TR(TH(Link(# annotation)) TH(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)))))",
+  "Root(Document(Table(TR(TH(Link(# annotation)) TH(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
+  "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)))))",
 ]
 `;
 
@@ -2123,6 +2114,7 @@ exports[`e2e > table head repeated without the marker of its item 5`] = `
 30 b
 31 b
 32 b
+a b
 33 b
 34 b
 35 b
@@ -2130,7 +2122,6 @@ exports[`e2e > table head repeated without the marker of its item 5`] = `
 37 b
 38 b
 39 b
-a b
 40 b
 41 b
 42 b
@@ -2141,22 +2132,22 @@ a b
 task
 1. in the head
 1
+task
+1. in the head
 2
-task
-1. in the head
 3
-4
 task
 1. in the head
+4
 5"
 `;
 
 exports[`e2e > table head repeated without the marker of its item 6`] = `
 [
-  "Root(Document(L(LI(Lbl(#) LBody(Table(TR(TH(#) TH(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD)))) LI(Lbl LBody) LI(Lbl LBody(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD)))))))",
-  "Root(Document(L(LI(Lbl LBody(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(Table(TR(TH(# L(LI(Lbl(#) LBody(#))))) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD)))))))",
-  "Root(Document(L(LI(Lbl LBody(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD)))) LI(Lbl LBody) LI(Lbl LBody(Table(TR(TH) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD)))))))",
-  "Root(Document(L(LI(Lbl LBody(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD)))) LI(Lbl LBody) LI(Lbl LBody(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#))))))))",
+  "Root(Document(L(LI(Lbl(#) LBody(Table(TR(TH(#) TH(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD)))) LI(Lbl LBody) LI(Lbl LBody(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD)))))))",
+  "Root(Document(L(LI(Lbl LBody(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))))) LI(Lbl(#) LBody(#)) LI(Lbl(Figure[unchecked](#)) LBody(Table(TR(TH(# L(LI(Lbl(#) LBody(#))))) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD)))))))",
+  "Root(Document(L(LI(Lbl LBody(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD)))) LI(Lbl LBody) LI(Lbl LBody(Table(TR(TH) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD)))))))",
+  "Root(Document(L(LI(Lbl LBody(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD)))) LI(Lbl LBody) LI(Lbl LBody(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#))))))))",
 ]
 `;
 
@@ -2209,22 +2200,17 @@ p44
 p45
 p46
 p47
-p48
-p49
-p50
-p51
-p52
-p53
 h
 b"
 `;
 
-exports[`e2e > table layout 5`] = `
+exports[`e2e > table layout 6`] = `
 "a b
 x
-xxxxxxxxxi
-xxxxxxxxxi
-yy
+xxxxxxxx
+xi
+xxxxxxxx
+xi yy
 b c d e f g h
 1 2 3 4 5 6 7 8
 table across pages
@@ -2253,6 +2239,7 @@ r21 row 21
 r22 row 22
 r23 row 23
 r24 row 24
+table across pages
 r25 row 25
 r26 row 26
 r27 row 27
@@ -2261,7 +2248,6 @@ r29 row 29
 r30 row 30
 r31 row 31
 r32 row 32
-table across pages
 r33 row 33
 r34 row 34
 r35 row 35
@@ -2286,6 +2272,7 @@ r53 row 53
 r54 row 54
 r55 row 55
 r56 row 56
+table across pages
 r57 row 57
 r58 row 58
 r59 row 59
@@ -2344,65 +2331,53 @@ aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
 a b
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
@@ -2411,8 +2386,25 @@ aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
 aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
-bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
-bbb bbb bbb bbb bbb bbb
+aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
+aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
+aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
+aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
+aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
+aaa aaa aaa aaa aaa aaa aaa aaa aaa aaa
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
+bbb bbb bbb bbb bbb bbb bbb bbb bbb bbb
 a
 a
 a
@@ -2503,14 +2495,14 @@ not checked:
 checked:"
 `;
 
-exports[`e2e > toc 11`] = `
+exports[`e2e > toc 12`] = `
 "Contents
-Logo 3
+Logo 4
 Introduction and
-overview 3
-Background 4
-!!! 4
-Method 5
+overview 4
+Background 5
+!!! 5
+Method 6
 1
 Data with a
 long title that
@@ -2522,62 +2514,49 @@ contents,
 which puts
 its page
 number on
-its last line 5
-Results 7
-In the head of
-a table 7
-In a note 10
+its last line 6
+Results 8
 2
+In the head of
+a table 8
+In a note 11
+3
 Introduction
 and
 overview
 Lorem ipsum dolor sit
 amet.1
-3
+4
 Background
 Lorem ipsum dolor sit
 amet.
 !!!
 Lorem ipsum dolor sit
 amet.
-4
-Method
-Data with a long
-title that wraps
-at the end of
-the line in the
-table of
-contents, which
-puts its page
 5
-number on its
-last line
+Method
+Data with a long title
+that wraps at the end
+of the line in the table
+of contents, which
+puts its page number
+on its last line
 Lorem ipsum dolor sit
 amet.
+6
 Not in the table of
 contents
-6
+7
 Results1
 Lorem ipsum dolor sit
 amet.
-In the head
-of a table
-row
-row
-row
-7
-In the head
-of a table
-row
-row
-row
-row
-row
+In the head of
+a table
 row
 row
 8
-In the head
-of a table
+In the head of
+a table
 row
 row
 row
@@ -2585,80 +2564,96 @@ row
 row
 row
 9
+In the head of
+a table
+row
+row
+row
+row
+row
+row
+10
+In the head of
+a table
+row
+row
 1. In a note
-Lorem ipsum dolor
-sit amet.
-10"
-`;
-
-exports[`e2e > toc 12`] = `
-[
-  [
-    "##heading -> page 3, top 252",
-    "#introductionand-overview -> page 3, top 157",
-    "#introductionand-overview -> page 3, top 157",
-    "#background -> page 4, top 258",
-    "#-1 -> page 4, top 186",
-    "#method -> page 5, top 246",
-  ],
-  [
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 5, top 208",
-    "#results -> page 7, top 246",
-    "#in-the-head-of-a-table -> page 7, top 163",
-    "#in-the-head-of-a-table -> page 7, top 163",
-    "#in-a-note -> page 10, top 258",
-  ],
-  [
-    "#user-content-fn-used -> page 10, top 258",
-  ],
-  [],
-  [],
-  [],
-  [
-    "#user-content-fn-used -> page 10, top 258",
-  ],
-  [],
-  [],
-  [],
-]
+Lorem ipsum dolor sit
+amet.
+11"
 `;
 
 exports[`e2e > toc 13`] = `
 [
-  "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation # annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
-  "Root(Document(TOC(TOCI(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation)) P(#)))))) TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation # annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
-  "Root(Document(H1(Figure[Logo](#)) H1(#) P(# Reference(Link(# annotation)))))",
-  "Root(Document(H2(#) P(#) H2(#) P(#)))",
-  "Root(Document(H2(#) H4(#)))",
-  "Root(Document(H4(#) P(#) H5(#)))",
-  "Root(Document(H1(# Reference(Link(# annotation))) P(#) Table(TR(TH(H2(#))) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
-  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
-  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)))))",
-  "Root(Document(Note(Lbl(#) H2(#) P(#))))",
+  [
+    "##heading -> page 4, top 253",
+    "#introductionand-overview -> page 4, top 158",
+    "#introductionand-overview -> page 4, top 158",
+    "#background -> page 5, top 258",
+    "#-1 -> page 5, top 186",
+    "#method -> page 6, top 246",
+  ],
+  [
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 211",
+    "#results -> page 8, top 246",
+  ],
+  [
+    "#in-the-head-of-a-table -> page 8, top 159",
+    "#in-the-head-of-a-table -> page 8, top 159",
+    "#in-a-note -> page 11, top 130",
+  ],
+  [
+    "#user-content-fn-used -> page 11, top 130",
+  ],
+  [],
+  [],
+  [],
+  [
+    "#user-content-fn-used -> page 11, top 130",
+  ],
+  [],
+  [],
+  [],
 ]
 `;
 
 exports[`e2e > toc 14`] = `
 [
-  "Logo -> page 3, left 40, top 252",
-  "Introduction and overview -> page 3, left 40, top 157, expanded",
-  "  Background -> page 4, left 40, top 258",
-  "  !!! -> page 4, left 40, top 186",
-  "  Method -> page 5, left 40, top 246, expanded",
-  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 5, left 40, top 208, expanded",
-  "      Not in the table of contents -> page 6, left 40, top 170",
-  "Results -> page 7, left 40, top 246, expanded",
-  "  In the head of a table -> page 7, left 43, top 163",
-  "  In a note -> page 10, left 64, top 258",
+  "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation # annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(TOC(TOCI(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation)) P(#)))))) TOCI(P(Link(# annotation)) P(#)))))",
+  "Root(Document(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(H1(Figure[Logo](#)) H1(#) P(# Reference(Link(# annotation)))))",
+  "Root(Document(H2(#) P(#) H2(#) P(#)))",
+  "Root(Document(H2(#) H4(#) P(#)))",
+  "Root(Document(H5(#)))",
+  "Root(Document(H1(# Reference(Link(# annotation))) P(#) Table(TR(TH(H2(#))) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
+  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
+  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD))))",
+  "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#))) Note(Lbl(#) H2(#) P(#))))",
+]
+`;
+
+exports[`e2e > toc 15`] = `
+[
+  "Logo -> page 4, left 40, top 253",
+  "Introduction and overview -> page 4, left 40, top 158, expanded",
+  "  Background -> page 5, left 40, top 258",
+  "  !!! -> page 5, left 40, top 186",
+  "  Method -> page 6, left 40, top 246, expanded",
+  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 6, left 40, top 211, expanded",
+  "      Not in the table of contents -> page 7, left 40, top 258",
+  "Results -> page 8, left 40, top 246, expanded",
+  "  In the head of a table -> page 8, left 47, top 159",
+  "  In a note -> page 11, left 64, top 130",
 ]
 `;
