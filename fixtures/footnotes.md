@@ -17,7 +17,7 @@ Here is footnotes[^1][^note-2][^bignote].
 
 ### Footnotes in Blockquotes
 
-> Blockquote[^6].
+> Blockquote[^6]. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.
 
 ### Footnotes in Links
 
@@ -32,6 +32,16 @@ This is a **bold text[^bold]** and _italic[^italic]_.
 ### Footnotes with Labels of Any Characters
 
 Here is café[^café] and 注[^注1] and html[^html].
+
+### Footnotes in Tables
+
+| Term        | Meaning           |
+| ----------- | ----------------- |
+| Cell[^cell] | A call in a cell. |
+
+### Footnotes in Footnotes
+
+Here is a footnote calling another[^outer], and the first one again[^hi].
 
 [^1]: Footnote definition.
 
@@ -68,6 +78,12 @@ Here is café[^café] and 注[^注1] and html[^html].
 [^café]: Label with an accent.
 
 [^注1]: Label in Japanese.
+
+[^cell]: Table cell.
+
+[^outer]: Calling another[^inner].
+
+[^inner]: Called in a footnote. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
 
 [^html]: Html.
 

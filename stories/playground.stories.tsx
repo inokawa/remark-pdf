@@ -240,6 +240,19 @@ const Controls = ({
         <option>pagebreak</option>
         <option>line</option>
       </select>
+      <label>footnotes</label>
+      <select
+        value={o.footnotes ?? "footnote"}
+        onChange={(e) =>
+          onChange({
+            ...o,
+            footnotes: e.target.value as PdfOptions["footnotes"],
+          })
+        }
+      >
+        <option>footnote</option>
+        <option>endnote</option>
+      </select>
       <label style={{ gridColumn: "span 2" }}>
         <input
           type="checkbox"

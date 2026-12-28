@@ -209,6 +209,8 @@ export interface Style extends Partial<Omit<TextStyle, "fontSize">> {
   textAlign?: (typeof TEXT_ALIGNS)[number];
   listStyleType?: (typeof LIST_STYLE_TYPES)[number];
   display?: (typeof DISPLAYS)[number];
+  // to the bottom of the page: https://drafts.csswg.org/css-gcpm-3/#footnotes
+  float?: "footnote";
   verticalAlign?: (typeof VERTICAL_ALIGNS)[number];
   breakBefore?: (typeof BREAKS)[number];
   breakAfter?: (typeof BREAKS)[number];
@@ -266,7 +268,7 @@ type Attributes = Readonly<
 
 // with the style CSS computes for it, and the tag its content is in
 export interface ElementNode {
-  type: "block" | "inline" | "image" | "break";
+  type: "block" | "inline" | "image" | "break" | "float";
   readonly tagName: string;
   readonly properties: Attributes;
   style: ComputedStyle;
@@ -483,6 +485,12 @@ export const buildTree = (
     for (const child of [...children]) {
       if (child.type === "text" || child.type === "image") {
         line.push(child);
+      } else if (child.type === "float") {
+        // out of the line it is in
+        const outer = line;
+        line = [];
+        normalize(child);
+        line = outer;
       } else {
         normalize(child);
       }
@@ -511,9 +519,13 @@ export const buildTree = (
       return;
     }
     const { tagName, properties, children } = content;
+    // a footnote is in nothing its call is in
+    const isFloat = !!content.data?.style?.float;
+    const outer = isFloat ? root : parent;
+    const path = isFloat ? [] : ancestors;
     const rule = Object.hasOwn(styles, tagName) && styles[tagName];
     const base: Style = {
-      ...(typeof rule === "function" ? rule(content, ancestors) : rule),
+      ...(typeof rule === "function" ? rule(content, path) : rule),
       ...content.data?.style,
     };
     // html's alignment, under the style attribute
@@ -540,8 +552,8 @@ export const buildTree = (
       ...base,
       ...parseStyle(
         properties["style"] ?? "",
-        toFontSize(base.fontSize, parent.style),
-        parent.style.fontSize,
+        toFontSize(base.fontSize, outer.style),
+        outer.style.fontSize,
       ),
     };
     // as HTML's 0 is not for the reader
@@ -555,16 +567,18 @@ export const buildTree = (
       // https://www.w3.org/TR/css-display-3/#layout-specific-display
       style.display = style.display === "table" ? "block" : "inline";
     }
-    const computed = computeStyle(dropInapplicable(style), parent.style);
-    const tag = toTag(content, computed, parent.tag);
+    const computed = computeStyle(dropInapplicable(style), outer.style);
+    const tag = toTag(content, computed, outer.tag);
     const node: ElementNode = {
       type: isImage
         ? "image"
         : tagName === "br"
           ? "break"
-          : computed.display === "inline"
-            ? "inline"
-            : "block",
+          : isFloat
+            ? "float"
+            : computed.display === "inline"
+              ? "inline"
+              : "block",
       tagName,
       properties: Object.fromEntries(
         Object.entries(properties).flatMap(([name, value]) =>
@@ -577,9 +591,8 @@ export const buildTree = (
       marker: isImage ? undefined : toMarker(content, computed, tag, parent),
       children: [],
     };
-    const path = [...ancestors, content];
     for (const child of children) {
-      append(node, child, path);
+      append(node, child, [...path, content]);
     }
     // a block breaks the inline elements around it, which are blocks then
     if (
