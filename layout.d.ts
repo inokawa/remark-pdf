@@ -68,9 +68,15 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
     readonly type: "line";
     readonly children: readonly LineChild[];
     readonly kept?: boolean;
+    readonly calls?: number;
 }
 type FlowBox = BlockBox | LineBox;
 export type Box = FlowBox | LineChild;
+type Flows = readonly [
+    root: BlockBox,
+    footnoteArea: BlockBox,
+    ...footnotes: BlockBox[]
+];
 interface LayoutOptions {
     readonly isAnchor: (node: ElementNode) => boolean;
     readonly font: (style: ComputedStyle) => Font;
@@ -90,7 +96,7 @@ interface LayoutOptions {
         readonly descent: number;
     };
 }
-export declare const layout: (root: ElementNode, x: number, y: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, toPrinted, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => BlockBox;
+export declare const layout: (root: ElementNode, footnoteArea: ElementNode, x: number, y: number, width: number, pageHeight: number, { isAnchor, font: resolveFont, toPrinted, metrics: resolveMetrics, textWidth: resolveTextWidth, imageSize, }: LayoutOptions) => Flows;
 export declare const CONTROLS: RegExp;
 interface Slice {
     readonly boxes: readonly FlowBox[];
@@ -104,5 +110,5 @@ interface Slice {
     readonly repeated: boolean;
 }
 export type Page = readonly Slice[];
-export declare const paginate: (root: BlockBox, contentHeight: number) => readonly Page[];
+export declare const paginate: ([root, footnoteArea, ...footnotes]: Flows, contentHeight: number) => readonly Page[];
 export {};

@@ -41,6 +41,7 @@ export interface Style extends Partial<Omit<TextStyle, "fontSize">> {
     textAlign?: (typeof TEXT_ALIGNS)[number];
     listStyleType?: (typeof LIST_STYLE_TYPES)[number];
     display?: (typeof DISPLAYS)[number];
+    float?: "footnote";
     verticalAlign?: (typeof VERTICAL_ALIGNS)[number];
     breakBefore?: (typeof BREAKS)[number];
     breakAfter?: (typeof BREAKS)[number];
@@ -78,7 +79,7 @@ export type ComputedStyle = Readonly<Omit<Style, "fontSize" | "color" | "backgro
 }>;
 type Attributes = Readonly<Partial<Record<"id" | "href" | "src" | "start" | `data${string}`, string>>>;
 export interface ElementNode {
-    type: "block" | "inline" | "image" | "break";
+    type: "block" | "inline" | "image" | "break" | "float";
     readonly tagName: string;
     readonly properties: Attributes;
     style: ComputedStyle;
