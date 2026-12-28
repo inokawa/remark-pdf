@@ -108,11 +108,19 @@ interface LineBox extends Pick<Rect, "y" | "height"> {
   readonly type: "line";
   readonly children: readonly LineChild[];
   readonly kept?: boolean;
+  // how many footnotes are called up to its end
+  readonly calls?: number;
 }
 
 type FlowBox = BlockBox | LineBox;
 
 export type Box = FlowBox | LineChild;
+
+type Flows = readonly [
+  root: BlockBox,
+  footnoteArea: BlockBox,
+  ...footnotes: BlockBox[],
+];
 
 // of a list item, placed on the first line of its content
 interface Marker {
@@ -171,6 +179,7 @@ const MIDDLE_RISE = 1 / 4;
 
 export const layout = (
   root: ElementNode,
+  footnoteArea: ElementNode,
   x: number,
   y: number,
   width: number,
@@ -183,7 +192,8 @@ export const layout = (
     textWidth: resolveTextWidth,
     imageSize,
   }: LayoutOptions,
-): BlockBox => {
+): Flows => {
+  const footnotes: ElementNode[] = [];
   // what the first line laid out takes, leaving none: the markers of the
   // items and the anchors of the elements it starts
   let leadMarkers: Marker[] = [];
@@ -331,6 +341,8 @@ export const layout = (
     let nextY = y;
     const pieces: Piece[] = [];
     const frames: InlineFrame[] = [];
+    const callsBefore = footnotes.length;
+    const callsAt: number[] = [];
     let paragraph = "";
     let column = 0;
     const visit = (
@@ -342,6 +354,10 @@ export const layout = (
       const { rise, decorations } = inherited;
       const { fontSize } = inline.style;
       switch (inline.type) {
+        case "float":
+          footnotes.push(inline);
+          callsAt.push(paragraph.length);
+          break;
         case "break":
           paragraph += "\n";
           column = 0;
@@ -811,7 +827,13 @@ export const layout = (
           });
         }
       }
-      lines.push({ type: "line", y: nextY, height, children: boxes });
+      lines.push({
+        type: "line",
+        y: nextY,
+        height,
+        children: boxes,
+        calls: callsBefore + callsAt.filter((at) => at <= breakEnd).length,
+      });
       nextY += height;
       lineFrom = breakEnd;
       lastEnd = end;
@@ -1164,10 +1186,19 @@ export const layout = (
       borders,
     };
   };
-  return layoutBlock(root, x, y, width, pageHeight, {
-    rise: 0,
-    decorations: [],
-  });
+  const place = (node: ElementNode): BlockBox => {
+    const box = layoutBlock(node, x, y, width, pageHeight, {
+      rise: 0,
+      decorations: [],
+    });
+    y += box.height;
+    return box;
+  };
+  const body = place(root);
+  // further than any page of the body goes
+  y += pageHeight;
+  // the footnotes called in others are added on the way
+  return [body, place(footnoteArea), ...Array.from(footnotes, place)];
 };
 
 // the height left on a page by what stays on it too, unless that takes more than a quarter, as CSS limits the heads of tables
@@ -1505,8 +1536,18 @@ interface BreakableBox {
 
 const hasHeight = (b: BreakableBox): boolean => b.bottom > b.top;
 
+const callsIn = (box?: FlowBox): number =>
+  box?.type === "block"
+    ? Math.max(0, ...box.children.map(callsIn))
+    : (box?.calls ?? 0);
+
+const boxesOf = (breakables: readonly BreakableBox[]): FlowBox[] =>
+  breakables
+    .toSorted((a, b) => a.order - b.order)
+    .flatMap((b) => (b.box ? [b.box] : []));
+
 export const paginate = (
-  root: BlockBox,
+  [root, footnoteArea, ...footnotes]: Flows,
   contentHeight: number,
 ): readonly Page[] => {
   const contentTop = root.y;
@@ -1682,6 +1723,12 @@ export const paginate = (
       breakables.at(-1)!.breakAfter = true;
     }
   };
+  const noteEnds = [0];
+  for (const note of footnotes) {
+    collect(note, PERFECT);
+    noteEnds.push(breakables.length);
+  }
+  const notes = breakables.splice(0);
   collect(root, PERFECT);
 
   const frames: BlockBox[] = [];
@@ -1698,7 +1745,7 @@ export const paginate = (
       box.children.forEach(collectFrames);
     }
   };
-  collectFrames(root);
+  [root, footnoteArea, ...footnotes].forEach(collectFrames);
   const framesIn = (top: number, bottom: number): Slice["frames"] =>
     frames
       .filter((f) => f.y < bottom && f.y + f.height > top)
@@ -1716,8 +1763,32 @@ export const paginate = (
         : top;
   };
 
+  // the notes called on the pages so far, and the first part not on one yet
+  let calls = 0;
+  let noteFrom = 0;
   const pages: Page[] = [];
   for (let from = 0; from < breakables.length;) {
+    const notesTop = notes[noteFrom]?.top ?? 0;
+    const heightTo = ({ bottom }: BreakableBox): number =>
+      footnoteArea.height + bottom - notesTop;
+    let reserved = 0;
+    // for a note to start, up to its first break
+    const reserve = (from: number, to: number): void => {
+      for (let i = from; i < to; i++) {
+        if (i > from && notes[i]!.appeal >= PERFECT) {
+          break;
+        }
+        reserved = Math.max(reserved, heightTo(notes[i]!));
+      }
+    };
+    reserve(noteFrom, noteEnds[calls]!);
+    const roomWith = ({ box }: BreakableBox): number => {
+      const called = callsIn(box);
+      if (called > calls) {
+        reserve(noteEnds[called - 1]!, noteEnds[called]!);
+      }
+      return contentHeight - headerHeight - reserved;
+    };
     let at = from;
     while (
       at + 1 < breakables.length &&
@@ -1759,13 +1830,14 @@ export const paginate = (
         ? first.header
         : undefined;
     const headerHeight = header?.height ?? 0;
-    const room = contentHeight - headerHeight;
-    const limit = top + room;
+    let room = roomWith(first);
     const isCut = (b: BreakableBox): boolean =>
-      b.fill && b.top < limit && !fits(b.bottom - top, room);
+      b.fill && b.top < top + room && !fits(b.bottom - top, room);
     let end = from + 1;
     while (end < breakables.length && !breakables[end - 1]!.breakAfter) {
       const next = breakables[end]!;
+      const roomBefore = room;
+      room = roomWith(next);
       // what has no height fits on any page, and what starts at its top is on it
       if (
         hasHeight(next) &&
@@ -1773,10 +1845,12 @@ export const paginate = (
         !fits(next.bottom - top, room) &&
         !isCut(next)
       ) {
+        room = roomBefore;
         break;
       }
       end++;
     }
+    const limit = top + room;
     let cut = limit;
     if (
       breakables.slice(from, end).some(isCut) &&
@@ -1820,13 +1894,32 @@ export const paginate = (
         b.breakAfter = false;
       }
     }
+    const shown = breakables.slice(from, end);
+    const contentBottom = Math.max(
+      top,
+      ...shown.filter(hasHeight).map((b) => b.bottom),
+    );
+    // those only notes call are the last
+    calls =
+      end < breakables.length
+        ? Math.max(calls, ...shown.map((b) => callsIn(b.box)))
+        : footnotes.length;
+    const pageBottom = top + contentHeight - headerHeight;
+    // as many as fit below the content, or one on a page of its own
+    let noteEnd = noteFrom;
+    while (
+      noteEnd < noteEnds[calls]! &&
+      (fits(contentBottom + heightTo(notes[noteEnd]!), pageBottom) ||
+        (contentBottom === top && noteEnd === noteFrom))
+    ) {
+      noteEnd++;
+    }
+    const placed = notes.slice(noteFrom, noteEnd);
+    const notesHeight = Math.max(0, ...placed.map(heightTo));
     // a frame shows up to where the next page starts, or what is on this one ends
     const bottom = Math.max(
-      Math.min(limit, topOf(end)),
-      ...breakables
-        .slice(from, end)
-        .filter(hasHeight)
-        .map((b) => b.bottom),
+      Math.min(pageBottom - notesHeight, topOf(end)),
+      contentBottom,
     );
     const slices: Slice[] = [];
     if (header) {
@@ -1840,18 +1933,42 @@ export const paginate = (
       });
     }
     slices.push({
-      boxes: breakables
-        .slice(from, end)
-        .sort((a, b) => a.order - b.order)
-        .flatMap((u) => (u.box ? [u.box] : [])),
+      boxes: boxesOf(shown),
       frames: framesIn(top, bottom),
       offsetY: top - contentTop - headerHeight,
       top: contentTop + headerHeight,
       height: bottom - top,
       repeated: false,
     });
+    if (placed.length) {
+      const { y, height } = footnoteArea;
+      const areaTop = contentTop + contentHeight - notesHeight;
+      slices.push(
+        {
+          boxes: [footnoteArea],
+          frames: framesIn(y, y + height),
+          offsetY: y - areaTop,
+          top: areaTop,
+          height,
+          repeated: true,
+        },
+        {
+          boxes: boxesOf(placed),
+          frames: framesIn(notesTop, notesTop + notesHeight - height),
+          offsetY: notesTop - areaTop - height,
+          top: areaTop + height,
+          height: notesHeight - height,
+          repeated: false,
+        },
+      );
+    }
     pages.push(slices);
     from = end;
+    noteFrom = noteEnd;
+    if (from === breakables.length && noteFrom < notes.length) {
+      // a page for the rest of the notes
+      push(undefined, root.y, root.y, NEVER, undefined);
+    }
   }
   // a page break alone at the end leaves a page blank
   if (breakables.slice(-1).some(isBreak)) {

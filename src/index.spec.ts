@@ -364,13 +364,28 @@ describe("e2e", () => {
 
   it("footnotes", async () => {
     const md = await fs.readFile(path.join(fixturesDir, "footnotes.md"));
-    const file = await processor().process(md);
+    // small enough for the notes to be split across the pages
+    const file = await processor({ size: "A7" }).process(md);
     const generated = file.value as Uint8Array;
     for await (const page of await pdfToImage(generated)) {
       expect(page).toMatchImageSnapshot();
     }
     expect(await getPdfText(generated)).toMatchSnapshot();
     expect(await getPdfLinks(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
+    expect(await getPdfOutline(generated)).toMatchSnapshot();
+  });
+
+  it("footnotes as endnotes", async () => {
+    const md = await fs.readFile(path.join(fixturesDir, "footnotes.md"));
+    const file = await processor({ footnotes: "endnote" }).process(md);
+    const generated = file.value as Uint8Array;
+    for await (const page of await pdfToImage(generated)) {
+      expect(page).toMatchImageSnapshot();
+    }
+    expect(await getPdfText(generated)).toMatchSnapshot();
+    expect(await getPdfLinks(generated)).toMatchSnapshot();
+    expect(await getPdfStructure(generated)).toMatchSnapshot();
   });
 
   describe("font fallback", () => {

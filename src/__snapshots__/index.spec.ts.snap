@@ -3,24 +3,26 @@
 exports[`e2e > accessibility > Tagged PDF without options 1`] = `
 [
   "Root(Document(TOC(TOCI(P(Link(# annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
-  "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Span(#) # Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#)))",
-  "Root(Document(P(Figure[Image](#)) BlockQuote(P(#) Sect(BlockQuote(P(#))))))",
-  "Root(Document(P(Code(#)) H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#)))))",
+  "Root(Document(H1(# Reference(Link(# annotation))) H2(#) P(# Span(#) # Code(#) # Link(# annotation) # Link(# annotation) # Link(# Reference(Link(# annotation)) annotation) #) P(#) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(P(#) P(Figure[Image](#))))",
+  "Root(Document(BlockQuote(P(#) Sect(BlockQuote(P(#)))) P(Code(#)) H2(#) L(LI(Lbl(#) LBody(# L(LI(Lbl(#) LBody(#))))) LI(Lbl(Figure[unchecked](#)) LBody(#)) LI(Lbl(Figure[checked](#)) LBody(#)) LI(Lbl(#))) L(LI(Lbl(#) LBody(#)))))",
   "Root(Document(H2(#) Table(TR(TH(#) TH(Link(# annotation))) TR(TD(#) TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD))))",
   "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD TD) TR(TD TD) TR(TD TD))))",
   "Root(Document(Table(TR(TH TH) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD TD) TR(TD(#) TD(#)) TR(TD(#) TD(#)) TR(TD(#) TD(#))) Table(TR(TH(#) TH(#)) TR(TD(#) TD(#))) H2(#) P(# Formula[E = mc^2]{E=mc2}(#) #)))",
   "Root(Document(P(Formula[\\frac{a}{b}]{ab}(#)) H2(#) P(Figure[A goes to B](#)) Table(TR(TD(#) TD) TR(TD TD))))",
-  "Root(Document(Table(TR(TD TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Table(Caption(P(#)) TR(TH(#) TH(#)) TR(TH(#) TD(#))) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(Table(TR(TD TD) TR(TD(#) TD(#))) P(#) P(P(#) #) Table(Caption(P(#)) TR(TH(#) TH(#)) TR(TH(#) TD(#)))))",
 ]
 `;
 
 exports[`e2e > accessibility > Tagged PDF without options 2`] = `
 [
   "Span /A << /O /Layout /TextDecorationType /LineThrough >>",
-  "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 182 130 257] >>",
+  "Note /ID (note-0)",
+  "Note /ID (note-1)",
+  "Figure /Alt (Image) /A << /O /Layout /Placement /Inline /BBox [40 145 130 220] >>",
   "L /A << /O /List /ListNumbering /Decimal >>",
-  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 157 61 169] >>",
-  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 141 61 153] >>",
+  "Figure /Alt (unchecked) /A << /O /Layout /Placement /Inline /BBox [49 113 61 125] >>",
+  "Figure /Alt (checked) /A << /O /Layout /Placement /Inline /BBox [49 98 61 110] >>",
   "L /A << /O /List /ListNumbering /Disc >>",
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
@@ -34,22 +36,20 @@ exports[`e2e > accessibility > Tagged PDF without options 2`] = `
   "TH /A << /O /Table /Scope /Column >>",
   "TH /A << /O /Table /Scope /Column >>",
   "Table /A << /O /Layout /Placement /Block /BBox [40 108 169 176] >>",
-  "Note /ID (note-0)",
-  "Note /ID (note-1)",
 ]
 `;
 
 exports[`e2e > accessibility > Tagged PDF without options 3`] = `
 [
   "Heading2Text2Lists4Tables5Math7Diagrams81",
-  "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-hyphenationhyphen-ation2",
-  "QuoteQuote in a quote3",
-  "code();Lists•Bullet1. NumberTaskDone••Bullets only4",
+  "Heading1TextBold, emphasis, delete, code and link. Link to a heading, and one with a footnote2.hyphenationhyphen-ationhyphenation-1. Footnote2. Footnote2",
+  "hyphenationhyphen-ation3",
+  "QuoteQuote in a quotecode();Lists•Bullet1. NumberTaskDone••Bullets only4",
   "TablesHeadLinkCell1a2a3a4a5a5",
   "HeadLink6a7a8a9a10a11a12a13a6",
   "HeadLink14a15a16aOnepageCellCellMathInline  and a block:7",
   "DiagramsABCDa8",
-  "bcRoleSummaryDetailsCaptionheadheadrowcell1. Footnote2. Footnote9",
+  "bcRoleSummaryDetailsCaptionheadheadrowcell9",
 ]
 `;
 
@@ -526,7 +526,177 @@ b
 1000001. d"
 `;
 
-exports[`e2e > footnotes 3`] = `
+exports[`e2e > footnotes 11`] = `
+"Footnotes
+This is footnote1.
+1. Here is the footnote
+definition.
+Footnotes2
+Here is footnotes345.
+2. Heading.
+3. Footnote definition.
+4. String identifier with
+dashes.
+5. Here’s one with
+multiple paragraphs
+and code.
+Indent paragraphs to
+include them in the
+footnote.
+Footnotes in Lists
+• List item6
+• Nested item7
+1. Ordered list8
+function add(a, b) {
+return a + b;
+}
+Add as many
+paragraphs as you like.
+6. Unordered list.
+7. Nested list item.
+8. Ordered list.
+Footnotes in
+Blockquotes
+Blockquote9. Lorem
+ipsum dolor sit amet,
+consectetur
+adipiscing elit, sed do
+eiusmod tempor
+incididunt ut labore et
+dolore magna aliqua.
+Ut enim ad minim
+9. Blockquote.
+veniam, quis nostrud
+exercitation.
+Footnotes in Links
+Here is a link10 in the
+text.
+Here is a link to the
+footnotes, whose
+heading is not printed.
+10. Link to example.com.
+Complex Nested
+Footnotes
+This is a bold text11
+and italic12.
+11. Bold text.
+12. Italic text.
+Footnotes with
+Labels of Any
+Characters
+Here is café13 and 14
+and html15.
+13. Label with an accent.
+14. Label in Japanese.
+15. Html.
+a
+Footnotes in
+Tables
+Term Meaning
+Cell16 A call in
+a cell.
+16. Table cell.
+Footnotes in
+Footnotes
+Here is a footnote
+calling another17, and
+the first one again1.
+17. Calling another18.
+18. Called in a footnote.
+Lorem ipsum dolor sit
+amet, consectetur
+adipiscing elit, sed do
+eiusmod tempor
+incididunt ut labore et
+dolore magna aliqua.
+Ut enim ad minim
+veniam, quis nostrud
+exercitation ullamco
+laboris nisi ut aliquip ex
+ea commodo
+consequat. Duis aute
+irure dolor in
+reprehenderit in
+voluptate velit esse
+cillum dolore eu fugiat
+nulla pariatur."
+`;
+
+exports[`e2e > footnotes 12`] = `
+[
+  [
+    "#user-content-fn-hi -> page 1, top 67",
+  ],
+  [
+    "#user-content-fn-heading -> page 2, top 179",
+    "#user-content-fn-1 -> page 2, top 165",
+    "#user-content-fn-note-2 -> page 2, top 152",
+    "#user-content-fn-bignote -> page 2, top 126",
+  ],
+  [
+    "#user-content-fn-3 -> page 3, top 80",
+    "#user-content-fn-4 -> page 3, top 67",
+    "#user-content-fn-5 -> page 3, top 53",
+  ],
+  [
+    "#user-content-fn-6 -> page 4, top 53",
+  ],
+  [
+    "https://example.com/",
+    "#user-content-fn-link -> page 5, top 53",
+    "https://example.com/",
+  ],
+  [
+    "#user-content-fn-bold -> page 6, top 67",
+    "#user-content-fn-italic -> page 6, top 53",
+  ],
+  [
+    "#user-content-fn-caf%C3%A9 -> page 7, top 99",
+    "#user-content-fn-%E6%B3%A81 -> page 7, top 86",
+    "#user-content-fn-html -> page 7, top 73",
+  ],
+  [
+    "#user-content-fn-cell -> page 8, top 53",
+  ],
+  [
+    "#user-content-fn-outer -> page 9, top 146",
+    "#user-content-fn-hi -> page 1, top 67",
+    "#user-content-fn-inner -> page 9, top 133",
+  ],
+  [],
+]
+`;
+
+exports[`e2e > footnotes 13`] = `
+[
+  "Root(Document(H1(#) P(# Reference(Link(# annotation)) #) Note(Lbl(#) P(#))))",
+  "Root(Document(H2(# Reference(Link(# annotation))) P(# Reference(Link(# annotation)) Reference(Link(# annotation)) Reference(Link(# annotation)) #) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#) P(#))))",
+  "Root(Document(Note(P(Code(#)) P(#)) H3(#) L(LI(Lbl(#) LBody(# Reference(Link(# annotation)) L(LI(Lbl(#) LBody(# Reference(Link(# annotation)))))))) L(LI(Lbl(#) LBody(# Reference(Link(# annotation))))) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(H3(#) BlockQuote(P(# Reference(Link(# annotation)) #)) Note(Lbl(#) P(#))))",
+  "Root(Document(BlockQuote(P(#)) H3(#) P(# Link(# Reference(Link(# annotation)) annotation) #) P(#) Note(Lbl(#) P(# Link(# annotation) #))))",
+  "Root(Document(H3(#) P(# Reference(Link(# annotation)) # Reference(Link(# annotation)) #) Note(Lbl(#) P(#)) Note(Lbl(#) P(#))))",
+  "Root(Document(H3(#) P(# Reference(Link(# annotation)) # Reference(Link(# annotation)) # Reference(Link(# annotation)) #) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#) P(#))))",
+  "Root(Document(H3(#) Table(TR(TH(#) TH(#)) TR(TD(# Reference(Link(# annotation))) TD(#))) Note(Lbl(#) P(#))))",
+  "Root(Document(H3(#) P(# Reference(Link(# annotation)) # Reference(Link(# annotation)) #) Note(Lbl(#) P(# Reference(Link(# annotation)) #)) Note(Lbl(#) P(#))))",
+  "Root(Document(Note(P(#))))",
+]
+`;
+
+exports[`e2e > footnotes 14`] = `
+[
+  "Footnotes -> page 1, left 40, top 258, expanded",
+  "  Footnotes -> page 2, left 40, top 258, expanded",
+  "    Footnotes in Lists -> page 3, left 40, top 258",
+  "    Footnotes in Blockquotes -> page 4, left 40, top 258",
+  "    Footnotes in Links -> page 5, left 40, top 214",
+  "    Complex Nested Footnotes -> page 6, left 40, top 258",
+  "    Footnotes with Labels of Any Characters -> page 7, left 40, top 258",
+  "    Footnotes in Tables -> page 8, left 40, top 258",
+  "    Footnotes in Footnotes -> page 9, left 40, top 258",
+]
+`;
+
+exports[`e2e > footnotes as endnotes 3`] = `
 "Footnotes
 This is footnote1.
 Footnotes2
@@ -536,7 +706,9 @@ Footnotes in Lists
 • Nested item7
 1. Ordered list8
 Footnotes in Blockquotes
-Blockquote9.
+Blockquote9. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+exercitation.
 Footnotes in Links
 Here is a link10 in the text.
 Here is a link to the footnotes, whose heading is not printed.
@@ -544,6 +716,11 @@ Complex Nested Footnotes
 This is a bold text11 and italic12.
 Footnotes with Labels of Any Characters
 Here is café13 and 14 and html15.
+Footnotes in Tables
+Term Meaning
+Cell16 A call in a cell.
+Footnotes in Footnotes
+Here is a footnote calling another17, and the first one again1.
 1. Here is the footnote definition.
 2. Heading.
 3. Footnote definition.
@@ -564,31 +741,49 @@ Add as many paragraphs as you like.
 13. Label with an accent.
 14. Label in Japanese.
 15. Html.
-a"
+a
+16. Table cell.
+17. Calling another18.
+18. Called in a footnote. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse
+cillum dolore eu fugiat nulla pariatur."
 `;
 
-exports[`e2e > footnotes 4`] = `
+exports[`e2e > footnotes as endnotes 4`] = `
 [
   [
-    "#user-content-fn-hi -> page 1, top 365",
-    "#user-content-fn-heading -> page 1, top 346",
-    "#user-content-fn-1 -> page 1, top 326",
-    "#user-content-fn-note-2 -> page 1, top 307",
-    "#user-content-fn-bignote -> page 1, top 288",
-    "#user-content-fn-3 -> page 1, top 184",
-    "#user-content-fn-4 -> page 1, top 165",
-    "#user-content-fn-5 -> page 1, top 146",
-    "#user-content-fn-6 -> page 1, top 126",
+    "#user-content-fn-hi -> page 1, top 198",
+    "#user-content-fn-heading -> page 1, top 179",
+    "#user-content-fn-1 -> page 1, top 160",
+    "#user-content-fn-note-2 -> page 1, top 141",
+    "#user-content-fn-bignote -> page 1, top 121",
+    "#user-content-fn-3 -> page 2, top 783",
+    "#user-content-fn-4 -> page 2, top 763",
+    "#user-content-fn-5 -> page 2, top 744",
+    "#user-content-fn-6 -> page 2, top 725",
     "https://example.com/",
-    "#user-content-fn-link -> page 1, top 107",
-    "#user-content-fn-bold -> page 1, top 88",
-    "#user-content-fn-italic -> page 1, top 69",
-    "#user-content-fn-caf%C3%A9 -> page 2, top 802",
-    "#user-content-fn-%E6%B3%A81 -> page 2, top 783",
-    "#user-content-fn-html -> page 2, top 763",
-    "https://example.com/",
+    "#user-content-fn-link -> page 2, top 706",
+    "#user-content-fn-bold -> page 2, top 686",
+    "#user-content-fn-italic -> page 2, top 667",
+    "#user-content-fn-caf%C3%A9 -> page 2, top 648",
+    "#user-content-fn-%E6%B3%A81 -> page 2, top 629",
+    "#user-content-fn-html -> page 2, top 609",
+    "#user-content-fn-cell -> page 2, top 577",
+    "#user-content-fn-outer -> page 2, top 558",
+    "#user-content-fn-hi -> page 1, top 198",
   ],
-  [],
+  [
+    "https://example.com/",
+    "#user-content-fn-inner -> page 2, top 538",
+  ],
+]
+`;
+
+exports[`e2e > footnotes as endnotes 5`] = `
+[
+  "Root(Document(H1(#) P(# Reference(Link(# annotation)) #) H2(# Reference(Link(# annotation))) P(# Reference(Link(# annotation)) Reference(Link(# annotation)) Reference(Link(# annotation)) #) H3(#) L(LI(Lbl(#) LBody(# Reference(Link(# annotation)) L(LI(Lbl(#) LBody(# Reference(Link(# annotation)))))))) L(LI(Lbl(#) LBody(# Reference(Link(# annotation))))) H3(#) BlockQuote(P(# Reference(Link(# annotation)) #)) H3(#) P(# Link(# Reference(Link(# annotation)) annotation) #) P(#) H3(#) P(# Reference(Link(# annotation)) # Reference(Link(# annotation)) #) H3(#) P(# Reference(Link(# annotation)) # Reference(Link(# annotation)) # Reference(Link(# annotation)) #) H3(#) Table(TR(TH(#) TH(#)) TR(TD(# Reference(Link(# annotation))) TD(#))) H3(#) P(# Reference(Link(# annotation)) # Reference(Link(# annotation)) #) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#) P(#) P(Code(#)))))",
+  "Root(Document(Note(P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(# Link(# annotation) #)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(#) P(#)) Note(Lbl(#) P(#)) Note(Lbl(#) P(# Reference(Link(# annotation)) #)) Note(Lbl(#) P(#))))",
 ]
 `;
 
@@ -1936,7 +2131,7 @@ exports[`e2e > outline 1`] = `
   "  alt Image -> page 2, left 40, top 641",
   "  Last -> page 2, left 40, top 547",
   "  Broken​heading -> page 2, left 40, top 513",
-  "  User content fn a -> page 2, left 64, top 431",
+  "  User content fn a -> page 2, left 64, top 59",
 ]
 `;
 
@@ -2501,9 +2696,10 @@ exports[`e2e > toc 11`] = `
 Logo 4
 Introduction and
 overview 4
+In a note 5
 Background 5
-!!! 5
-Method 6
+!!! 6
+Method 7
 1
 Data with a
 long title that
@@ -2515,26 +2711,29 @@ contents,
 which puts
 its page
 number on
-its last line 6
-Results 7
+its last line 7
+Results 8
 2
 In the head of
-a table 7
-In a note 10
+a table 8
 3
 Introduction
 and
 overview
 Lorem ipsum dolor sit
-amet.1
 4
+amet.1
 Background
 Lorem ipsum dolor sit
 amet.
-!!!
+1. In a note
 Lorem ipsum dolor sit
 amet.
 5
+!!!
+Lorem ipsum dolor sit
+amet.
+6
 Method
 Data with a long title
 that wraps at the end
@@ -2546,22 +2745,12 @@ Lorem ipsum dolor sit
 amet.
 Not in the table of
 contents
-6
+7
 Results1
 Lorem ipsum dolor sit
 amet.
 In the head of
 a table
-row
-row
-row
-7
-In the head of
-a table
-row
-row
-row
-row
 row
 row
 row
@@ -2574,10 +2763,16 @@ row
 row
 row
 row
+row
 9
-1. In a note
-Lorem ipsum dolor sit
-amet.
+In the head of
+a table
+row
+row
+row
+row
+row
+row
 10"
 `;
 
@@ -2587,38 +2782,38 @@ exports[`e2e > toc 12`] = `
     "##heading -> page 4, top 258",
     "#introductionand-overview -> page 4, top 162",
     "#introductionand-overview -> page 4, top 162",
-    "#background -> page 5, top 258",
-    "#-1 -> page 5, top 186",
-    "#method -> page 6, top 258",
+    "#in-a-note -> page 5, top 92",
+    "#background -> page 5, top 230",
+    "#-1 -> page 6, top 258",
+    "#method -> page 7, top 258",
   ],
   [
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 6, top 223",
-    "#results -> page 7, top 258",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#data-with-a-long-title-that-wraps-at-the-end-of-the-line-in-the-table-of-contents-which-puts-its-page-number-on-its-last-line -> page 7, top 223",
+    "#results -> page 8, top 258",
   ],
   [
-    "#in-the-head-of-a-table -> page 7, top 183",
-    "#in-the-head-of-a-table -> page 7, top 183",
-    "#in-a-note -> page 10, top 258",
+    "#in-the-head-of-a-table -> page 8, top 183",
+    "#in-the-head-of-a-table -> page 8, top 183",
   ],
+  [],
   [
-    "#user-content-fn-used -> page 10, top 258",
+    "#user-content-fn-used -> page 5, top 92",
   ],
   [],
   [],
   [
-    "#user-content-fn-used -> page 10, top 258",
+    "#user-content-fn-used -> page 5, top 92",
   ],
-  [],
   [],
   [],
 ]
@@ -2626,16 +2821,16 @@ exports[`e2e > toc 12`] = `
 
 exports[`e2e > toc 13`] = `
 [
-  "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation # annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
+  "Root(Document(TOC(Caption(#) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation # annotation)) P(#) TOC(TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
   "Root(Document(TOC(TOCI(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation # annotation)) P(#)))))) TOCI(P(Link(# annotation)) P(#)))))",
-  "Root(Document(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation)) P(#)) TOCI(P(Link(# annotation)) P(#)))))))",
-  "Root(Document(H1(Figure[Logo](#)) H1(#) P(# Reference(Link(# annotation)))))",
-  "Root(Document(H2(#) P(#) H2(#) P(#)))",
+  "Root(Document(TOC(TOCI(TOC(TOCI(P(Link(# annotation # annotation)) P(#)))))))",
+  "Root(Document(H1(Figure[Logo](#)) H1(#) P(#)))",
+  "Root(Document(P(# Reference(Link(# annotation))) H2(#) P(#) Note(Lbl(#) H2(#) P(#))))",
+  "Root(Document(H2(#) P(#)))",
   "Root(Document(H2(#) H4(#) P(#) H5(#)))",
   "Root(Document(H1(# Reference(Link(# annotation))) P(#) Table(TR(TH(H2(#))) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
   "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD))))",
   "Root(Document(Table(TR(TH) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)) TR(TD(#)))))",
-  "Root(Document(Note(Lbl(#) H2(#) P(#))))",
 ]
 `;
 
@@ -2643,13 +2838,13 @@ exports[`e2e > toc 14`] = `
 [
   "Logo -> page 4, left 40, top 258",
   "Introduction and overview -> page 4, left 40, top 162, expanded",
-  "  Background -> page 5, left 40, top 258",
-  "  !!! -> page 5, left 40, top 186",
-  "  Method -> page 6, left 40, top 258, expanded",
-  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 6, left 40, top 223, expanded",
-  "      Not in the table of contents -> page 6, left 40, top 80",
-  "Results -> page 7, left 40, top 258, expanded",
-  "  In the head of a table -> page 7, left 47, top 183",
-  "  In a note -> page 10, left 64, top 258",
+  "  Background -> page 5, left 40, top 230",
+  "  In a note -> page 5, left 64, top 92",
+  "  !!! -> page 6, left 40, top 258",
+  "  Method -> page 7, left 40, top 258, expanded",
+  "    Data with a long title that wraps at the end of the line in the table of contents, which puts its page number on its last line -> page 7, left 40, top 223, expanded",
+  "      Not in the table of contents -> page 7, left 40, top 80",
+  "Results -> page 8, left 40, top 258, expanded",
+  "  In the head of a table -> page 8, left 47, top 183",
 ]
 `;

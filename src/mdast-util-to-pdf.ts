@@ -371,6 +371,13 @@ export interface PdfOptions {
    */
   thematicBreak?: ThematicBreakStyle;
   /**
+   * Where footnotes are printed.
+   * - `"footnote"`: at the bottom of the page.
+   * - `"endnote"`: at the end of the document.
+   * @default "footnote"
+   */
+  footnotes?: "footnote" | "endnote";
+  /**
    * Styles that override the defaults.
    */
   styles?: Partial<StyleOption> & { default?: Partial<TextStyle> };
@@ -401,6 +408,7 @@ export async function mdastToPdf(
     margin,
     orientation,
     thematicBreak = "pagebreak",
+    footnotes = "footnote",
     styles: {
       default: {
         fontSize: baseFontSize = 12,
@@ -593,21 +601,43 @@ export async function mdastToPdf(
       toml: (_, node) => dropUnsupported(node, warn),
     }),
   }) as hast.Root;
-  const footnotes = hastRoot.children.at(-1);
-  if (footnotes?.type === "element" && footnotes.properties["dataFootnotes"]) {
+  const notes = hastRoot.children.at(-1);
+  if (notes?.type === "element" && notes.properties["dataFootnotes"]) {
     // the heading mdast-util-to-hast gives them is for screen readers
-    footnotes.children.shift();
+    notes.children.shift();
+    // smaller, to tell them from the text
+    const fontSize = baseFontSize * 0.85;
+    const floats = new Map<unknown, hast.Element>();
     // it lists them, but they are notes, not items
-    visit(footnotes, "element", (element) => {
+    visit(notes, "element", (element) => {
       const isNote = element.tagName === "li";
       element.data = { structure: isNote ? "Note" : null };
-      return isNote ? SKIP : CONTINUE;
+      if (!isNote) {
+        return CONTINUE;
+      }
+      floats.set(`#${element.properties["id"]}`, {
+        type: "element",
+        tagName: "ol",
+        properties: { start: floats.size + 1 },
+        data: { structure: null, style: { fontSize, float: "footnote" } },
+        children: [element],
+      });
+      return SKIP;
     });
-    // smaller, to tell them from the text
-    footnotes.data!.style = {
-      fontSize: baseFontSize * 0.85,
-      marginTop: spacing * 2,
-    };
+    if (footnotes === "endnote") {
+      notes.data!.style = { fontSize, marginTop: spacing * 2 };
+    } else {
+      hastRoot.children.pop();
+      // each beside its first call, also one in another
+      visit(hastRoot, "element", ({ properties }, index, parent) => {
+        const href = properties["href"];
+        const float = floats.get(href);
+        if (float && properties["dataFootnoteRef"] != null) {
+          parent!.children.splice(index! + 1, 0, float);
+          floats.delete(href);
+        }
+      });
+    }
   }
   // markdown's thematic breaks, as html isn't parsed yet; the first in the
   // root ends the cover
@@ -1153,6 +1183,29 @@ export async function mdastToPdf(
       style,
     ]),
   );
+  const footnoteArea = buildTree(
+    [
+      {
+        type: "element",
+        tagName: "hr",
+        properties: {},
+        children: [],
+        data: {
+          style: {
+            display: "block",
+            width: "33.3%",
+            borderTopWidth: 0.5,
+            marginTop: spacing * 2,
+            marginBottom: spacing,
+          },
+        },
+      },
+    ],
+    rootStyle,
+    resolveFont,
+    {},
+    [],
+  );
 
   const textWidth = (
     text: string,
@@ -1168,6 +1221,7 @@ export async function mdastToPdf(
 
   const flow = layout(
     tree,
+    footnoteArea,
     margins.left,
     margins.top,
     width - margins.left - margins.right,
@@ -1321,11 +1375,13 @@ export async function mdastToPdf(
   return bytes;
 }
 
-// as printed: images by their alt, breaks as spaces, without footnote numbers
+// as printed: images by their alt, breaks as spaces, without footnotes
 const titleOf = (node: hast.ElementContent): string =>
   node.type === "text"
     ? node.value
-    : node.type !== "element" || node.properties["dataFootnoteRef"] != null
+    : node.type !== "element" ||
+        node.properties["dataFootnoteRef"] != null ||
+        node.data?.style?.float
       ? ""
       : node.tagName === "img"
         ? (node.properties["alt"] ?? "")

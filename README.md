@@ -26,7 +26,7 @@
 - [x] inlineCode
 - [x] break
 - [x] link / linkReference (links to headings like `[text](#heading-text)` are resolved by [github-slugger](https://github.com/Flet/github-slugger))
-- [x] footnoteReference / footnoteDefinition (requires [remark-gfm](https://github.com/remarkjs/remark-gfm))
+- [x] footnoteReference / footnoteDefinition (requires [remark-gfm](https://github.com/remarkjs/remark-gfm), printed as footnotes / endnotes)
 - [x] image / imageReference (requires [`image` option](#image))
 - [x] html ([supported tags and CSS](#html))
 - [x] code
